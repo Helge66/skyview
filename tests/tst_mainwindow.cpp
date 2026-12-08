@@ -1,0 +1,73 @@
+// Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
+#include <QtTest>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QSettings>
+#include <QToolBar>
+
+#include "ImageView.h"
+#include "MainWindow.h"
+
+static QString testImagePath()
+{
+    const QString viaFind = QFINDTESTDATA("../testdata/test-linear-rgb.fit");
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/test-linear-rgb.fit");
+}
+
+class TestMainWindow : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void openFileFilter();
+    void layout();
+    void defaultSizeIs80Percent();
+    void openFileLoadsImage();
+};
+
+void TestMainWindow::initTestCase()
+{
+    // Getrennte QSettings für Tests, damit keine echten User-Settings gelesen werden.
+    QApplication::setOrganizationName(QStringLiteral("skyview-test"));
+    QApplication::setApplicationName(QStringLiteral("skyview-test"));
+    QSettings settings;
+    settings.clear();
+}
+
+void TestMainWindow::openFileFilter()
+{
+    // mission.md Kernprinzip 4: Formatfilter, während der Auswahl auf (*) umstellbar.
+    const QString filter = MainWindow::openFileFilter();
+    QVERIFY(filter.contains(QStringLiteral("*.fit *.fits")));
+    QVERIFY(filter.contains(QStringLiteral(";;")));
+    QVERIFY(filter.contains(QStringLiteral("Alle Dateien (*)")));
+}
+
+void TestMainWindow::layout()
+{
+    MainWindow w;
+    // AG2: Werkzeugleiste unten, Bildanzeigebereich zentral.
+    QToolBar *toolBar = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QVERIFY(toolBar != nullptr);
+    QCOMPARE(w.toolBarArea(toolBar), Qt::BottomToolBarArea);
+    QVERIFY(qobject_cast<ImageView *>(w.centralWidget()) != nullptr);
+}
+
+void TestMainWindow::defaultSizeIs80Percent()
+{
+    // AG1: Start-Default 80 % der Bildschirmbreite und -höhe.
+    const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
+    const QSize expected(qRound(available.width() * 0.8), qRound(available.height() * 0.8));
+    MainWindow w;
+    QCOMPARE(w.size(), expected);
+}
+
+void TestMainWindow::openFileLoadsImage()
+{
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+}
+
+QTEST_MAIN(TestMainWindow)
+#include "tst_mainwindow.moc"

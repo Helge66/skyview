@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="de">
+<context>
+    <name>MainWindow</name>
+    <message>
+        <source>Datei</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <source>Öffnen…</source>
+        <translation>Öffnen…</translation>
+    </message>
+    <message>
+        <source>Beenden</source>
+        <translation>Beenden</translation>
+    </message>
+    <message>
+        <source>Bilddatei öffnen</source>
+        <translation>Bilddatei öffnen</translation>
+    </message>
+    <message>
+        <source>Bilddateien (%1)</source>
+        <translation>Bilddateien (%1)</translation>
+    </message>
+    <message>
+        <source>Alle Dateien (*)</source>
+        <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <source>Information</source>
+        <translation>Information</translation>
+    </message>
+    <message>
+        <source>Funktionen</source>
+        <translation>Funktionen</translation>
+    </message>
+    <message>
+        <source>Einstellungen</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <source>Hilfe</source>
+        <translation>Hilfe</translation>
+    </message>
+    <message>
+        <source>Werkzeuge</source>
+        <translation>Werkzeuge</translation>
+    </message>
+    <message>
+        <source>(Platzhalter)</source>
+        <translation>(Platzhalter)</translation>
+    </message>
+</context>
+<context>
+    <name>ErrorDialog</name>
+    <message>
+        <source>Fehler</source>
+        <translation>Fehler</translation>
+    </message>
+    <message>
+        <source>Fehler in %1:
+
+%2</source>
+        <translation>Fehler in %1:
+
+%2</translation>
+    </message>
+</context>
+<context>
+    <name>FitsLoader</name>
+    <message>
+        <source>%1: %2</source>
+        <translation>%1: %2</translation>
+    </message>
+    <message>
+        <source>Datei existiert nicht: %1</source>
+        <translation>Datei existiert nicht: %1</translation>
+    </message>
+    <message>
+        <source>Datei öffnen fehlgeschlagen</source>
+        <translation>Datei öffnen fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Bildparameter lesen fehlgeschlagen</source>
+        <translation>Bildparameter lesen fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Bilddaten lesen fehlgeschlagen</source>
+        <translation>Bilddaten lesen fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Header lesen fehlgeschlagen</source>
+        <translation>Header lesen fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Nicht unterstützte Achsenanzahl (NAXIS=%1)</source>
+        <translation>Nicht unterstützte Achsenanzahl (NAXIS=%1)</translation>
+    </message>
+    <message>
+        <source>Nicht unterstützter Farbraum (NAXIS3=%1): nur Graustufen und RGB</source>
+        <translation>Nicht unterstützter Farbraum (NAXIS3=%1): nur Graustufen und RGB</translation>
+    </message>
+    <message>
+        <source>Ungültige Bildabmessungen</source>
+        <translation>Ungültige Bildabmessungen</translation>
+    </message>
+</context>
+</TS>

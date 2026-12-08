@@ -1,1 +1,67 @@
 # skyview
+
+Bilddatei-Viewer zur vorwiegend Darstellung von Astronomiebilddateien
+(siehe `specs/mission.md`). Umsetzung in C/C++ mit nativer Qt6-GUI,
+plattformübergreifend für Linux, Windows und macOS (siehe `specs/tech-stack.md`).
+
+## Voraussetzungen pro Plattform
+
+### Linux (Ubuntu/Debian)
+
+```sh
+sudo apt install cmake ninja-build build-essential qt6-base-dev libcfitsio-dev
+```
+
+### macOS
+
+```sh
+brew install cmake ninja qt6 cfitsio
+```
+
+### Windows
+
+- CMake + Ninja (z. B. `choco install cmake ninja`)
+- Qt6 (z. B. `pip install aqtinstall` und
+  `aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt`)
+- cfitsio (z. B. vcpkg: `vcpkg install cfitsio:x64-windows`)
+
+## Build
+
+```sh
+cmake -S . -B build -G Ninja
+cmake --build build
+```
+
+Ausführbare Datei: `build/skyview` (Linux/macOS) bzw. `build/Debug/skyview.exe` (Windows, Multi-Config).
+
+## Tests
+
+Unit-Tests (Qt Test, siehe `specs/tech-stack.md` „Test und Validierung"):
+
+```sh
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest gesetzt). In der CI laufen die Tests automatisch nach dem Build auf Linux, Windows und macOS.
+
+## Start und Debug in VS Code
+
+1. Extensions installieren: **CMake Tools** und **C/C++** (siehe `.vscode/extensions.json`).
+2. Projekt in VS Code öffnen.
+3. CMake konfigurieren und bauen: Tasks `cmake-configure` und `cmake-build`.
+4. Debug starten: F5 (Konfiguration „skyview (Debug)" in `.vscode/launch.json`).
+
+## CI
+
+GitHub Actions (`.github/workflows/build.yml`) baut bei jedem Push/PR auf
+Linux, Windows und macOS.
+
+## Dokumentation
+
+- `specs/mission.md` — Zweck und Kernprinzipien
+- `specs/roadmap.md` — Phasenplan (Phase 0: Entwicklungsumgebung, Phase 1: Release 0.01)
+- `specs/tech-stack.md` — Tech Stack
+- `specs/2026-12-03-phase0-dev-env/` — Feature-Doku Phase 0
+- `specs/2026-12-03-phase1-fits-gui/` — Feature-Doku Phase 1

@@ -1,0 +1,117 @@
+# skyview — Roadmap
+
+Umsetzungsplan in kleinen Phasen — orientiert am Lastenheft. Phase 0 richtet
+die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar.
+
+## Phase 0 — Entwicklungsumgebung
+
+- CMake-Projektstruktur aufsetzen (plattformübergreifend: Linux, Windows,
+  macOS; GitHub-geeignete Struktur) gemäß `tech-stack.md`.
+- Abhängigkeiten einbinden: Qt (GUI) und cfitsio (FITS).
+- VS Code einrichten und prüfen: CMake konfigurieren, Build ausführen,
+  Start/Debug direkt aus VS Code (`launch.json`/`tasks.json`) auf jedem
+  Zielsystem verifizieren.
+- Prüfung: Build fehlerfrei, Programm startet und debuggt aus VS Code,
+  ausführbare Datei liegt vor.
+
+## Querschnitt — Grundlagen für alle Phasen
+
+Diese Bausteine werden ab Phase 1 gebraucht und von allen späteren Phasen
+vorausgesetzt:
+
+- Fenstergröße: Start-Default 80 % der Bildschirmbreite und -höhe; die beim
+  Schließen gemerkte Größe wird nach einem Neustart wieder angenommen.
+- Fehlerbehandlung: alle Fehler im Klartext mit Angabe der fehlerliefernden
+  Funktion; die Anzeige ist bestätigungspflichtig und schließt nach Bestätigung.
+- Sprachunterstützung: Deutsch (Default) und Englisch; alle Dialoge sind ab dem
+  ersten Fenster sprachfähig.
+- Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
+  Phasen 2–7 verdrahtet.
+- Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI
+  auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
+  „Test und Validierung").
+
+## Phase 1 Release 0.01
+
+- GUI-Grundgerüst ohne Funktion.
+- FITS-Datei einlesen.
+- FITS-Datei linear anzeigen.
+- Dateiauswahl mit Filter der möglichen Bildformate (Extension); während
+  der Auswahl auf alle Formate (*) umstellbar.
+
+## Phase 2 — Einlesen und Speichern
+
+- Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW),
+  inklusive Metadaten.
+- Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
+  Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.
+- Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes
+  (nicht bei Autostretch). Das Manipulations-Tracking (Dirty-Flag) wird mit
+  Phase 4 eingeführt; die Rückfrage aktiviert sich, sobald Manipulationen
+  vorliegen.
+- Rückfrage beim Überschreiben einer Datei durch Speichern.
+- Menüs „Speichern“ (unter Name und Ort der eingelesenen Datei) und
+  „Speichern unter“ (wahlfreier Name, Verzeichnis, Format).
+- Alle Manipulationen werden vor dem Speichern destruktiv angewendet, außer
+  Autostretch.
+
+## Phase 3 — Anzeige
+
+- Skalierung an die Bildschirm-Fenstergröße, gleichachsig (keine Verzerrung).
+- Beim Öffnen aus dem Programm heraus wird das Bild auf die aktuelle
+  Fenstergröße skaliert; beim Öffnen über die Dateizuordnung (Programm nicht
+  geöffnet) auf die vorgegebene Fenstergröße (siehe Querschnitt).
+- Einpassen wahlweise als Letterbox (Default) oder Pillarbox (Einstellung).
+- Zoom: stufenlos über das Mausrad; Hineinzoomen per rechter Maustaste mit
+  Rechteckauswahl (links nach rechts); Reset per rechter Maustaste (Zug von
+  rechts nach links).
+- RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
+
+## Phase 4 — Stretch-Funktionen
+
+- Autostretch: automatische Histogramm-Transformation, nicht als Manipulation
+  gewertet, Parameter manuell änderbar.
+- Manuelle Stretch-Methoden, jeweils in einem Funktionsfenster mit „OK“ und
+  „Abbrechen“: Histogramm-Transformation, Curves Transformation, Generalised
+  Hyperbolic Stretch (GHS), Arc-Sinus-Transformation. Die Funktionsfenster
+  schließen sich nach „OK“ oder „Abbrechen“.
+- Sättigung als weiteres Funktionsfenster.
+
+## Phase 5 — Analyse-Overlays
+
+- Histogramm des aktuell angezeigten Bildes: Luminanz (R, G, B zusammen) oder
+  umschaltbar als einzelner R-, G-, B-Kanal in einem Graphen. Anzeige
+  halbtransparent mit geringer Höhe zwischen Werkzeugleiste und unterem Rand.
+- Platesolve: Himmelskoordinaten ermitteln, Objekte über die Kataloge
+  (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
+  und beschriften.
+- Tilt: Verkippung aus der Geometrie der Sterne berechnen und als
+  Rechteck-Overlay anzeigen.
+
+## Phase 6 — Synchronbetrieb mehrerer Instanzen
+
+- Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
+  sind auswählbar.
+- Masterinstanz ist die erste Instanz, die in den Synchronbetrieb geschaltet
+  wird.
+- ViewSync: Bildausschnitt in Position und Größe sowie Programm-Fenstergröße
+  synchronisieren.
+- ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
+  synchronisieren.
+
+## Phase 7 — Oberfläche und Abschluss
+
+- Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
+  Werkzeugleiste (unten).
+- Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
+  Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
+  Tilt, Metadaten als Funktionsfenster), Funktionen (Streckung, Sättigung),
+  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe.
+- Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
+  Arbeitsverzeichnis), Autostretch an/aus, Histogramm-Parameter, Histogramm
+  an/aus, ViewSync, ProcSync, Platesolve, Tilt.
+- Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
+  (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
+  ausgegeben), Werkzeugleiste, Tastaturkurzbefehle.
+- Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
+  final prüfen.

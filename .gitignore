@@ -1,0 +1,6 @@
+build/
+out/
+testdata/
+*.user
+*.userosscache
+compile_commands.json

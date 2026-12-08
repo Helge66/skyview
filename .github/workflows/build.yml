@@ -1,0 +1,70 @@
+name: build
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Abhängigkeiten installieren (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build qt6-base-dev libcfitsio-dev
+
+      - name: Abhängigkeiten installieren (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja qt6 cfitsio
+          echo "CMAKE_PREFIX_PATH=$(brew --prefix qt6)" >> "$GITHUB_ENV"
+
+      - name: Abhängigkeiten installieren (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install -y cmake ninja
+          # Qt6 über aqtinstall
+          pip install aqtinstall
+          aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
+          echo "CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64" >> "$GITHUB_ENV"
+          # cfitsio über vcpkg
+          git clone https://github.com/microsoft/vcpkg C:\vcpkg
+          C:\vcpkg\bootstrap-vcpkg.bat
+          C:\vcpkg\vcpkg install cfitsio:x64-windows
+          echo "VCPKG_ROOT=C:\vcpkg" >> "$GITHUB_ENV"
+
+      - name: CMake konfigurieren
+        run: cmake -S . -B build -G Ninja
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Unit-Tests ausführen (CTest)
+        shell: bash
+        run: |
+          if [ -d build/Debug ]; then
+            ctest --test-dir build -C Debug --output-on-failure
+          else
+            ctest --test-dir build --output-on-failure
+          fi
+
+      - name: Ausführbare Datei prüfen
+        shell: bash
+        run: |
+          if [ -f build/skyview ]; then echo "OK: build/skyview existiert"; exit 0; fi
+          if [ -f build/Debug/skyview.exe ]; then echo "OK: build/Debug/skyview.exe existiert"; exit 0; fi
+          echo "FEHLER: keine ausführbare Datei gefunden"; exit 1

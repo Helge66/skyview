@@ -1,0 +1,67 @@
+// Unit-Tests für ErrorDialog (Querschnitt Fehlerbehandlung, AG1):
+// Klartext mit Funktionsangabe, bestätigungspflichtig, schließt nach OK.
+#include <QtTest>
+#include <QAbstractButton>
+#include <QMessageBox>
+#include <QTimer>
+
+#include "ErrorDialog.h"
+#include "SkyviewError.h"
+
+class TestErrorDialog : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void showsFunctionAndMessage();
+    void isModalAndClosesAfterOk();
+
+private:
+    // Fängt den modalen Dialog ab, liest ihn aus und bestätigt ihn (OK).
+    void armAutoConfirm();
+    bool m_found = false;
+    bool m_wasModal = false;
+    QString m_seenText;
+    QString m_seenTitle;
+};
+
+void TestErrorDialog::armAutoConfirm()
+{
+    QTimer::singleShot(100, this, [this] {
+        auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+        if (!box)
+            return;
+        m_found = true;
+        m_wasModal = box->isModal();
+        m_seenText = box->text();
+        m_seenTitle = box->windowTitle();
+        QAbstractButton *ok = box->button(QMessageBox::Ok);
+        if (ok)
+            ok->click(); // bestätigt: Dialog schließt nach OK
+    });
+}
+
+void TestErrorDialog::showsFunctionAndMessage()
+{
+    armAutoConfirm();
+    ErrorDialog::show(nullptr, SkyviewError(QStringLiteral("FitsLoader::load"),
+                                            QStringLiteral("Datei öffnen fehlgeschlagen: Test")));
+    QVERIFY(m_found);
+    QVERIFY(m_seenText.contains(QStringLiteral("FitsLoader::load"))); // Funktionsangabe
+    QVERIFY(m_seenText.contains(QStringLiteral("Datei öffnen fehlgeschlagen: Test"))); // Klartext
+    QCOMPARE(m_seenTitle, QStringLiteral("Fehler"));
+}
+
+void TestErrorDialog::isModalAndClosesAfterOk()
+{
+    armAutoConfirm();
+    // show() blockiert in exec(), bis der Timer den Dialog bestätigt —
+    // danach ist show() zurückgekehrt und der Dialog geschlossen.
+    ErrorDialog::show(nullptr, SkyviewError(QStringLiteral("MainWindow::openFile"),
+                                            QStringLiteral("Testfehler")));
+    QVERIFY(m_found);
+    QVERIFY(m_wasModal); // bestätigungspflichtig: modal
+}
+
+QTEST_MAIN(TestErrorDialog)
+#include "tst_errordialog.moc"
