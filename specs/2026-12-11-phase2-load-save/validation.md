@@ -52,7 +52,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 
 - Pro Format mindestens eine gültige Testdatei unter `testdata/`
   (FIT vorhanden: `testdata/test-linear-rgb.fit`; XISF/HEIF/TIFF/JPG/PNG/ARW
-  werden ergänzt).
+  werden vom Product Owner geliefert).
 - Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
   entsprechender Endung).
 
