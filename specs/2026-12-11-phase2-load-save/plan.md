@@ -23,7 +23,7 @@ Unit-Test-Infrastruktur). Phase 2 erweitert diese Basis.
 
 ## AG2 — Lesen aller Formate
 
-- Loader für XISF, HEIF, TIFF, JPG, PNG, ARW hinter `IImageLoader`
+- Loader für XISF, HEIF, TIFF, JPG, PNG, BMP, ARW hinter `IImageLoader`
   implementieren (Bibliothekswahl siehe requirements.md „Entscheidungen").
 - Metadaten (Header/EXIF/XMP je nach Format) einlesen und in `ImageDocument`
   ablegen.

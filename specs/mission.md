@@ -4,7 +4,7 @@
 
 skyview ist ein Bilddatei-Viewer zur vorwiegend Darstellung von
 Astronomiebilddateien. Langfristig sollen alle Bildformate eingelesen, angezeigt
-und bearbeitet werden können (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW) — sowohl
+und bearbeitet werden können (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW) — sowohl
 Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten.
 
 ## Kernprinzipien

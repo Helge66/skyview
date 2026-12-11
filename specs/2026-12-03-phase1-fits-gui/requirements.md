@@ -38,7 +38,7 @@ Architektur, SemVer, GitHub) siehe `../tech-stack.md`.
 
 **Out of Scope (erst ab Phase 2+):**
 
-- Weitere Formate (XISF, HEIF, TIFF, JPG, PNG, ARW).
+- Weitere Formate (XISF, HEIF, TIFF, JPG, PNG, BMP, ARW).
 - Speichern, Arbeitsverzeichnis-Logik, Speicher-Rückfragen.
 - Zoom, Kanalansicht, Stretch-Funktionen, Histogramm, Platesolve, Tilt, Sync.
 - Vollständig verdrahtete Menüs und Werkzeugleiste (nur Platzhalter).
