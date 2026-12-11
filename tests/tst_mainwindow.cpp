@@ -1,9 +1,11 @@
 // Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
 #include <QtTest>
 #include <QGuiApplication>
+#include <QLibraryInfo>
 #include <QScreen>
 #include <QSettings>
 #include <QToolBar>
+#include <QTranslator>
 
 #include "ImageView.h"
 #include "MainWindow.h"
@@ -24,6 +26,7 @@ private slots:
     void layout();
     void defaultSizeIs80Percent();
     void openFileLoadsImage();
+    void qtBaseTranslationsAvailable();
 };
 
 void TestMainWindow::initTestCase()
@@ -67,6 +70,21 @@ void TestMainWindow::openFileLoadsImage()
 {
     MainWindow w;
     QVERIFY(w.openFile(testImagePath()));
+}
+
+void TestMainWindow::qtBaseTranslationsAvailable()
+{
+    // tech-stack.md: Qt-Standard-Buttons müssen lokalisierbar sein (qtbase_<lang>.qm).
+    QTranslator qtDe;
+    const QString dir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    QVERIFY2(qtDe.load(QStringLiteral("qtbase_de.qm"), dir),
+             qPrintable(QStringLiteral("qtbase_de.qm nicht in %1").arg(dir)));
+    QCoreApplication::installTranslator(&qtDe);
+    // Qt6 lokalisiert Standard-Buttons über den Kontext QPlatformTheme.
+    QCOMPARE(QCoreApplication::translate("QPlatformTheme", "Cancel"),
+             QStringLiteral("Abbrechen"));
+    QCoreApplication::removeTranslator(&qtDe);
+    QCOMPARE(QCoreApplication::translate("QPlatformTheme", "Cancel"), QStringLiteral("Cancel"));
 }
 
 QTEST_MAIN(TestMainWindow)

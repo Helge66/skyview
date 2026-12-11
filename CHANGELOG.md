@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- CHANGELOG.md aktualisieren (6c05706)
+
+## 2026-12-11
+
 - Specs: Dialoge samt Text, Buttons und Fehlermeldungen in der gewählten UI-Sprache (b084469)
 
 ## 2026-12-11

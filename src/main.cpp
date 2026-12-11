@@ -1,6 +1,7 @@
 // skyview — Phase 1 (Release 0.01): GUI-Grundgerüst + FITS-Anzeige.
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QLibraryInfo>
 #include <QSettings>
 #include <QTranslator>
 
@@ -34,6 +35,13 @@ int main(int argc, char *argv[])
     QTranslator translator;
     if (translator.load(QStringLiteral(":/i18n/skyview_%1.qm").arg(language)))
         app.installTranslator(&translator);
+
+    // Qt-Standard-Buttons (OK, Abbrechen, Ja, Nein …) lokalisieren —
+    // tech-stack.md: Dialoge samt Buttons in der gewählten UI-Sprache.
+    QTranslator qtTranslator;
+    const QString qtTranslationsDir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (qtTranslator.load(QStringLiteral("qtbase_%1.qm").arg(language), qtTranslationsDir))
+        app.installTranslator(&qtTranslator);
 
     MainWindow window;
     window.show();
