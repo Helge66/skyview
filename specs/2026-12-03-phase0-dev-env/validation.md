@@ -11,8 +11,9 @@ wird. Referenzen: `../mission.md`, `../roadmap.md` (Phase 0),
 
 1. **CMake-Build lokal:** `cmake -S . -B build` und `cmake --build build`
    laufen auf dem Entwicklungsrechner (Linux) fehlerfrei durch.
-2. **Abhängigkeiten gefunden:** `find_package(Qt6)` und cfitsio werden vom
-   CMake-Build gefunden und gelinkt.
+2. **Abhängigkeiten gefunden:** `find_package(Qt6)` (inkl. `Qt6::Test`) sowie
+   cfitsio, libtiff, libheif und libraw werden vom CMake-Build gefunden und
+   gelinkt (libtiff/libheif/libraw ab Phase 2).
 3. **VS Code Start/Debug:** Projekt lässt sich in VS Code konfigurieren,
    bauen und per Debug (F5) starten; am Ende liegt eine ausführbare Datei vor
    (`../tech-stack.md`).
@@ -62,3 +63,5 @@ wird. Referenzen: `../mission.md`, `../roadmap.md` (Phase 0),
 - Damit sind alle Muss-Kriterien bestanden — **Phase 0 ist abgeschlossen**;
   Phase 1 (`../2026-12-03-phase1-fits-gui/`) baut auf dieser verifizierten
   Umgebung auf.
+- Erweiterung 2026-12-11 (aus Phase 2): zusätzlich libtiff, libheif, libraw
+  als Systempakete je Plattform (README + CI); Qt6::Test für Unit-Tests.

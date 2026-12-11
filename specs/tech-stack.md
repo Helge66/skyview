@@ -43,6 +43,9 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 ## Datenformate und Persistenz
 
 - Einlesen und Speichern von **FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW**.
+- Bildformat-Bibliotheken (Systempakete, plattformübergreifend): **cfitsio**
+  (FIT), **libtiff** (TIFF), **libheif** (HEIF), **libraw** (ARW); JPG/PNG/BMP
+  über Qt `QImage`; XISF mit eigenem Parser/Writer (offenes Format).
 - Bilddaten und **Metadaten** werden gemeinsam gespeichert.
 - Bei der Auswahl einer Bilddatei wird ein Filter der möglichen Bildformate
   (Extension) verwendet; während der Auswahl ist auf alle Formate (*)

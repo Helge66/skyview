@@ -9,13 +9,13 @@ plattformübergreifend für Linux, Windows und macOS (siehe `specs/tech-stack.md
 ### Linux (Ubuntu/Debian)
 
 ```sh
-sudo apt install cmake ninja-build build-essential qt6-base-dev libcfitsio-dev
+sudo apt install cmake ninja-build build-essential qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libraw-dev
 ```
 
 ### macOS
 
 ```sh
-brew install cmake ninja qt6 cfitsio
+brew install cmake ninja qt6 cfitsio libtiff libheif libraw
 ```
 
 ### Windows
@@ -24,6 +24,7 @@ brew install cmake ninja qt6 cfitsio
 - Qt6 (z. B. `pip install aqtinstall` und
   `aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt`)
 - cfitsio (z. B. vcpkg: `vcpkg install cfitsio:x64-windows`)
+- Bildformat-Bibliotheken (Phase 2): `vcpkg install libtiff:x64-windows libheif:x64-windows libraw:x64-windows` (JPG/PNG/BMP über Qt, XISF mit eigenem Parser)
 
 ## Build
 
