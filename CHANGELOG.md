@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+- Specs: Dialoge samt Text, Buttons und Fehlermeldungen in der gewählten UI-Sprache (b084469)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (88bba45)
+
+## 2026-12-11
+
 - Fix: XISF-Writer Attachment-Offset um 16 Bytes korrigiert (X-Verschiebung) (1a86eb5)
 
 ## 2026-12-11
