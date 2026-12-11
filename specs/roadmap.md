@@ -41,7 +41,7 @@ vorausgesetzt:
 
 ## Phase 2 — Einlesen und Speichern
 
-- Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW),
+- Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW),
   inklusive Metadaten.
 - Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
   Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.

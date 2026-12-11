@@ -23,7 +23,7 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 **In Scope:**
 
 1. Alle Formate einlesen **und** speichern: FIT, XISF, HEIF, TIFF, JPG, PNG,
-   ARW — inklusive Metadaten (`../roadmap.md` Phase 2, `../tech-stack.md`
+   BMP, ARW — inklusive Metadaten (`../roadmap.md` Phase 2, `../tech-stack.md`
    „Datenformate und Persistenz").
 2. Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
    Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.
@@ -51,7 +51,8 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 | Thema | Entscheidung | Begründung |
 |---|---|---|
 | Architektur | Weitere Formate als eigene Loader/Writer hinter `IImageLoader` bzw. neuer `IImageWriter`-Schnittstelle; GUI bleibt schnittstellengekoppelt | Modulares Layout (`../tech-stack.md`, `../architecture.md`) |
-| JPG/PNG/TIFF | Qt-eigene Bild-IO (`QImage`) bzw. libtiff für TIFF | Standardbibliotheken, plattformübergreifend (tech-stack.md Leitregel) |
+| JPG/PNG/BMP | Qt-eigene Bild-IO (`QImage`) | Standardbibliothek, plattformübergreifend (tech-stack.md Leitregel) |
+| TIFF | libtiff (Systempaket) | Standardbibliothek, plattformübergreifend |
 | HEIF | libheif (Systempaket) | De-facto-Standard, plattformübergreifend |
 | XISF | eigener Parser/Writer (offenes Format) | keine etablierte Standardbibliothek |
 | ARW | libraw (Systempaket) | De-facto-Standard für Kamera-Rohformate |

@@ -92,7 +92,7 @@ flowchart TB
 
     subgraph IO["Dateizugriff / Persistenz"]
         FL["FitsLoader : IImageLoader (cfitsio)<br/>Phase 1: FIT"]
-        FL2["Weitere Loader : IImageLoader<br/>Phase 2+: XISF, HEIF, TIFF, JPG, PNG, ARW"]
+        FL2["Weitere Loader : IImageLoader<br/>Phase 2+: XISF, HEIF, TIFF, JPG, PNG, BMP, ARW"]
     end
 
     subgraph PROC["Bildmanipulation / Funktionen"]

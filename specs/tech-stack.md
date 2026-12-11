@@ -42,7 +42,7 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 
 ## Datenformate und Persistenz
 
-- Einlesen und Speichern von **FIT, XISF, HEIF, TIFF, JPG, PNG, ARW**.
+- Einlesen und Speichern von **FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW**.
 - Bilddaten und **Metadaten** werden gemeinsam gespeichert.
 - Bei der Auswahl einer Bilddatei wird ein Filter der möglichen Bildformate
   (Extension) verwendet; während der Auswahl ist auf alle Formate (*)

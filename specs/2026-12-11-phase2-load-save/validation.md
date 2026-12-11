@@ -13,7 +13,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 1. **Build und Tests:** Projekt kompiliert per CMake fehlerfrei; alle
    Unit-Tests (CTest) bestanden, lokal und in der CI grün auf allen drei
    Plattformen (`../tech-stack.md` „Test und Validierung“).
-2. **Alle Formate einlesen:** FIT, XISF, HEIF, TIFF, JPG, PNG, ARW werden
+2. **Alle Formate einlesen:** FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW werden
    inkl. Metadaten vollständig eingelesen (je eine Testdatei pro Format).
 3. **Alle Formate speichern:** Speichern unter Name/Ort der eingelesenen
    Datei sowie „Speichern unter“ (wahlfreier Name, Verzeichnis, Format),
@@ -38,8 +38,8 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 ## Prüfschritte
 
 1. CMake konfigurieren + bauen, `ctest` ausführen — fehlerfrei, alle Tests grün.
-2. Je eine Testdatei pro Format (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW) laden —
-   Bild erscheint, Metadaten liegen vor.
+2. Je eine Testdatei pro Format (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW)
+   laden — Bild erscheint, Metadaten liegen vor.
 3. Jedes Format speichern bzw. „Speichern unter“ — Datei liegt am Zielort,
    Metadaten enthalten, Datei ist erneut einlesbar.
 4. vorhandene Datei überschreiben — Rückfrage erscheint, erst nach
@@ -64,7 +64,7 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 | `testdata/test-linear-rgb.jpg` | JPG | 5863×3926 |
 | `testdata/test-linear-rgb.png` | PNG | 5863×3926 |
 | `testdata/test-linear-rgb.ARW` | ARW | Kamera-Rohformat (groß-/kleingeschriebene Endung) |
-| `testdata/test-linear-rgb.bmp` | BMP | zusätzlich vorhanden, nicht in der roadmap-Formatliste |
+| `testdata/test-linear-rgb.bmp` | BMP | 5863×3926×24, ab Phase 2 unterstütztes Format (Qt `QImage`) |
 | — | HEIF | **keine Testdatei vorhanden** — Lücke, muss noch ergänzt werden |
 
 - Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
