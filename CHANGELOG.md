@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Phase 2 (Release 0.02) umsetzen: Einlesen und Speichern aller Formate (81b3266)
+
+## 2026-12-11
+
 - Phase 2 validation.md: Testdaten-Details korrigieren (PNG 6093x4096 RGBA, ARW Sony ILCE-6100) (94a6e8f)
 - Phase-2-Abhängigkeiten in Phase-0-Umgebung aufnehmen (libtiff, libheif, libraw) (12231dc)
 - Phase 2: HEIF-Testbild ergänzen (testdata/test-linear-rgb.heif) (f0c0b2a)
