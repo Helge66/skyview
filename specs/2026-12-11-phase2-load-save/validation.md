@@ -1,0 +1,63 @@
+# Validation — Phase 2 (Release 0.02): Einlesen und Speichern
+
+Datum: 2026-12-11
+Branch: `feature/2026-12-11-phase2-load-save`
+
+Legt fest, wie die Implementierung dieser Phase erfolgreich geprüft wird.
+Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
+`../tech-stack.md`, `../architecture.md`, sowie `requirements.md` und
+`plan.md` in diesem Verzeichnis.
+
+## Muss-Kriterien (alle müssen erfüllt sein)
+
+1. **Build und Tests:** Projekt kompiliert per CMake fehlerfrei; alle
+   Unit-Tests (CTest) bestanden, lokal und in der CI grün auf allen drei
+   Plattformen (`../tech-stack.md` „Test und Validierung“).
+2. **Alle Formate einlesen:** FIT, XISF, HEIF, TIFF, JPG, PNG, ARW werden
+   inkl. Metadaten vollständig eingelesen (je eine Testdatei pro Format).
+3. **Alle Formate speichern:** Speichern unter Name/Ort der eingelesenen
+   Datei sowie „Speichern unter“ (wahlfreier Name, Verzeichnis, Format),
+   jeweils inkl. Metadaten; gespeicherte Datei ist wieder einlesbar.
+4. **Arbeitsverzeichnis:** Verzeichnis der geöffneten Datei ist das
+   Arbeitsverzeichnis; wechselt beim Laden aus anderem Verzeichnis.
+5. **Rückfrage Überschreiben:** Beim Speichern auf eine vorhandene Datei
+   erscheint eine bestätigungspflichtige Rückfrage; nichts wird ohne
+   Zustimmung überschrieben (mission.md Kernprinzip 3).
+6. **Rückfrage ungespeicherte Manipulationen:** Liegt das Dirty-Flag vor,
+   erscheint vor dem Laden eines neuen Bildes eine Rückfrage (nicht bei
+   Autostretch). In Phase 2 liegen noch keine Manipulationen vor — das
+   Verhalten wird per Unit-Test gegen das Dirty-Flag geprüft.
+7. **Destruktive Anwendung:** Vor dem Speichern werden Manipulationen
+   destruktiv angewendet, außer Autostretch (mission.md Kernprinzip 2).
+8. **Dateiauswahl-Filter:** Der Öffnen-Dialog filtert alle unterstützten
+   Formate und ist während der Auswahl auf alle Formate (*) umstellbar
+   (mission.md Kernprinzip 4).
+9. **Fehlerbehandlung:** Ungültige/nicht lesbare Dateien erzeugen den
+   Klartext-Fehlerdialog mit Funktionsangabe (Querschnitt, Phase 1).
+
+## Prüfschritte
+
+1. CMake konfigurieren + bauen, `ctest` ausführen — fehlerfrei, alle Tests grün.
+2. Je eine Testdatei pro Format (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW) laden —
+   Bild erscheint, Metadaten liegen vor.
+3. Jedes Format speichern bzw. „Speichern unter“ — Datei liegt am Zielort,
+   Metadaten enthalten, Datei ist erneut einlesbar.
+4. vorhandene Datei überschreiben — Rückfrage erscheint, erst nach
+   Bestätigung wird überschrieben.
+5. Arbeitsverzeichnis-Wechsel prüfen (Bild aus anderem Verzeichnis laden).
+6. Dirty-Flag per Unit-Test: Rückfrage-Logik bei gesetztem Flag verifizieren.
+7. Plattformentest: mindestens ein Zielsystem (Linux/Windows/macOS) manuell.
+
+## Testdaten
+
+- Pro Format mindestens eine gültige Testdatei unter `testdata/`
+  (FIT vorhanden: `testdata/test-linear-rgb.fit`; XISF/HEIF/TIFF/JPG/PNG/ARW
+  werden ergänzt).
+- Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
+  entsprechender Endung).
+
+## Ergebnisdokumentation
+
+- Pro Prüfschritt: bestanden/nicht bestanden mit kurzer Notiz.
+- Festhalten auf dem Branch `feature/2026-12-11-phase2-load-save`; erst bei
+  allen Muss-Kriterien „bestanden“ ist Phase 2 abgeschlossen.
