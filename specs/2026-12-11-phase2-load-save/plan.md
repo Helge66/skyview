@@ -4,9 +4,10 @@ Datum: 2026-12-11
 Branch: `feature/2026-12-11-phase2-load-save`
 
 Aufgabengruppen in Umsetzungsreihenfolge. Referenzen: `../mission.md`,
-`../roadmap.md` (Phase 2 + Querschnitt), `../tech-stack.md`,
-`../architecture.md`, sowie `requirements.md` und `validation.md` in diesem
-Verzeichnis. Baut auf Phase 1 auf (`../2026-12-03-phase1-fits-gui/`).
+`../roadmap.md` (Phase 2 + Querschnitt), `../tech-stack.md` (inkl. § Architektur
+mit Schnittstellen und Modulzuordnung), sowie `requirements.md` und
+`validation.md` in diesem Verzeichnis. Baut auf Phase 1 auf
+(`../2026-12-03-phase1-fits-gui/`).
 
 ## Voraussetzung
 
@@ -18,7 +19,7 @@ Unit-Test-Infrastruktur). Phase 2 erweitert diese Basis.
 
 - `IImageLoader` bleibt die leseseitige Schnittstelle; ergänzend
   `IImageWriter`-Schnittstelle (Speichern inkl. Metadaten) gemäß
-  `../architecture.md` (modulares Layout).
+  `../tech-stack.md` § Architektur (modulares Layout).
 - `ImageDocument` um Quellformat und Metadaten-Schreibpfad ergänzen.
 
 ## AG2 — Lesen aller Formate

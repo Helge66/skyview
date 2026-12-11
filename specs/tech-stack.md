@@ -45,6 +45,38 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - Mehrere Programminstanzen sind möglich (Voraussetzung für den
   Synchronbetrieb).
 
+### Interne Schnittstellen (Verträge)
+
+| Schnittstelle | Datei | Vertrag |
+|---|---|---|
+| `IImageLoader` | `src/IImageLoader.h` | `load(path)` liefert `ImageDocument` inkl. Metadaten; Fehler als `SkyviewError` mit Funktionsname. GUI kennt nur diese Schnittstelle. |
+| `IImageWriter` | `src/IImageWriter.h` | `save(document, path)` schreibt Bilddaten + Metadaten; wirft `SkyviewError`. |
+| `ImageDocument` | `src/ImageDocument.h` | Bild (`QImage`) + Metadaten + Quellpfad + Formatkennung; Dirty-Flag-Schnittstelle `isDirty()/setDirty()` (Manipulations-Tracking, aktiv ab Phase 4). |
+| `SkyviewError` | `src/SkyviewError.h` | Fehler mit `function()` (fehlerliefernde Funktion) + `message()`; wird von `ErrorDialog` als Klartext-Dialog angezeigt. |
+| `ImageIO` | `src/ImageIO.*` | Format-Dispatcher: Erkennung per Magic/Endung, `load`/`save` delegieren an Loader/Writer. |
+| `MainWindow::openFile` | `src/MainWindow.*` | Verbindet GUI mit `ImageIO`; fängt `SkyviewError` ab → `ErrorDialog`. |
+
+### Modulzuordnung (aktueller Stand)
+
+| Modul | Datei(en) | Phase |
+|---|---|---|
+| Einstieg, CLI, i18n-Setup | `src/main.cpp`, `translations/*.ts` | 1 |
+| Hauptfenster, Menü, Werkzeugleiste, Dateidialog, Speichern | `src/MainWindow.*` | 1 (Grundgerüst) / 2 |
+| Bildanzeigebereich | `src/ImageView.*` | 1 |
+| Fehlerdialog (Querschnitt) | `src/ErrorDialog.*`, `src/SkyviewError.h` | 1 |
+| Bildmodell inkl. Dirty-Flag | `src/ImageDocument.h` | 1 (aktiv ab Phase 4) |
+| FITS-Loader/Writer (cfitsio) | `src/FitsLoader.*`, `src/FitsWriter.*` | 1 / 2 |
+| Format-Dispatcher | `src/ImageIO.*` | 2 |
+| Loader/Writer JPG/PNG/BMP (Qt `QImage`) | `src/QtImageLoader.*`, `src/QtImageWriter.*` | 2 |
+| Loader/Writer TIFF (libtiff) | `src/TiffLoader.*`, `src/TiffWriter.*` | 2 |
+| Loader/Writer HEIF (libheif, HEVC/x265) | `src/HeifLoader.*`, `src/HeifWriter.*` | 2 |
+| Loader ARW (libraw) / Writer ARW (TIFF-Container, best effort) | `src/ArwLoader.*`, `src/ArwWriter.*` | 2 |
+| Loader/Writer XISF (eigener Parser/Serializer) | `src/XisfLoader.*`, `src/XisfWriter.*` | 2 |
+| Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
+| Stretch-Funktionen, Sättigung | manipulieren `ImageDocument`, setzen Dirty-Flag | 4 |
+| Histogramm, Platesolve, Tilt | Analyse-Overlays auf `ImageDocument` | 5 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 6 |
+
 ## Datenformate und Persistenz
 
 - Einlesen und Speichern von **FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW**.

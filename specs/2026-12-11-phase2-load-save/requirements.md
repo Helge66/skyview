@@ -9,7 +9,7 @@ Dieses Feature setzt **Phase 2** aus `../roadmap.md` um und baut auf
 **Phase 1** (`../2026-12-03-phase1-fits-gui/`) auf: GUI-Grundgerüst,
 FITS-Loader (cfitsio) und lineare Anzeige sind vorhanden; die
 Schnittstellen `IImageLoader` / `ImageDocument` inkl. Dirty-Flag-Schnittstelle
-(siehe `../architecture.md`) sind vorbereitet.
+(siehe `../tech-stack.md` § Architektur) sind vorbereitet.
 
 Übergeordnete Ziele und Kernprinzipien siehe `../mission.md` (insb.
 Kernprinzip 1 „temporär und destruktiv" und Kernprinzip 4
@@ -50,7 +50,7 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 
 | Thema | Entscheidung | Begründung |
 |---|---|---|
-| Architektur | Weitere Formate als eigene Loader/Writer hinter `IImageLoader` bzw. neuer `IImageWriter`-Schnittstelle; GUI bleibt schnittstellengekoppelt | Modulares Layout (`../tech-stack.md`, `../architecture.md`) |
+| Architektur | Weitere Formate als eigene Loader/Writer hinter `IImageLoader` bzw. neuer `IImageWriter`-Schnittstelle; GUI bleibt schnittstellengekoppelt | Modulares Layout (`../tech-stack.md` § Architektur) |
 | JPG/PNG/BMP | Qt-eigene Bild-IO (`QImage`) | Standardbibliothek, plattformübergreifend (tech-stack.md Leitregel) |
 | TIFF | libtiff (Systempaket) | Standardbibliothek, plattformübergreifend |
 | HEIF | libheif (Systempaket) | De-facto-Standard, plattformübergreifend |
@@ -64,5 +64,4 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 - `../mission.md` — Zweck und Kernprinzipien (temporär/destruktiv, Autostretch, User-Kontrolle, Dateiauswahl-Filter).
 - `../roadmap.md` — Phase 2 und Abschnitt „Querschnitt“.
 - `../tech-stack.md` — C/C++, native GUI, Datenformate, modulare Architektur, Test und Validierung.
-- `../architecture.md` — Komponentenbild und Schnittstellen (`IImageLoader`, `ImageDocument`, Dirty-Flag).
 - `../2026-12-03-phase1-fits-gui/` — Feature-Doku Phase 1 (Basis dieser Phase).

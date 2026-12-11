@@ -5,7 +5,7 @@ Branch: `feature/2026-12-11-phase2-load-save`
 
 Legt fest, wie die Implementierung dieser Phase erfolgreich geprüft wird.
 Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
-`../tech-stack.md`, `../architecture.md`, sowie `requirements.md` und
+`../tech-stack.md` (inkl. § Architektur), sowie `requirements.md` und
 `plan.md` in diesem Verzeichnis.
 
 ## Muss-Kriterien (alle müssen erfüllt sein)
