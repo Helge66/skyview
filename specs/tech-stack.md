@@ -30,6 +30,9 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 
 - **Native integrierte GUI** — kein Web-Service.
 - Nach Möglichkeit **Standardbibliotheken** verwenden.
+- **Programm-Icon:** eigenes Icon (`resources/icon.svg`, Motiv: Nachthimmel
+  mit Sternen und Teleskop), eingebettet als Qt-Ressource; plattformspezifisch
+  `icon.ico` (Windows, in die exe via .rc) und `icon.icns` (macOS).
 - UI-Sprachen: **Deutsch (Default)** und **Englisch**.
 - Alle Dialogfenster werden in der gewählten UI-Sprache ausgegeben —
   einschließlich **Text, Buttons und Fehlermeldungen**. Auch die

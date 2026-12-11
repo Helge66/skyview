@@ -29,6 +29,9 @@ vorausgesetzt:
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
   Phasen 2–7 verdrahtet.
+- Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
+  Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
+  (`.ico`/`.icns`) für exe/Datei-Explorer.
 - Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI
   auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
   „Test und Validierung").
