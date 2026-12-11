@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1026"/>
+      <stop offset="0.65" stop-color="#1b3a6b"/>
+      <stop offset="1" stop-color="#2e6f9e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff8d0"/>
+      <stop offset="0.4" stop-color="#ffe066"/>
+      <stop offset="1" stop-color="#ffe066" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Hintergrund: Nachthimmel -->
+  <rect x="0" y="0" width="256" height="256" rx="48" fill="url(#sky)"/>
+
+  <!-- Sterne -->
+  <g fill="#ffffff">
+    <circle cx="48" cy="52" r="3"/>
+    <circle cx="96" cy="34" r="2"/>
+    <circle cx="150" cy="58" r="2.5"/>
+    <circle cx="205" cy="40" r="3.5"/>
+    <circle cx="70" cy="96" r="2"/>
+    <circle cx="180" cy="100" r="2"/>
+    <circle cx="120" cy="86" r="1.6"/>
+    <circle cx="230" cy="86" r="2"/>
+  </g>
+  <!-- Funkelnder Leitstern -->
+  <g transform="translate(168 128)">
+    <circle r="34" fill="url(#glow)"/>
+    <path d="M0 -26 L6 -6 L26 0 L6 6 L0 26 L-6 6 L-26 0 L-6 -6 Z" fill="#ffe066"/>
+    <circle r="7" fill="#fff8d0"/>
+  </g>
+
+  <!-- Berg-Silhouette unten -->
+  <path d="M0 210 L70 150 L120 200 L170 140 L256 215 L256 256 L0 256 Z" fill="#0a0f1e"/>
+  <!-- Teleskop auf dem Berg -->
+  <g transform="translate(170 140)" fill="#0a0f1e">
+    <rect x="-4" y="6" width="8" height="26" rx="2"/>
+    <rect x="-14" y="-18" width="30" height="12" rx="5" transform="rotate(-35)"/>
+  </g>
+</svg>

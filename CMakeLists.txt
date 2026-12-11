@@ -86,6 +86,12 @@ target_include_directories(skyview_core PUBLIC
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)
 
+# Programm-Icon: SVG + PNG-Größen als Ressource; Windows zusätzlich als .ico in die exe.
+target_sources(skyview PRIVATE resources/icons.qrc)
+if(WIN32)
+  target_sources(skyview PRIVATE resources/skyview.rc)
+endif()
+
 # i18n (AG1): .ts-Dateien mit lrelease zu .qm kompilieren und in die
 # ausführbare Datei einbetten (Ressourcen-Pfad :/i18n/skyview_<lang>.qm).
 get_target_property(QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)

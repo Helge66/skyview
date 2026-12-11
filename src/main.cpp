@@ -1,6 +1,7 @@
 // skyview — Phase 1 (Release 0.01): GUI-Grundgerüst + FITS-Anzeige.
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QLibraryInfo>
 #include <QSettings>
 #include <QTranslator>
@@ -12,6 +13,12 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("skyview"));
     QApplication::setApplicationName(QStringLiteral("skyview"));
+
+    // Programm-Icon (SVG, fallback PNG — resources/icons.qrc).
+    QIcon icon(QStringLiteral(":/icons/icon.svg"));
+    if (icon.isNull())
+        icon = QIcon(QStringLiteral(":/icons/icon-256.png"));
+    app.setWindowIcon(icon);
 
     // i18n-Scaffolding (AG1): Deutsch (Default) und Englisch, umstellbar
     // per --lang=de|en; die Wahl wird persistiert.
