@@ -65,7 +65,7 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 | `testdata/test-linear-rgb.png` | PNG | 5863×3926 |
 | `testdata/test-linear-rgb.ARW` | ARW | Kamera-Rohformat (groß-/kleingeschriebene Endung) |
 | `testdata/test-linear-rgb.bmp` | BMP | 5863×3926×24, ab Phase 2 unterstütztes Format (Qt `QImage`) |
-| — | HEIF | **keine Testdatei vorhanden** — Lücke, muss noch ergänzt werden |
+| `testdata/test-linear-rgb.heif` | HEIF | ISO Media, HEVC Main Still Picture, 5863×3926 |
 
 - Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
   entsprechender Endung; Phase 1 nutzte dafür eine Textdatei mit `.fit-Endung`).
