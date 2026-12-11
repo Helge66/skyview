@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Programm-Icon einbinden (resources/icon.svg + PNG-Größen + ICO/ICNS) (5d06494)
+
+## 2026-12-11
+
 - CHANGELOG.md aktualisieren (3ecf3e2)
 
 ## 2026-12-11
