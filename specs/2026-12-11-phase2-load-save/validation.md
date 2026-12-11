@@ -50,11 +50,25 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 
 ## Testdaten
 
-- Pro Format mindestens eine gültige Testdatei unter `testdata/`
-  (FIT vorhanden: `testdata/test-linear-rgb.fit`; XISF/HEIF/TIFF/JPG/PNG/ARW
-  werden vom Product Owner geliefert).
+Reale Testbilder liegen unter `testdata/` — alles dasselbe Motiv
+(`test-linear-rgb`, 5863×3926), damit Formate direkt vergleichbar sind.
+Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
+
+| Datei | Format | Bemerkung |
+|---|---|---|
+| `testdata/test-linear-rgb.fit` | FIT | 5863×3926×3, BITPIX=-32 (Siril) |
+| `testdata/test-linear-rgb.fits` | FIT | Symlink auf `.fit` — Endungsvariante |
+| `testdata/test-linear-rgb.fit-ending` | FIT | Symlink auf `.fit` — Einlesen unabhängig von der Endung |
+| `testdata/test-linear-rgb.xisf` | XISF | XISF-Magic („Chiasmus key“) |
+| `testdata/test-linear-rgb.tiff` | TIFF | 5863×3926 |
+| `testdata/test-linear-rgb.jpg` | JPG | 5863×3926 |
+| `testdata/test-linear-rgb.png` | PNG | 5863×3926 |
+| `testdata/test-linear-rgb.ARW` | ARW | Kamera-Rohformat (groß-/kleingeschriebene Endung) |
+| `testdata/test-linear-rgb.bmp` | BMP | zusätzlich vorhanden, nicht in der roadmap-Formatliste |
+| — | HEIF | **keine Testdatei vorhanden** — Lücke, muss noch ergänzt werden |
+
 - Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
-  entsprechender Endung).
+  entsprechender Endung; Phase 1 nutzte dafür eine Textdatei mit `.fit-Endung`).
 
 ## Ergebnisdokumentation
 
