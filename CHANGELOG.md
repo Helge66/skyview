@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- HEIF-Load beschleunigen: ffmpeg-Decoder-Plugin bevorzugen (Fallback libde265) (4fa4a6b)
+
+## 2026-12-11
+
 - CHANGELOG.md aktualisieren (859423d)
 
 ## 2026-12-11
