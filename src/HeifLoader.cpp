@@ -1,6 +1,7 @@
 #include "HeifLoader.h"
 
 #include <cstring>
+#include <vector>
 
 #include <QCoreApplication>
 
@@ -32,7 +33,26 @@ std::unique_ptr<ImageDocument> HeifLoader::load(const QString &path)
     }
 
     heif_image *img = nullptr;
-    err = heif_decode_image(handle, &img, heif_colorspace_RGB, heif_chroma_interleaved_RGB, nullptr);
+    // Schnellen Decoder bevorzugen: ffmpeg-Plugin (falls vorhanden) vor libde265.
+    heif_decoding_options *options = heif_decoding_options_alloc();
+    const char *preferred[] = {"ffmpeg", "libde265"};
+    const int count = heif_get_decoder_descriptors(heif_compression_HEVC, nullptr, 0);
+    std::vector<const heif_decoder_descriptor *> decoders(static_cast<size_t>(count > 0 ? count : 0));
+    if (count > 0)
+        heif_get_decoder_descriptors(heif_compression_HEVC, decoders.data(), count);
+    for (const char *pref : preferred) {
+        for (const heif_decoder_descriptor *d : decoders) {
+            const char *id = heif_decoder_descriptor_get_id_name(d);
+            if (id && strstr(id, pref)) {
+                options->decoder_id = id;
+                break;
+            }
+        }
+        if (options->decoder_id)
+            break;
+    }
+    err = heif_decode_image(handle, &img, heif_colorspace_RGB, heif_chroma_interleaved_RGB, options);
+    heif_decoding_options_free(options);
     if (err.code != heif_error_Ok) {
         heif_image_handle_release(handle);
         heif_context_free(ctx);

@@ -24,7 +24,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libraw-dev
+          sudo apt-get install -y cmake ninja-build qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libheif-plugin-ffmpegdec libraw-dev
 
       - name: Abhängigkeiten installieren (macOS)
         if: runner.os == 'macOS'

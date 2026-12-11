@@ -83,6 +83,8 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - Bildformat-Bibliotheken (Systempakete, plattformübergreifend): **cfitsio**
   (FIT), **libtiff** (TIFF), **libheif** (HEIF), **libraw** (ARW); JPG/PNG/BMP
   über Qt `QImage`; XISF mit eigenem Parser/Writer (offenes Format).
+- HEIF-Dekodierung bevorzugt das **ffmpeg-Decoder-Plugin** (`libheif-plugin-ffmpegdec`),
+  fällt sonst auf libde265 zurück — deutlich schneller bei großen Bildern.
 - Bilddaten und **Metadaten** werden gemeinsam gespeichert.
 - Bei der Auswahl einer Bilddatei wird ein Filter der möglichen Bildformate
   (Extension) verwendet; während der Auswahl ist auf alle Formate (*)

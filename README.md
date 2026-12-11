@@ -9,13 +9,13 @@ plattformübergreifend für Linux, Windows und macOS (siehe `specs/tech-stack.md
 ### Linux (Ubuntu/Debian)
 
 ```sh
-sudo apt install cmake ninja-build build-essential qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libraw-dev
+sudo apt install cmake ninja-build build-essential qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libheif-plugin-ffmpegdec libraw-dev
 ```
 
 ### macOS
 
 ```sh
-brew install cmake ninja qt6 cfitsio libtiff libheif libraw
+brew install cmake ninja qt6 cfitsio libtiff libheif libraw  # libheif inkl. ffmpeg-Decoder-Plugin für schnelle HEIF-Dekodierung
 ```
 
 ### Windows

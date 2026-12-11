@@ -95,3 +95,6 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
   min-max skaliert (lineare Roh-Anzeige).
 - Offen: manuelle Plattformentests (Windows/macOS) und UI-Test der
   Rückfrage-Dialoge (modale Dialoge im Offscreen-Harness nicht klickbar).
+- Performance HEIF (5863×3926, 20 Kerne): Load 7,1 s mit libde265 → **2,6 s
+  mit ffmpeg-Decoder-Plugin** (HeifLoader bevorzugt ffmpeg, fallback libde265);
+  Save 2,4 s (x265, Default-Preset — separates Optimierungs-Thema).
