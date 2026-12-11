@@ -24,7 +24,9 @@ vorausgesetzt:
 - Fehlerbehandlung: alle Fehler im Klartext mit Angabe der fehlerliefernden
   Funktion; die Anzeige ist bestätigungspflichtig und schließt nach Bestätigung.
 - Sprachunterstützung: Deutsch (Default) und Englisch; alle Dialoge sind ab dem
-  ersten Fenster sprachfähig.
+  ersten Fenster sprachfähig. Dialogfenster werden samt Text, Buttons
+  (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
+  ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
   Phasen 2–7 verdrahtet.
 - Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI

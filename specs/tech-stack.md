@@ -31,6 +31,11 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - **Native integrierte GUI** — kein Web-Service.
 - Nach Möglichkeit **Standardbibliotheken** verwenden.
 - UI-Sprachen: **Deutsch (Default)** und **Englisch**.
+- Alle Dialogfenster werden in der gewählten UI-Sprache ausgegeben —
+  einschließlich **Text, Buttons und Fehlermeldungen**. Auch die
+  Qt-Standard-Buttons (OK, Abbrechen, Ja, Nein …) werden über die
+  Qt-eigenen Übersetzungen (`qtbase_de.qm` / `qtbase_en.qm`) lokalisiert,
+  nicht hartkodiert.
 
 ## Architektur
 

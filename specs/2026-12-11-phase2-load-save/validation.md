@@ -88,5 +88,10 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 - Bekannte Einschränkung: ARW-Writer schreibt einen TIFF-Container mit
   `.arw`-Endung (libraw kann nicht roh encodieren) — als „best effort"
   dokumentiert; Lesen von ARW via libraw vollständig.
+- Bugfix 2026-12-11: XISF-Writer deklarierte den Attachment-Offset um 16 Bytes
+  zu früh (Magic 8 + Größenfeld 8 nicht eingerechnet) → X-Verschiebung um
+  16 Pixel (UInt8). Gefixt; Roundtrip-Test vergleicht jetzt pixelgenau
+  (png/bmp/tiff/xisf). FIT-Roundtrip nur abmessungsgleich, da der FITS-Loader
+  min-max skaliert (lineare Roh-Anzeige).
 - Offen: manuelle Plattformentests (Windows/macOS) und UI-Test der
   Rückfrage-Dialoge (modale Dialoge im Offscreen-Harness nicht klickbar).
