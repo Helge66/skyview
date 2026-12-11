@@ -62,8 +62,8 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 | `testdata/test-linear-rgb.xisf` | XISF | XISF-Magic („Chiasmus key“) |
 | `testdata/test-linear-rgb.tiff` | TIFF | 5863×3926 |
 | `testdata/test-linear-rgb.jpg` | JPG | 5863×3926 |
-| `testdata/test-linear-rgb.png` | PNG | 5863×3926 |
-| `testdata/test-linear-rgb.ARW` | ARW | Kamera-Rohformat (groß-/kleingeschriebene Endung) |
+| `testdata/test-linear-rgb.png` | PNG | 6093×4096, 8-bit RGBA |
+| `testdata/test-linear-rgb.ARW` | ARW | Sony ILCE-6100, TIFF-basiertes Rohformat (großgeschriebene Endung) |
 | `testdata/test-linear-rgb.bmp` | BMP | 5863×3926×24, ab Phase 2 unterstütztes Format (Qt `QImage`) |
 | `testdata/test-linear-rgb.heif` | HEIF | ISO Media, HEVC Main Still Picture, 5863×3926 |
 
