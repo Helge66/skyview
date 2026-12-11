@@ -96,6 +96,21 @@ void TestImageIO::roundtrip()
     QCOMPARE(reloaded->image().width(), doc->image().width());
     QCOMPARE(reloaded->image().height(), doc->image().height());
     QCOMPARE(reloaded->format(), targetExt == QLatin1String("fit") ? QStringLiteral("fit") : targetExt);
+
+    // Verlustfreie Formate: Bildinhalt muss exakt identisch sein (fängt X/Y-Verschiebungen
+    // auf — z. B. den XISF-Attachment-Offset-Bug). FIT bleibt außen vor: Der FITS-Loader
+    // skaliert min-max auf 8 Bit (lineare Roh-Anzeige), dadurch ist der FIT-Roundtrip
+    // per Definition gestreckt, nicht inhaltsgleich.
+    static const QSet<QString> lossless = {QStringLiteral("png"), QStringLiteral("bmp"),
+                                           QStringLiteral("tiff"), QStringLiteral("xisf")};
+    if (lossless.contains(targetExt)) {
+        const QImage a = doc->image().convertToFormat(QImage::Format_RGB888);
+        const QImage b = reloaded->image().convertToFormat(QImage::Format_RGB888);
+        QCOMPARE(a.size(), b.size());
+        for (int y = 0; y < a.height(); y += 97)
+            for (int x = 0; x < a.width(); x += 89)
+                QCOMPARE(b.pixel(x, y), a.pixel(x, y));
+    }
 }
 
 void TestImageIO::unsupportedFormatThrows()

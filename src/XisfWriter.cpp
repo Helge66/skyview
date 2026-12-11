@@ -11,6 +11,8 @@ namespace {
 constexpr const char *kFunction = "XisfWriter::save";
 QString tr(const char *s) { return QCoreApplication::translate("XisfWriter", s); }
 constexpr qint64 kHeaderSize = 1024 * 1024; // XML-Header wird auf 1 MiB gepolstert
+// Daten beginnen nach Magic (8) + Größenfeld (8) + Header-Block:
+constexpr qint64 kDataOffset = 16 + kHeaderSize;
 } // namespace
 
 void XisfWriter::save(const ImageDocument &document, const QString &path)
@@ -34,7 +36,7 @@ void XisfWriter::save(const ImageDocument &document, const QString &path)
         xw.writeAttribute(QStringLiteral("bounds"), QStringLiteral("0:255"));
         xw.writeAttribute(QStringLiteral("colorSpace"), QStringLiteral("RGB"));
         xw.writeAttribute(QStringLiteral("location"),
-                          QStringLiteral("attachment:%1:%2").arg(kHeaderSize).arg(dataSize));
+                          QStringLiteral("attachment:%1:%2").arg(kDataOffset).arg(dataSize));
         for (auto it = document.metadata().constBegin(); it != document.metadata().constEnd(); ++it) {
             xw.writeStartElement(QStringLiteral("FITSKeyword"));
             xw.writeAttribute(QStringLiteral("name"), it.key());

@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- CHANGELOG.md aktualisieren (55783d6)
+
+## 2026-12-11
+
 - Phase 2 (Release 0.02) umsetzen: Einlesen und Speichern aller Formate (81b3266)
 
 ## 2026-12-11
