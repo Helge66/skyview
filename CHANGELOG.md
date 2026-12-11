@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Qt-Standard-Buttons (OK/Abbrechen/Ja/Nein) in gewählter UI-Sprache lokalisieren (6a925ad)
+
+## 2026-12-11
+
 - CHANGELOG.md aktualisieren (6c05706)
 
 ## 2026-12-11
