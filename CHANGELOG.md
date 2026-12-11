@@ -2,6 +2,14 @@
 
 ## 2026-12-11
 
+- Constitution: Anforderung Programm-Icon ergänzen (tech-stack.md GUI, roadmap.md Querschnitt) (455abd4)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (e68b16f)
+
+## 2026-12-11
+
 - Programm-Icon einbinden (resources/icon.svg + PNG-Größen + ICO/ICNS) (5d06494)
 
 ## 2026-12-11
