@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- architecture.md aus der Constitution entfernen; Schnittstellen- und Modul-Tabellen nach tech-stack.md § Architektur migriert (0947ecb)
+
+## 2026-12-11
+
 - CHANGELOG.md aktualisieren (b04ddbd)
 
 ## 2026-12-11
