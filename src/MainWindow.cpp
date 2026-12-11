@@ -6,14 +6,15 @@
 #include <QGuiApplication>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QScreen>
 #include <QSettings>
 #include <QToolBar>
 
 #include "ErrorDialog.h"
-#include "FitsLoader.h"
 #include "IImageLoader.h"
 #include "ImageDocument.h"
+#include "ImageIO.h"
 #include "ImageView.h"
 #include "SkyviewError.h"
 
@@ -25,7 +26,6 @@ const char *kGeometryKey = "mainWindowGeometry";
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , m_view(new ImageView(this))
-    , m_loader(std::make_unique<FitsLoader>())
 {
     setWindowTitle(QStringLiteral("skyview"));
     setCentralWidget(m_view);
@@ -43,10 +43,15 @@ void MainWindow::setupMenuBar()
     QAction *openAction = fileMenu->addAction(tr("Öffnen…"));
     connect(openAction, &QAction::triggered, this, [this] {
         const QString path = QFileDialog::getOpenFileName(
-            this, tr("Bilddatei öffnen"), QString(), openFileFilter());
+            this, tr("Bilddatei öffnen"), m_workingDir, openFileFilter());
         if (!path.isEmpty())
             openFile(path);
     });
+    fileMenu->addSeparator();
+    QAction *saveAction = fileMenu->addAction(tr("Speichern"));
+    connect(saveAction, &QAction::triggered, this, &MainWindow::save);
+    QAction *saveAsAction = fileMenu->addAction(tr("Speichern unter…"));
+    connect(saveAsAction, &QAction::triggered, this, &MainWindow::saveAs);
     fileMenu->addSeparator();
     QAction *quitAction = fileMenu->addAction(tr("Beenden"));
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
@@ -62,10 +67,17 @@ void MainWindow::setupMenuBar()
 
 QString MainWindow::openFileFilter()
 {
-    // Phase 1: nur FITS. Der zweite Eintrag erlaubt im Dialog die Umschaltung
-    // auf alle Formate (*).
-    return tr("Bilddateien (%1)").arg(QStringLiteral("*.fit *.fits"))
+    // Alle unterstützten Formate; der zweite Eintrag erlaubt im Dialog die
+    // Umschaltung auf alle Formate (*) (mission.md Kernprinzip 4).
+    return tr("Bilddateien (%1)").arg(ImageIO::supportedPatterns())
            + QStringLiteral(";;") + tr("Alle Dateien (*)");
+}
+
+bool MainWindow::hasUnsavedChanges(const ImageDocument *document)
+{
+    // AG5: Rückfrage nur bei ungespeicherten Manipulationen (Dirty-Flag);
+    // Autostretch zählt nie als Manipulation (mission.md Kernprinzip 2).
+    return document && document->isDirty();
 }
 
 void MainWindow::setupToolBar()
@@ -104,8 +116,18 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 bool MainWindow::openFile(const QString &path)
 {
+    // AG5: Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes.
+    if (hasUnsavedChanges(m_document.get())) {
+        const auto answer = QMessageBox::question(
+            this, tr("Ungespeicherte Änderungen"),
+            tr("Das aktuelle Bild hat ungespeicherte Änderungen. Verwerfen und neue Datei laden?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes)
+            return false;
+    }
+
     try {
-        m_document = m_loader->load(path);
+        m_document = ImageIO::load(path);
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return false;
@@ -117,5 +139,50 @@ bool MainWindow::openFile(const QString &path)
 
     m_view->setDocument(m_document.get());
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
+    // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
+    m_workingDir = QFileInfo(path).absolutePath();
+    return true;
+}
+
+bool MainWindow::save()
+{
+    if (!m_document || m_document->sourcePath().isEmpty()) {
+        // Noch keine Quelldatei — wie „Speichern unter“.
+        return saveAs();
+    }
+    return saveTo(m_document->sourcePath());
+}
+
+bool MainWindow::saveAs()
+{
+    if (!m_document)
+        return false;
+    const QString path = QFileDialog::getSaveFileName(
+        this, tr("Bilddatei speichern"), m_workingDir, ImageIO::loadFilter());
+    if (path.isEmpty())
+        return false;
+    return saveTo(path);
+}
+
+bool MainWindow::saveTo(const QString &path)
+{
+    if (!m_document)
+        return false;
+    // AG3: Rückfrage beim Überschreiben vorhandener Dateien (mission.md Kernprinzip 3).
+    if (QFileInfo::exists(path)) {
+        const auto answer = QMessageBox::question(
+            this, tr("Datei überschreiben"),
+            tr("Die Datei existiert bereits. Überschreiben?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if (answer != QMessageBox::Yes)
+            return false;
+    }
+    try {
+        ImageIO::save(*m_document, path);
+    } catch (const SkyviewError &error) {
+        ErrorDialog::show(this, error);
+        return false;
+    }
+    m_document->setDirty(false);
     return true;
 }

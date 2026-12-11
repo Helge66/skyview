@@ -1,0 +1,89 @@
+#include "FitsWriter.h"
+
+#include <vector>
+
+#include <QCoreApplication>
+
+#include <fitsio.h>
+
+#include "ImageDocument.h"
+#include "SkyviewError.h"
+
+namespace {
+constexpr const char *kFunction = "FitsWriter::save";
+QString tr(const char *s) { return QCoreApplication::translate("FitsWriter", s); }
+
+struct FitsFileGuard {
+    fitsfile *fptr = nullptr;
+    ~FitsFileGuard()
+    {
+        if (fptr) {
+            int status = 0;
+            fits_close_file(fptr, &status);
+        }
+    }
+};
+
+[[noreturn]] void throwFits(const QString &context, int status)
+{
+    char errtext[FLEN_ERRMSG] = {};
+    fits_get_errstatus(status, errtext);
+    throw SkyviewError(QString::fromLatin1(kFunction),
+                       tr("%1: %2").arg(context, QString::fromUtf8(errtext)));
+}
+} // namespace
+
+void FitsWriter::save(const ImageDocument &document, const QString &path)
+{
+    QImage image = document.image();
+    const bool rgb = image.format() != QImage::Format_Grayscale8;
+    image = image.convertToFormat(rgb ? QImage::Format_RGB888 : QImage::Format_Grayscale8);
+
+    const long width = image.width();
+    const long height = image.height();
+    const long channels = rgb ? 3 : 1;
+    long naxes[3] = {width, height, channels};
+    const long total = width * height * channels;
+    std::vector<float> data(static_cast<size_t>(total));
+    const long planeSize = width * height;
+
+    for (long y = 0; y < height; ++y) {
+        const uchar *src = image.scanLine(static_cast<int>(y));
+        for (long x = 0; x < width; ++x) {
+            const long base = y * width + x;
+            if (rgb) {
+                data[base] = src[3 * x + 0] / 255.0f;
+                data[base + planeSize] = src[3 * x + 1] / 255.0f;
+                data[base + 2 * planeSize] = src[3 * x + 2] / 255.0f;
+            } else {
+                data[base] = src[x] / 255.0f;
+            }
+        }
+    }
+
+    FitsFileGuard guard;
+    int status = 0;
+    const QByteArray outPath = "!" + path.toUtf8(); // '!' = vorhandene Datei überschreiben
+    if (fits_create_file(&guard.fptr, outPath.constData(), &status) != 0)
+        throwFits(tr("FITS-Datei nicht anlegen"), status);
+    if (fits_create_img(guard.fptr, -32, rgb ? 3 : 2, naxes, &status) != 0)
+        throwFits(tr("FITS-Bild nicht anlegen"), status);
+
+    // Metadaten als Header-Keys (COMMENT/HISTORY als solche, Rest als String-Karten).
+    for (auto it = document.metadata().constBegin(); it != document.metadata().constEnd(); ++it) {
+        const QByteArray key = it.key().toUtf8();
+        if (key.size() > 8)
+            continue;
+        QByteArray value = it.value().toUtf8();
+        if (key == "COMMENT" || key == "HISTORY")
+            fits_write_comment(guard.fptr, value.constData(), &status);
+        else
+            fits_write_key(guard.fptr, TSTRING, key.constData(), value.data(), nullptr, &status);
+    }
+    if (status != 0)
+        throwFits(tr("FITS-Header nicht schreiben"), status);
+
+    LONGLONG firstPixel[3] = {1, 1, 1};
+    if (fits_write_pixll(guard.fptr, TFLOAT, firstPixel, total, data.data(), &status) != 0)
+        throwFits(tr("FITS-Bilddaten nicht schreiben"), status);
+}

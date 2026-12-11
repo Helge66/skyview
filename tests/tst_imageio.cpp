@@ -1,0 +1,131 @@
+// Unit-Tests Phase 2 (AG2/AG3/AG7): Formaterkennung, Laden aller Formate,
+// Speicher-Roundtrips, Dirty-Flag-Logik.
+#include <QtTest>
+#include <QTemporaryDir>
+
+#include "ImageIO.h"
+#include "ImageDocument.h"
+#include "MainWindow.h"
+#include "SkyviewError.h"
+
+static QString testData(const QString &name)
+{
+    const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/") + name);
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/") + name;
+}
+
+class TestImageIO : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void detectFormat_data();
+    void detectFormat();
+    void loadAllFormats_data();
+    void loadAllFormats();
+    void roundtrip_data();
+    void roundtrip();
+    void unsupportedFormatThrows();
+    void dirtyFlagLogic();
+};
+
+void TestImageIO::detectFormat_data()
+{
+    QTest::addColumn<QString>("file");
+    QTest::addColumn<QString>("format");
+    QTest::newRow("fit") << testData(QStringLiteral("test-linear-rgb.fit")) << QStringLiteral("fit");
+    QTest::newRow("xisf") << testData(QStringLiteral("test-linear-rgb.xisf")) << QStringLiteral("xisf");
+    QTest::newRow("heif") << testData(QStringLiteral("test-linear-rgb.heif")) << QStringLiteral("heif");
+    QTest::newRow("tiff") << testData(QStringLiteral("test-linear-rgb.tiff")) << QStringLiteral("tiff");
+    QTest::newRow("jpg") << testData(QStringLiteral("test-linear-rgb.jpg")) << QStringLiteral("jpg");
+    QTest::newRow("png") << testData(QStringLiteral("test-linear-rgb.png")) << QStringLiteral("png");
+    QTest::newRow("bmp") << testData(QStringLiteral("test-linear-rgb.bmp")) << QStringLiteral("bmp");
+    QTest::newRow("arw") << testData(QStringLiteral("test-linear-rgb.ARW")) << QStringLiteral("arw");
+}
+
+void TestImageIO::detectFormat()
+{
+    QFETCH(QString, file);
+    QFETCH(QString, format);
+    QCOMPARE(ImageIO::detectFormat(file), format);
+}
+
+void TestImageIO::loadAllFormats_data()
+{
+    detectFormat_data();
+}
+
+void TestImageIO::loadAllFormats()
+{
+    QFETCH(QString, file);
+    QFETCH(QString, format);
+    auto doc = ImageIO::load(file);
+    QVERIFY(doc != nullptr);
+    QVERIFY(!doc->image().isNull());
+    QVERIFY(doc->image().width() > 1000); // reales Testbild
+    QCOMPARE(doc->format(), format);
+}
+
+void TestImageIO::roundtrip_data()
+{
+    QTest::addColumn<QString>("targetExt");
+    QTest::newRow("png") << QStringLiteral("png");
+    QTest::newRow("jpg") << QStringLiteral("jpg");
+    QTest::newRow("bmp") << QStringLiteral("bmp");
+    QTest::newRow("tiff") << QStringLiteral("tiff");
+    QTest::newRow("fit") << QStringLiteral("fit");
+    QTest::newRow("xisf") << QStringLiteral("xisf");
+    QTest::newRow("heif") << QStringLiteral("heif");
+}
+
+void TestImageIO::roundtrip()
+{
+    QFETCH(QString, targetExt);
+    // Quelle: BMP (klein genug für schnelle Roundtrips, Qt-lesbar)
+    auto doc = ImageIO::load(testData(QStringLiteral("test-linear-rgb.bmp")));
+    QVERIFY(doc != nullptr);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString target = dir.filePath(QStringLiteral("roundtrip.") + targetExt);
+    ImageIO::save(*doc, target);
+    QVERIFY(QFileInfo::exists(target));
+
+    auto reloaded = ImageIO::load(target);
+    QVERIFY(reloaded != nullptr);
+    QCOMPARE(reloaded->image().width(), doc->image().width());
+    QCOMPARE(reloaded->image().height(), doc->image().height());
+    QCOMPARE(reloaded->format(), targetExt == QLatin1String("fit") ? QStringLiteral("fit") : targetExt);
+}
+
+void TestImageIO::unsupportedFormatThrows()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("datei.xyz"));
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.write("kein Bild\n");
+    f.close();
+    QVERIFY_EXCEPTION_THROWN(ImageIO::load(path), SkyviewError);
+}
+
+void TestImageIO::dirtyFlagLogic()
+{
+    // AG5: Rückfrage-Logik — Dirty-Flag entscheidet.
+    QVERIFY(!MainWindow::hasUnsavedChanges(nullptr));
+    ImageDocument doc(QImage(4, 4, QImage::Format_RGB888), {}, QStringLiteral("/tmp/x.bmp"));
+    QVERIFY(!MainWindow::hasUnsavedChanges(&doc));
+    doc.setDirty(true);
+    QVERIFY(MainWindow::hasUnsavedChanges(&doc));
+
+    // AG6: Filter enthält alle Formate und (*) als Umschaltoption.
+    const QString filter = MainWindow::openFileFilter();
+    for (const char *ext : {"*.fit", "*.xisf", "*.heif", "*.tiff", "*.jpg", "*.png", "*.bmp", "*.arw"})
+        QVERIFY2(filter.contains(QLatin1String(ext)), ext);
+    QVERIFY(filter.contains(QStringLiteral(";;")));
+    QVERIFY(filter.contains(QStringLiteral("Alle Dateien (*)")));
+}
+
+QTEST_GUILESS_MAIN(TestImageIO)
+#include "tst_imageio.moc"

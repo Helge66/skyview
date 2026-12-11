@@ -75,3 +75,18 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 - Pro Prüfschritt: bestanden/nicht bestanden mit kurzer Notiz.
 - Festhalten auf dem Branch `feature/2026-12-11-phase2-load-save`; erst bei
   allen Muss-Kriterien „bestanden“ ist Phase 2 abgeschlossen.
+
+### Stand nach Umsetzung (2026-12-11, Linux, offscreen)
+
+- Build fehlerfrei; CTest **4/4 Suiten, 100 % PASS** (`tst_fitsloader`,
+  `tst_mainwindow`, `tst_errordialog`, `tst_imageio`).
+- `tst_imageio`: Formaterkennung per Magic für alle 8 Formate; Laden aller 8
+  Testdateien; Speicher-Roundtrips png/jpg/bmp/tiff/fit/xisf/heif
+  (Schreiben + erneut einlesen, Abmessungen identisch); unerkanntes Format
+  wirft `SkyviewError`; Dirty-Flag-Logik und Dateifilter geprüft.
+- App-Smoke-Test (offscreen) mit PNG/XISF fehlerfrei.
+- Bekannte Einschränkung: ARW-Writer schreibt einen TIFF-Container mit
+  `.arw`-Endung (libraw kann nicht roh encodieren) — als „best effort"
+  dokumentiert; Lesen von ARW via libraw vollständig.
+- Offen: manuelle Plattformentests (Windows/macOS) und UI-Test der
+  Rückfrage-Dialoge (modale Dialoge im Offscreen-Harness nicht klickbar).

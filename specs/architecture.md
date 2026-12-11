@@ -137,9 +137,15 @@ flowchart TB
 | Fehlerdialog (Querschnitt) | `src/ErrorDialog.*`, `src/SkyviewError.h` | 1 |
 | Schnittstelle Dateizugriff | `src/IImageLoader.h` | 1 |
 | Bildmodell inkl. Dirty-Flag | `src/ImageDocument.h` | 1 (aktiv ab Phase 4) |
-| FITS-Loader (cfitsio) | `src/FitsLoader.*` | 1 |
+| FITS-Loader/Writer (cfitsio) | `src/FitsLoader.*`, `src/FitsWriter.*` | 1 / 2 |
+| Format-Dispatcher (Erkennung per Magic/Endung) | `src/ImageIO.*` | 2 |
+| Loader/Writer JPG/PNG/BMP (Qt `QImage`) | `src/QtImageLoader.*`, `src/QtImageWriter.*` | 2 |
+| Loader/Writer TIFF (libtiff) | `src/TiffLoader.*`, `src/TiffWriter.*` | 2 |
+| Loader/Writer HEIF (libheif, HEVC/x265) | `src/HeifLoader.*`, `src/HeifWriter.*` | 2 |
+| Loader ARW (libraw) / Writer ARW (TIFF-Container, best effort) | `src/ArwLoader.*`, `src/ArwWriter.*` | 2 |
+| Loader/Writer XISF (eigener Parser/Serializer) | `src/XisfLoader.*`, `src/XisfWriter.*` | 2 |
+| Schnittstelle Speichern | `src/IImageWriter.h` | 2 |
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
-| Weitere Dateiformate | eigene Loader hinter `IImageLoader` | 2+ |
 | Stretch-Funktionen, Sättigung | manipulieren `ImageDocument`, setzen Dirty-Flag | 4 |
 | Histogramm, Platesolve, Tilt | Analyse-Overlays auf `ImageDocument` | 5 |
 | Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 6 |

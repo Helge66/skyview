@@ -20,11 +20,23 @@ public:
 
     // Lädt eine Bilddatei über die Dateizugriff-Schnittstelle.
     // Bei Fehler erscheint der Klartext-Fehlerdialog (AG1); Rückgabe false.
+    // Ist das aktuelle Bild dirty, wird vorher bestätigungspflichtig gefragt (AG5).
     bool openFile(const QString &path);
+
+    // Speichert das aktuelle Bild (AG3/AG6). saveTo(path) mit Überschreib-Rückfrage.
+    bool save();
+    bool saveAs();
+    bool saveTo(const QString &path);
+
+    // Arbeitsverzeichnis (AG4): Verzeichnis der zuletzt geöffneten Datei.
+    QString workingDirectory() const { return m_workingDir; }
 
     // Formatfilter des Öffnen-Dialogs: unterstützte Bildformate (Extension),
     // während der Auswahl auf alle Formate (*) umstellbar (mission.md Kernprinzip 4).
     static QString openFileFilter();
+
+    // Rückfrage-Logik AG5 (testbar): true, wenn ungespeicherte Manipulationen vorliegen.
+    static bool hasUnsavedChanges(const ImageDocument *document);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -35,6 +47,6 @@ private:
     void applyInitialGeometry();
 
     ImageView *m_view = nullptr;
-    std::unique_ptr<IImageLoader> m_loader;   // Dateizugriff über Schnittstelle
     std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
+    QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
 };

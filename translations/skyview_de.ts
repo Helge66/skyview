@@ -51,6 +51,34 @@
         <source>(Platzhalter)</source>
         <translation>(Platzhalter)</translation>
     </message>
+    <message>
+        <source>Speichern</source>
+        <translation>Speichern</translation>
+    </message>
+    <message>
+        <source>Speichern unter…</source>
+        <translation>Speichern unter…</translation>
+    </message>
+    <message>
+        <source>Bilddatei speichern</source>
+        <translation>Bilddatei speichern</translation>
+    </message>
+    <message>
+        <source>Ungespeicherte Änderungen</source>
+        <translation>Ungespeicherte Änderungen</translation>
+    </message>
+    <message>
+        <source>Das aktuelle Bild hat ungespeicherte Änderungen. Verwerfen und neue Datei laden?</source>
+        <translation>Das aktuelle Bild hat ungespeicherte Änderungen. Verwerfen und neue Datei laden?</translation>
+    </message>
+    <message>
+        <source>Datei überschreiben</source>
+        <translation>Datei überschreiben</translation>
+    </message>
+    <message>
+        <source>Die Datei existiert bereits. Überschreiben?</source>
+        <translation>Die Datei existiert bereits. Überschreiben?</translation>
+    </message>
 </context>
 <context>
     <name>ErrorDialog</name>

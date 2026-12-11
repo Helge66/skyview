@@ -2,6 +2,19 @@
 
 ## 2026-12-11
 
+- Phase 2 validation.md: Testdaten-Details korrigieren (PNG 6093x4096 RGBA, ARW Sony ILCE-6100) (94a6e8f)
+- Phase-2-Abhängigkeiten in Phase-0-Umgebung aufnehmen (libtiff, libheif, libraw) (12231dc)
+- Phase 2: HEIF-Testbild ergänzen (testdata/test-linear-rgb.heif) (f0c0b2a)
+- Spec-Konsistenz Phase 0-2: BMP in allen Formatlisten ergänzen (7fda8ee)
+- BMP als 8. Format in die Specs aufnehmen (c5ba477)
+- Specs: Dateimodus wieder auf 644 setzen (Artefakt des Umgebungs-Resets) (37838d8)
+- Phase 2: Testbilder aus testdata/ den Formaten zuordnen und in validation.md dokumentieren (256211a)
+- Phase 2: Scope-Entscheidungen bestätigt (alle 7 Formate sofort, Bibliotheken wie vorgeschlagen, Testdateien vom Product Owner) (eb45f66)
+- Phase 2 (Einlesen und Speichern): Spec-Verzeichnis mit plan/requirements/validation (554f7f8)
+- CHANGELOG.md nach Changelog-Skript aktualisieren (1cd6880)
+
+## 2026-12-11
+
 - Changelog-Skript scripts/update_changelog.sh + initiales CHANGELOG.md (76eae27)
 
 ## 2026-12-08

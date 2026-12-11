@@ -51,6 +51,34 @@
         <source>(Platzhalter)</source>
         <translation>(placeholder)</translation>
     </message>
+    <message>
+        <source>Speichern</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>Speichern unter…</source>
+        <translation>Save as…</translation>
+    </message>
+    <message>
+        <source>Bilddatei speichern</source>
+        <translation>Save image file</translation>
+    </message>
+    <message>
+        <source>Ungespeicherte Änderungen</source>
+        <translation>Unsaved changes</translation>
+    </message>
+    <message>
+        <source>Das aktuelle Bild hat ungespeicherte Änderungen. Verwerfen und neue Datei laden?</source>
+        <translation>The current image has unsaved changes. Discard and load new file?</translation>
+    </message>
+    <message>
+        <source>Datei überschreiben</source>
+        <translation>Overwrite file</translation>
+    </message>
+    <message>
+        <source>Die Datei existiert bereits. Überschreiben?</source>
+        <translation>The file already exists. Overwrite?</translation>
+    </message>
 </context>
 <context>
     <name>ErrorDialog</name>

@@ -4,6 +4,7 @@ set(SKYVIEW_TESTS
   tst_fitsloader
   tst_mainwindow
   tst_errordialog
+  tst_imageio
 )
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)

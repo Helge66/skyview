@@ -21,6 +21,24 @@ if(NOT CFITSIO_LIBRARY OR NOT CFITSIO_INCLUDE_DIR)
     "Windows: vcpkg install cfitsio). Details siehe README.md.")
 endif()
 
+# Phase-2-Bildformat-Bibliotheken (Systempakete, siehe specs/tech-stack.md):
+# libtiff (TIFF), libheif (HEIF), libraw (ARW). JPG/PNG/BMP über Qt QImage,
+# XISF mit eigenem Parser (keine Bibliothek nötig).
+find_library(TIFF_LIBRARY NAMES tiff)
+find_path(TIFF_INCLUDE_DIR NAMES tiffio.h)
+find_library(HEIF_LIBRARY NAMES heif)
+find_path(HEIF_INCLUDE_DIR NAMES libheif/heif.h)
+find_library(RAW_LIBRARY NAMES raw)
+find_path(RAW_INCLUDE_DIR NAMES libraw/libraw.h)
+foreach(DEP TIFF HEIF RAW)
+  if(NOT ${DEP}_LIBRARY OR NOT ${DEP}_INCLUDE_DIR)
+    message(FATAL_ERROR
+      "${DEP} nicht gefunden. Bitte Systempaket installieren "
+      "(Linux: apt install lib${DEP,,}-dev, macOS: brew install ${DEP,,}, "
+      "Windows: vcpkg install ${DEP,,}). Details siehe README.md.")
+  endif()
+endforeach()
+
 # Kern als Bibliothek, damit ausführbare Datei und Unit-Tests ihn teilen
 add_library(skyview_core STATIC
   src/MainWindow.cpp
@@ -29,14 +47,41 @@ add_library(skyview_core STATIC
   src/ImageView.h
   src/ImageDocument.h
   src/IImageLoader.h
+  src/IImageWriter.h
+  src/ImageIO.cpp
+  src/ImageIO.h
   src/FitsLoader.cpp
   src/FitsLoader.h
+  src/FitsWriter.cpp
+  src/FitsWriter.h
+  src/QtImageLoader.cpp
+  src/QtImageLoader.h
+  src/QtImageWriter.cpp
+  src/QtImageWriter.h
+  src/TiffLoader.cpp
+  src/TiffLoader.h
+  src/TiffWriter.cpp
+  src/TiffWriter.h
+  src/HeifLoader.cpp
+  src/HeifLoader.h
+  src/HeifWriter.cpp
+  src/HeifWriter.h
+  src/ArwLoader.cpp
+  src/ArwLoader.h
+  src/ArwWriter.cpp
+  src/ArwWriter.h
+  src/XisfLoader.cpp
+  src/XisfLoader.h
+  src/XisfWriter.cpp
+  src/XisfWriter.h
   src/ErrorDialog.cpp
   src/ErrorDialog.h
   src/SkyviewError.h
 )
-target_link_libraries(skyview_core PUBLIC Qt6::Widgets ${CFITSIO_LIBRARY})
-target_include_directories(skyview_core PUBLIC ${CFITSIO_INCLUDE_DIR} src)
+target_link_libraries(skyview_core PUBLIC
+  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY})
+target_include_directories(skyview_core PUBLIC
+  ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
 
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)
