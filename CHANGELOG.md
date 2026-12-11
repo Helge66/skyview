@@ -2,6 +2,10 @@
 
 ## 2026-12-11
 
+- Fix: XISF-Writer Attachment-Offset um 16 Bytes korrigiert (X-Verschiebung) (1a86eb5)
+
+## 2026-12-11
+
 - CHANGELOG.md aktualisieren (55783d6)
 
 ## 2026-12-11
