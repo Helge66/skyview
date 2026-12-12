@@ -38,6 +38,11 @@ public:
     // Rückfrage-Logik AG5 (testbar): true, wenn ungespeicherte Manipulationen vorliegen.
     static bool hasUnsavedChanges(const ImageDocument *document);
 
+    // Hilfe → Über skyview (AG6): Versionsnummer und Programminformation.
+    static QString versionString();
+    static QString aboutText();
+    void showAbout();
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 

@@ -1,7 +1,8 @@
 # skyview — Roadmap
 
 Umsetzungsplan in kleinen Phasen — orientiert am Lastenheft. Phase 0 richtet
-die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar.
+die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar
+(SemVer-Versionierung ab Phase 1, siehe `tech-stack.md` „Versionierung").
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -36,7 +37,7 @@ vorausgesetzt:
   auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
   „Test und Validierung").
 
-## Phase 1 Release 0.01
+## Phase 1 (Release 0.1.0)
 
 - GUI-Grundgerüst ohne Funktion.
 - FITS-Datei einlesen.
@@ -44,16 +45,16 @@ vorausgesetzt:
 - Dateiauswahl mit Filter der möglichen Bildformate (Extension); während
   der Auswahl auf alle Formate (*) umstellbar.
 
-## Phase 2 — Einlesen und Speichern
+## Phase 2 (Release 0.2.0) — Einlesen und Speichern
 
 - Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW),
   inklusive Metadaten.
 - Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
   Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.
 - Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes
-  (nicht bei Autostretch). Das Manipulations-Tracking (Dirty-Flag) wird mit
-  Phase 4 eingeführt; die Rückfrage aktiviert sich, sobald Manipulationen
-  vorliegen.
+  (nicht bei Autostretch). Die Dirty-Flag-Schnittstelle ist ab Phase 1
+  vorhanden; das Manipulations-Tracking wird erst ab Phase 4 aktiv — die
+  Rückfrage aktiviert sich, sobald Manipulationen vorliegen.
 - Rückfrage beim Überschreiben einer Datei durch Speichern.
 - Menüs „Speichern“ (unter Name und Ort der eingelesenen Datei) und
   „Speichern unter“ (wahlfreier Name, Verzeichnis, Format).
@@ -111,7 +112,9 @@ vorausgesetzt:
 - Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
   Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
   Tilt, Metadaten als Funktionsfenster), Funktionen (Streckung, Sättigung),
-  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe.
+  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe
+  („Über skyview" mit Programminformation und Versionsnummer gemäß
+  `tech-stack.md` „Versionierung").
 - Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
   Arbeitsverzeichnis), Autostretch an/aus, Histogramm-Parameter, Histogramm
   an/aus, ViewSync, ProcSync, Platesolve, Tilt.

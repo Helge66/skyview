@@ -1,4 +1,4 @@
-# Plan — Phase 1 (Release 0.01): GUI-Grundgerüst + FITS-Anzeige
+# Plan — Phase 1 (Release 0.1.0): GUI-Grundgerüst + FITS-Anzeige
 
 Datum: 2026-12-03
 Branch: `feature/2026-12-03-phase1-fits-gui`
@@ -41,7 +41,8 @@ drei Plattformen) sind verifiziert — Phase 0 ist abgeschlossen.
 - cfitsio einbinden; FITS-Datei öffnen; Bilddaten (Pixel) und Metadaten
   (Header) einlesen.
 - Datenmodell für temporäres Bild anlegen (Basis für spätere Manipulationen
-  in Phase 4, inkl. Dirty-Flag-Schnittstelle — Aktivierung erst mit Phase 4).
+  in Phase 4, inkl. Dirty-Flag-Schnittstelle — Schnittstelle ab Phase 1
+  vorhanden, Manipulations-Tracking erst ab Phase 4 aktiv).
 - Fehlerfälle über den Klartext-Fehlerdialog (AG1) melden.
 
 ## AG4 — Lineare FITS-Anzeige

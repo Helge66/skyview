@@ -1,4 +1,4 @@
-# Requirements — Phase 2 (Release 0.02): Einlesen und Speichern
+# Requirements — Phase 2 (Release 0.2.0): Einlesen und Speichern
 
 Datum: 2026-12-11
 Branch: `feature/2026-12-11-phase2-load-save`
@@ -28,9 +28,9 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 2. Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
    Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.
 3. Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen
-   Bildes (nicht bei Autostretch). Das Manipulations-Tracking (Dirty-Flag)
-   wird mit Phase 4 eingeführt; die Rückfrage aktiviert sich, sobald
-   Manipulationen vorliegen (Dirty-Flag-Schnittstelle aus Phase 1).
+   Bildes (nicht bei Autostretch). Die Dirty-Flag-Schnittstelle ist ab
+   Phase 1 vorhanden; das Manipulations-Tracking wird erst ab Phase 4
+   aktiv — die Rückfrage aktiviert sich, sobald Manipulationen vorliegen.
 4. Rückfrage beim Überschreiben einer Datei durch Speichern
    (mission.md Kernprinzip 3 — nichts ohne Zustimmung überschreiben).
 5. Menüs „Speichern“ (unter Name und Ort der eingelesenen Datei) und
@@ -39,6 +39,8 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
    außer Autostretch (mission.md Kernprinzip 2).
 7. Dateiauswahl-Filter um alle unterstützten Formate erweitern
    (mission.md Kernprinzip 4, tech-stack.md).
+8. Menü **„Hilfe → Über skyview"** zeigt Programminformation und die aktuelle
+   Versionsnummer (SemVer) an (tech-stack.md „Versionierung").
 
 **Out of Scope (erst ab Phase 3+):**
 

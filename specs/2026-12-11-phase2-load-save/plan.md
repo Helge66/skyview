@@ -1,4 +1,4 @@
-# Plan — Phase 2 (Release 0.02): Einlesen und Speichern
+# Plan — Phase 2 (Release 0.2.0): Einlesen und Speichern
 
 Datum: 2026-12-11
 Branch: `feature/2026-12-11-phase2-load-save`
@@ -45,8 +45,9 @@ Unit-Test-Infrastruktur). Phase 2 erweitert diese Basis.
 ## AG5 — Rückfrage bei ungespeicherten Manipulationen
 
 - Vor dem Laden eines neuen Bildes Rückfrage, wenn Dirty-Flag gesetzt
-  (Schnittstelle aus Phase 1; Aktivierung der Manipulationen erst Phase 4,
-  Rückfrage aktiviert sich automatisch, sobald welche vorliegen).
+  (Schnittstelle ab Phase 1 vorhanden; Manipulations-Tracking erst ab
+  Phase 4 aktiv, Rückfrage aktiviert sich automatisch, sobald welche
+  vorliegen).
 - Nicht bei Autostretch (mission.md Kernprinzip 2).
 
 ## AG6 — Menüs und Dateidialog verdrahten
@@ -56,6 +57,8 @@ Unit-Test-Infrastruktur). Phase 2 erweitert diese Basis.
   Browser-Auswahlfenster).
 - Dateiauswahl-Filter auf alle unterstützten Formate erweitern
   (mission.md Kernprinzip 4: während der Auswahl auf (*) umstellbar).
+- Menü „Hilfe → Über skyview" verdrahten: Programminformation und aktuelle
+  Versionsnummer (SemVer aus `tech-stack.md` „Versionierung") anzeigen.
 
 ## AG7 — Unit-Tests
 

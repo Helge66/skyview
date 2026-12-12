@@ -1,4 +1,4 @@
-# Validation — Phase 2 (Release 0.02): Einlesen und Speichern
+# Validation — Phase 2 (Release 0.2.0): Einlesen und Speichern
 
 Datum: 2026-12-11
 Branch: `feature/2026-12-11-phase2-load-save`
@@ -27,13 +27,19 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
    erscheint vor dem Laden eines neuen Bildes eine Rückfrage (nicht bei
    Autostretch). In Phase 2 liegen noch keine Manipulationen vor — das
    Verhalten wird per Unit-Test gegen das Dirty-Flag geprüft.
-7. **Destruktive Anwendung:** Vor dem Speichern werden Manipulationen
-   destruktiv angewendet, außer Autostretch (mission.md Kernprinzip 2).
+7. **Destruktive Anwendung (vorbereitet):** Die Speicherlogik ist so
+   ausgelegt, dass Manipulationen vor dem Speichern destruktiv angewendet
+   werden, außer Autostretch (mission.md Kernprinzip 2). In Phase 2 liegen
+   noch keine Manipulationen vor — das destruktive Anwenden wird erst ab
+   Phase 4 geprüft.
 8. **Dateiauswahl-Filter:** Der Öffnen-Dialog filtert alle unterstützten
    Formate und ist während der Auswahl auf alle Formate (*) umstellbar
    (mission.md Kernprinzip 4).
 9. **Fehlerbehandlung:** Ungültige/nicht lesbare Dateien erzeugen den
    Klartext-Fehlerdialog mit Funktionsangabe (Querschnitt, Phase 1).
+10. **Versionsanzeige:** Unter „Hilfe → Über skyview" werden
+    Programminformation und die aktuelle SemVer-Versionsnummer angezeigt
+    (tech-stack.md „Versionierung").
 
 ## Prüfschritte
 
@@ -47,6 +53,8 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 5. Arbeitsverzeichnis-Wechsel prüfen (Bild aus anderem Verzeichnis laden).
 6. Dirty-Flag per Unit-Test: Rückfrage-Logik bei gesetztem Flag verifizieren.
 7. Plattformentest: mindestens ein Zielsystem (Linux/Windows/macOS) manuell.
+8. Menü „Hilfe → Über skyview" öffnen — Programminformation und
+   Versionsnummer (z. B. 0.2.0) werden angezeigt.
 
 ## Testdaten
 
@@ -93,6 +101,10 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
   16 Pixel (UInt8). Gefixt; Roundtrip-Test vergleicht jetzt pixelgenau
   (png/bmp/tiff/xisf). FIT-Roundtrip nur abmessungsgleich, da der FITS-Loader
   min-max skaliert (lineare Roh-Anzeige).
+- AG6 ergänzt: Menü „Hilfe → Über skyview" zeigt Programminformation und die
+  SemVer-Versionsnummer (aus `project(... VERSION ...)` via Compile-Definition
+  `SKYVIEW_VERSION`); Unit-Test `helpMenuAboutShowsVersion` in `tst_mainwindow`
+  prüft Menüaktion und Versionsanzeige — Muss-Kriterium 10 **bestanden**.
 - Offen: manuelle Plattformentests (Windows/macOS) und UI-Test der
   Rückfrage-Dialoge (modale Dialoge im Offscreen-Harness nicht klickbar).
 - Performance HEIF (5863×3926, 20 Kerne): Load 7,1 s mit libde265 → **2,6 s

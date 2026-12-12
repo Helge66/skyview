@@ -62,7 +62,8 @@ Linux, Windows und macOS.
 ## Dokumentation
 
 - `specs/mission.md` — Zweck und Kernprinzipien
-- `specs/roadmap.md` — Phasenplan (Phase 0: Entwicklungsumgebung, Phase 1: Release 0.01)
+- `specs/roadmap.md` — Phasenplan (Phase 0: Entwicklungsumgebung, Phase 1: Release 0.1.0, Phase 2: Release 0.2.0)
 - `specs/tech-stack.md` — Tech Stack
 - `specs/2026-12-03-phase0-dev-env/` — Feature-Doku Phase 0
 - `specs/2026-12-03-phase1-fits-gui/` — Feature-Doku Phase 1
+- `specs/2026-12-11-phase2-load-save/` — Feature-Doku Phase 2

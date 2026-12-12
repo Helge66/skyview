@@ -57,12 +57,37 @@ void MainWindow::setupMenuBar()
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–7.
-    const char *placeholderMenus[] = {"Information", "Funktionen", "Einstellungen", "Hilfe"};
+    const char *placeholderMenus[] = {"Information", "Funktionen", "Einstellungen"};
     for (const char *name : placeholderMenus) {
         QMenu *menu = menuBar()->addMenu(tr(name));
         QAction *placeholder = menu->addAction(tr("(Platzhalter)"));
         placeholder->setEnabled(false);
     }
+
+    // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
+    QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
+    QAction *aboutAction = helpMenu->addAction(tr("Über skyview"));
+    connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
+}
+
+QString MainWindow::versionString()
+{
+#ifdef SKYVIEW_VERSION
+    return QStringLiteral(SKYVIEW_VERSION);
+#else
+    return QStringLiteral("0.0.0");
+#endif
+}
+
+QString MainWindow::aboutText()
+{
+    return tr("skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1")
+        .arg(versionString());
+}
+
+void MainWindow::showAbout()
+{
+    QMessageBox::about(this, tr("Über skyview"), aboutText());
 }
 
 QString MainWindow::openFileFilter()

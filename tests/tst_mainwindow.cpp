@@ -2,6 +2,8 @@
 #include <QtTest>
 #include <QGuiApplication>
 #include <QLibraryInfo>
+#include <QMenu>
+#include <QMenuBar>
 #include <QScreen>
 #include <QSettings>
 #include <QToolBar>
@@ -27,6 +29,7 @@ private slots:
     void defaultSizeIs80Percent();
     void openFileLoadsImage();
     void qtBaseTranslationsAvailable();
+    void helpMenuAboutShowsVersion();
 };
 
 void TestMainWindow::initTestCase()
@@ -85,6 +88,29 @@ void TestMainWindow::qtBaseTranslationsAvailable()
              QStringLiteral("Abbrechen"));
     QCoreApplication::removeTranslator(&qtDe);
     QCOMPARE(QCoreApplication::translate("QPlatformTheme", "Cancel"), QStringLiteral("Cancel"));
+}
+
+void TestMainWindow::helpMenuAboutShowsVersion()
+{
+    // AG6: Hilfe → Über skyview zeigt Programminformation und Versionsnummer.
+    MainWindow w;
+    QMenu *helpMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus) {
+        if (menu->title() == QStringLiteral("Hilfe") || menu->title() == QStringLiteral("Help"))
+            helpMenu = menu;
+    }
+    QVERIFY2(helpMenu != nullptr, "Hilfe-Menü fehlt");
+    const auto actions = helpMenu->actions();
+    bool hasAbout = false;
+    for (QAction *action : actions) {
+        if (action->text().contains(QStringLiteral("skyview")))
+            hasAbout = true;
+    }
+    QVERIFY2(hasAbout, "Aktion Über skyview fehlt im Hilfe-Menü");
+    QVERIFY2(MainWindow::aboutText().contains(MainWindow::versionString()),
+             "About-Text enthält die Versionsnummer nicht");
+    QVERIFY(!MainWindow::versionString().isEmpty());
 }
 
 QTEST_MAIN(TestMainWindow)

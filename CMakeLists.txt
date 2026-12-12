@@ -82,6 +82,8 @@ target_link_libraries(skyview_core PUBLIC
   Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY})
 target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
+# SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview
+target_compile_definitions(skyview_core PRIVATE SKYVIEW_VERSION="${PROJECT_VERSION}")
 
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)

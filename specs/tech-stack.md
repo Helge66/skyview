@@ -54,7 +54,7 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 |---|---|---|
 | `IImageLoader` | `src/IImageLoader.h` | `load(path)` liefert `ImageDocument` inkl. Metadaten; Fehler als `SkyviewError` mit Funktionsname. GUI kennt nur diese Schnittstelle. |
 | `IImageWriter` | `src/IImageWriter.h` | `save(document, path)` schreibt Bilddaten + Metadaten; wirft `SkyviewError`. |
-| `ImageDocument` | `src/ImageDocument.h` | Bild (`QImage`) + Metadaten + Quellpfad + Formatkennung; Dirty-Flag-Schnittstelle `isDirty()/setDirty()` (Manipulations-Tracking, aktiv ab Phase 4). |
+| `ImageDocument` | `src/ImageDocument.h` | Bild (`QImage`) + Metadaten + Quellpfad + Formatkennung; Dirty-Flag-Schnittstelle `isDirty()/setDirty()` (Schnittstelle ab Phase 1, Manipulations-Tracking aktiv ab Phase 4). |
 | `SkyviewError` | `src/SkyviewError.h` | Fehler mit `function()` (fehlerliefernde Funktion) + `message()`; wird von `ErrorDialog` als Klartext-Dialog angezeigt. |
 | `ImageIO` | `src/ImageIO.*` | Format-Dispatcher: Erkennung per Magic/Endung, `load`/`save` delegieren an Loader/Writer. |
 | `MainWindow::openFile` | `src/MainWindow.*` | Verbindet GUI mit `ImageIO`; fängt `SkyviewError` ab → `ErrorDialog`. |
@@ -96,6 +96,17 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 ## Versionierung und Repository
 
 - Versionierung nach **SemVer**: Hauptversionsnummer.Nebenversionsnummer.Korrekturversionsnummer.
+  Gilt **ab Phase 1** (erstes auslieferbares Release 0.1.0); Phase 0 ist reine
+  Entwicklungsumgebung ohne Version.
+- **Hochzähl-Regeln:**
+  - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
+  - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
+    Umsetzung einer neuen Phase.
+  - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
+    neuem Git-Commit.
+- **Anzeige der Versionsnummer:** Die aktuelle SemVer-Version wird in der GUI
+  unter dem Menüpunkt **„Hilfe → Über skyview"** zusammen mit den
+  Programminformationen angezeigt.
 - Langfristige Verwaltung auf **GitHub**, Projektstruktur entsprechend vorbereitet.
 
 ## Rahmenbedingungen

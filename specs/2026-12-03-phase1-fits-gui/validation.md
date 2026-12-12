@@ -1,4 +1,4 @@
-# Validation — Phase 1 (Release 0.01): GUI-Grundgerüst + FITS-Anzeige
+# Validation — Phase 1 (Release 0.1.0): GUI-Grundgerüst + FITS-Anzeige
 
 Datum: 2026-12-03
 Branch: `feature/2026-12-03-phase1-fits-gui`

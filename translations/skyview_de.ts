@@ -44,6 +44,14 @@
         <translation>Hilfe</translation>
     </message>
     <message>
+        <source>Über skyview</source>
+        <translation>Über skyview</translation>
+    </message>
+    <message>
+        <source>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1</source>
+        <translation>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1</translation>
+    </message>
+    <message>
         <source>Werkzeuge</source>
         <translation>Werkzeuge</translation>
     </message>
