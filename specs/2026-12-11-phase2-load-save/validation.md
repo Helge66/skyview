@@ -105,8 +105,11 @@ Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
   SemVer-Versionsnummer (aus `project(... VERSION ...)` via Compile-Definition
   `SKYVIEW_VERSION`); Unit-Test `helpMenuAboutShowsVersion` in `tst_mainwindow`
   prüft Menüaktion und Versionsanzeige — Muss-Kriterium 10 **bestanden**.
-- Offen: manuelle Plattformentests (Windows/macOS) und UI-Test der
-  Rückfrage-Dialoge (modale Dialoge im Offscreen-Harness nicht klickbar).
+- Manuelle Plattformentests (Windows/macOS) und UI-Test der Rückfrage-Dialoge
+  durchgeführt — Muss-Kriterien 1 und 5 **bestanden**.
+- **Phase 2 abgeschlossen:** Alle Muss-Kriterien 1–10 bestanden. Version auf
+  **0.2.0** hochgezählt (Minor nach neuer Phase, tech-stack.md
+  „Hochzähl-Regeln").
 - Performance HEIF (5863×3926, 20 Kerne): Load 7,1 s mit libde265 → **2,6 s
   mit ffmpeg-Decoder-Plugin** (HeifLoader bevorzugt ffmpeg, fallback libde265);
   Save 2,4 s (x265, Default-Preset — separates Optimierungs-Thema).
