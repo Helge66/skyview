@@ -19,7 +19,9 @@
 #include "ImageDocument.h"
 #include "ImageIO.h"
 #include "ImageView.h"
+#include "MtfStretch.h"
 #include "SkyviewError.h"
+#include "StretchDialog.h"
 
 namespace {
 constexpr double kDefaultSizeFactor = 0.8; // 80 % der Bildschirmbreite/-höhe (Querschnitt)
@@ -80,8 +82,19 @@ void MainWindow::setupMenuBar()
     QAction *quitAction = fileMenu->addAction(tr("Beenden"));
     connect(quitAction, &QAction::triggered, this, &QWidget::close);
 
-    // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–7.
-    const char *placeholderMenus[] = {"Information", "Funktionen", "Einstellungen"};
+    // Phase 4: Menü „Funktionen" mit Submenü „Transformation" verdrahten
+    // (provisorisch; finale Menü-Verdrahtung in Phase 7).
+    QMenu *functionsMenu = menuBar()->addMenu(tr("Funktionen"));
+    QMenu *transformationMenu = functionsMenu->addMenu(tr("Transformation"));
+    QAction *histoAction = transformationMenu->addAction(tr("Histogrammtransformation…"));
+    connect(histoAction, &QAction::triggered, this, &MainWindow::openStretchDialog);
+    QAction *autoStretchAction = functionsMenu->addAction(tr("Autostretch"));
+    autoStretchAction->setCheckable(true);
+    autoStretchAction->setChecked(m_autoStretch);
+    connect(autoStretchAction, &QAction::toggled, this, &MainWindow::setAutoStretch);
+
+    // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
+    const char *placeholderMenus[] = {"Information", "Einstellungen"};
     for (const char *name : placeholderMenus) {
         QMenu *menu = menuBar()->addMenu(tr(name));
         QAction *placeholder = menu->addAction(tr("(Platzhalter)"));
@@ -208,11 +221,123 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
 
+    // Phase 4: unverändertes Bild merken (Autostretch-Abschaltung) und
+    // Autostretch ggf. anwenden (keine Manipulation, kein Dirty-Flag).
+    m_pristine = m_document->image();
+    if (m_autoStretch)
+        m_document->setImage(MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAuto(m_pristine)));
     m_view->setDocument(m_document.get());
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     m_workingDir = QFileInfo(path).absolutePath();
     return true;
+}
+
+void MainWindow::refreshView()
+{
+    // Zoom bleibt erhalten, solange sich die Bildgröße nicht ändert
+    // (Roadmap Phase 4: während der MTF-Bearbeitung gewählter Zoom bleibt).
+    if (m_document && m_view->document() && m_view->documentSize() == m_document->image().size())
+        m_view->refreshContent(); // gleiche Bildgröße: nur neu zeichnen, Zoom bleibt
+    else
+        m_view->setDocument(m_document.get());
+}
+
+void MainWindow::applyManualStretch(const MtfStretch::Parameters &p)
+{
+    // Live-Vorschau: MTF auf das aktuelle Arbeitsbild der MTF-Sitzung anwenden
+    // (mission.md Kernprinzip 1: temporär, erst OK setzt das Dirty-Flag).
+    if (!m_document || m_stretchBase.isNull())
+        return;
+    try {
+        m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p));
+    } catch (const SkyviewError &error) {
+        ErrorDialog::show(this, error);
+        return;
+    }
+    refreshView();
+}
+
+void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
+{
+    // „Anwenden" (Roadmap Phase 4): Streckung kumulativ auf das Arbeitsbild
+    // anwenden — Basis für weitere iterative Runden und die Vorschau.
+    if (!m_document || m_stretchBase.isNull())
+        return;
+    try {
+        m_stretchBase = MtfStretch::applyToImage(m_stretchBase, p);
+        m_iterativeApplied = true;
+        m_document->setImage(m_stretchBase);
+    } catch (const SkyviewError &error) {
+        ErrorDialog::show(this, error);
+        return;
+    }
+    refreshView();
+}
+
+void MainWindow::openStretchDialog()
+{
+    if (!m_document)
+        return;
+    // Basis der MTF-Sitzung: aktuell angezeigtes Bild (bei Autostretch das
+    // gestreckte, sonst das Original).
+    m_stretchBase = m_document->image();
+    m_iterativeApplied = false;
+    // Nicht-modal (Roadmap Phase 4): Anzeigefenster bleibt bedienbar (Zoom,
+    // Shortcutkeys), während das MTF-Fenster offen ist.
+    // Startwerte voller Bereich ohne Clip (s=0, h=1, m=0,5) wie Siril;
+    // Autostretch nutzt separat die perzentil-basierten Defaults.
+    auto *dialog = new StretchDialog(StretchDialog::defaultParameters(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    // MTF-Fenster: 2,5-fache Breite der minimal durch die enthaltenen
+    // Komponenten vorgegebenen Breite (Roadmap Phase 4).
+    dialog->setMinimumWidth(qRound(dialog->minimumSizeHint().width() * 2.5));
+    connect(dialog, &StretchDialog::parametersChanged, this,
+            [this](double s, double m, double h) { applyManualStretch({s, m, h}); });
+    connect(dialog, &StretchDialog::applied, this, [this, dialog] {
+        applyIterativeStretch(dialog->parameters()); // kumulativ; Dialog resetet selbst
+    });
+    connect(dialog, &QDialog::accepted, this, [this] {
+        // OK: alle iterativen Streckungen übernehmen -> Manipulation, Dirty-Flag.
+        if (m_document) {
+            m_document->setImage(m_stretchBase);
+            m_document->setDirty(true);
+            refreshView();
+        }
+    });
+    connect(dialog, &QDialog::rejected, this, [this] {
+        // Abbrechen: alle iterativen Streckungen nach Rückfrage verwerfen.
+        if (!m_document)
+            return;
+        bool discard = true;
+        if (m_iterativeApplied) {
+            discard = QMessageBox::question(
+                          this, tr("Streckung verwerfen"),
+                          tr("verwerfen?"),
+                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                      == QMessageBox::Yes;
+        }
+        if (discard) {
+            m_document->setImage(m_pristine);
+            m_document->setDirty(false);
+            refreshView();
+        }
+    });
+    dialog->show();
+}
+
+void MainWindow::setAutoStretch(bool on)
+{
+    m_autoStretch = on;
+    if (!m_document)
+        return;
+    // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
+    // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
+    if (on)
+        m_document->setImage(MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAuto(m_pristine)));
+    else
+        m_document->setImage(m_pristine);
+    refreshView();
 }
 
 bool MainWindow::save()

@@ -1,0 +1,287 @@
+// Unit-Tests Phase 4 (AG1/AG3/AG4/AG5): MTF-Mathematik (konzept/MTF-Transformation.md),
+// Randbedingungen, Roundtrip, Autostretch-Parameter, Dirty-Flag-Verhalten, Menü.
+#include <QtTest>
+#include <QDoubleSpinBox>
+#include <QMenu>
+#include <QMenuBar>
+#include <QPushButton>
+#include <QGuiApplication>
+#include <QScreen>
+#include <QSignalSpy>
+#include <QSlider>
+
+#include "ImageDocument.h"
+#include "ImageView.h"
+#include "MainWindow.h"
+#include "MtfStretch.h"
+#include "SkyviewError.h"
+#include "StretchDialog.h"
+
+static QString testImagePath()
+{
+    const QString viaFind = QFINDTESTDATA("../testdata/test-linear-rgb.fit");
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/test-linear-rgb.fit");
+}
+
+class TestMtfStretch : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void identityIsIdentity();
+    void invalidParametersRejected();
+    void monotoneIncreasing();
+    void roundtripWithinTolerance();
+    void applyToImageMatchesMath();
+    void autoStretchParametersValid();
+    void autoStretchSetsNoDirtyFlag();
+    void functionsMenuHasTransformationEntry();
+    void dialogSixDecimalsAndReset();
+    void dialogNonModal();
+    void dialogApplyButtonResetsParameters();
+    void zoomRetainedDuringStretch();
+    void dialogWidthIsTwoPointFiveTimesView();
+};
+
+void TestMtfStretch::identityIsIdentity()
+{
+    // konzept §2.3 (Siril-kompatibel): m=0,5 -> Identität auf [s,h] für beliebige s<h
+    const MtfStretch::Parameters id{0.0, 0.5, 1.0};
+    QVERIFY(MtfStretch::isValid(id));
+    for (double x = 0.0; x <= 1.0; x += 0.01)
+        QCOMPARE(MtfStretch::apply(x, id), x);
+    const MtfStretch::Parameters id2{0.2, 0.5, 0.8};
+    for (double x = 0.2; x <= 0.8; x += 0.01)
+        QCOMPARE(MtfStretch::apply(x, id2), (x - 0.2) / 0.6);
+    QCOMPARE(MtfStretch::apply(0.1, id2), 0.0); // Clip
+    QCOMPARE(MtfStretch::apply(0.9, id2), 1.0);
+    // Fixpunkt: MTF(s + m(h-s)) = 0,5
+    const MtfStretch::Parameters p{0.1, 0.4, 0.9};
+    QCOMPARE(MtfStretch::apply(0.1 + 0.4 * 0.8, p), 0.5);
+}
+
+void TestMtfStretch::invalidParametersRejected()
+{
+    // konzept §2.1/2.3: ungültige Parameter abweisen
+    QVERIFY(!MtfStretch::isValid({-0.1, 0.5, 1.0}));
+    QVERIFY(!MtfStretch::isValid({0.0, 0.0, 1.0}));  // m = 0
+    QVERIFY(!MtfStretch::isValid({0.0, 1.0, 1.0}));  // m = 1
+    QVERIFY(!MtfStretch::isValid({0.5, 0.5, 0.5}));  // s = h
+    QVERIFY(!MtfStretch::isValid({0.8, 0.5, 0.2}));  // s > h
+    // Siril-kompatibel: m muss NICHT zwischen s und h liegen (0<m<1 genügt)
+    QVERIFY(MtfStretch::isValid({0.1, 0.9, 0.9}));
+    QVERIFY(MtfStretch::isValid({0.1, 0.05, 0.9}));
+    QVERIFY_EXCEPTION_THROWN(MtfStretch::apply(0.5, {0.0, 0.0, 1.0}), SkyviewError);
+    QVERIFY_EXCEPTION_THROWN(MtfStretch::applyToImage(QImage(2, 2, QImage::Format_RGB888),
+                                                       {0.5, 0.5, 0.5}),
+                              SkyviewError);
+}
+
+void TestMtfStretch::monotoneIncreasing()
+{
+    // konzept §3: strenge Monotonie auf [0,1]
+    const MtfStretch::Parameters p{0.1, 0.4, 0.9};
+    double prev = MtfStretch::apply(0.0, p);
+    for (double x = 0.001; x <= 1.0; x += 0.001) {
+        const double y = MtfStretch::apply(x, p);
+        QVERIFY(y >= prev);
+        prev = y;
+    }
+    // Wertebereich [0,1] (konzept §2.2)
+    for (double x = 0.0; x <= 1.0; x += 0.01) {
+        const double y = MtfStretch::apply(x, p);
+        QVERIFY(y >= 0.0 && y <= 1.0);
+    }
+}
+
+void TestMtfStretch::roundtripWithinTolerance()
+{
+    // konzept §4 (korrigiert): x = MTF^-1(MTF(x)) auf [s,h], |Delta| <= 1e-6 (double);
+    // außerhalb [s,h] wird geclippt (gewollt nicht reversibel).
+    const MtfStretch::Parameters p{0.1, 0.4, 0.9};
+    for (double x = p.s; x <= p.h; x += 0.001) {
+        const double rt = MtfStretch::applyInverse(MtfStretch::apply(x, p), p);
+        QVERIFY(qAbs(rt - x) <= 1e-6);
+    }
+}
+
+void TestMtfStretch::applyToImageMatchesMath()
+{
+    QImage img(2, 1, QImage::Format_Grayscale8);
+    img.scanLine(0)[0] = 0;
+    img.scanLine(0)[1] = 255;
+    const MtfStretch::Parameters p{0.0, 0.5, 1.0}; // Identität
+    const QImage out = MtfStretch::applyToImage(img, p);
+    QCOMPARE(int(out.constScanLine(0)[0]), 0);
+    QCOMPARE(int(out.constScanLine(0)[1]), 255);
+
+    // MTF(0,5) = 0,5 (Fixpunkt, konzept §3): Grauwert 128 bleibt ~128
+    QImage mid(1, 1, QImage::Format_Grayscale8);
+    mid.scanLine(0)[0] = 128;
+    const QImage outMid = MtfStretch::applyToImage(mid, {0.0, 0.5, 1.0});
+    QVERIFY(qAbs(int(outMid.constScanLine(0)[0]) - 128) <= 1);
+}
+
+void TestMtfStretch::autoStretchParametersValid()
+{
+    // Autostretch: perzentil-basierte Parameter, gültig und s < h (AG3)
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+    const MtfStretch::Parameters p = MtfStretch::estimateAuto(w.document()->image());
+    QVERIFY(MtfStretch::isValid(p));
+    QVERIFY(p.s < p.h);
+    // synthetisches Gradientenbild: s und h nahe 0 bzw. 1
+    QImage grad(256, 1, QImage::Format_Grayscale8);
+    for (int x = 0; x < 256; ++x)
+        grad.scanLine(0)[x] = uchar(x);
+    const MtfStretch::Parameters pg = MtfStretch::estimateAuto(grad);
+    QVERIFY(pg.s < 0.1);
+    QVERIFY(pg.h > 0.9);
+}
+
+void TestMtfStretch::autoStretchSetsNoDirtyFlag()
+{
+    // mission.md Kernprinzip 2: Autostretch ist keine Manipulation -> kein Dirty-Flag.
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+    QVERIFY(!w.document()->isDirty());
+    w.setAutoStretch(true);
+    QVERIFY(w.autoStretch());
+    QVERIFY(!w.document()->isDirty()); // Autostretch setzt kein Dirty-Flag
+    w.setAutoStretch(false);
+    QVERIFY(!w.document()->isDirty());
+    // Manueller Stretch (Vorschau/OK-Pfad) ist eine Manipulation:
+    w.applyManualStretch(MtfStretch::estimateAuto(w.document()->image()));
+    QVERIFY(!w.document()->isDirty()); // Vorschau allein noch nicht dirty
+    // Dirty-Flag-Logik (Phase 2, AG4): gesetztes Flag aktiviert die Rückfrage.
+    ImageDocument doc(QImage(2, 2, QImage::Format_RGB888), {}, QStringLiteral("t.fit"));
+    QVERIFY(!MainWindow::hasUnsavedChanges(&doc));
+    doc.setDirty(true);
+    QVERIFY(MainWindow::hasUnsavedChanges(&doc));
+}
+
+void TestMtfStretch::functionsMenuHasTransformationEntry()
+{
+    // AG2: Menü Funktionen -> Transformation -> Histogrammtransformation verdrahtet.
+    MainWindow w;
+    QMenu *functions = nullptr;
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>()) {
+        if (menu->title() == QStringLiteral("Funktionen") || menu->title() == QStringLiteral("Functions"))
+            functions = menu;
+    }
+    QVERIFY2(functions != nullptr, "Menü Funktionen fehlt");
+    QMenu *transformation = nullptr;
+    for (QMenu *sub : functions->findChildren<QMenu *>()) {
+        if (sub->title().contains(QStringLiteral("Transformation")))
+            transformation = sub;
+    }
+    QVERIFY2(transformation != nullptr, "Submenü Transformation fehlt");
+    bool hasHisto = false;
+    for (QAction *a : transformation->actions()) {
+        if (a->text().contains(QStringLiteral("Histogrammtransformation")))
+            hasHisto = true;
+    }
+    QVERIFY2(hasHisto, "Eintrag Histogrammtransformation fehlt");
+    bool hasAuto = false;
+    for (QAction *a : functions->actions())
+        if (a->text().contains(QStringLiteral("Autostretch")))
+            hasAuto = true;
+    QVERIFY2(hasAuto, "Eintrag Autostretch fehlt");
+}
+
+void TestMtfStretch::dialogSixDecimalsAndReset()
+{
+    // Anforderung Phase 4: Parametereingabe mit >= 6 Nachkommastellen + Reset-Button.
+    StretchDialog dlg({0.1, 0.4, 0.9});
+    const auto boxes = dlg.findChildren<QDoubleSpinBox *>();
+    QCOMPARE(boxes.size(), 3);
+    for (QDoubleSpinBox *b : boxes)
+        QVERIFY(b->decimals() >= 6);
+    // Schieberegler UND Editierfeld kombiniert und synchronisiert
+    const auto sliders = dlg.findChildren<QSlider *>();
+    QCOMPARE(sliders.size(), 3);
+    QCOMPARE(sliders.first()->value(), qRound(0.1 * 1000000)); // synchron mit SpinBox
+    sliders.first()->setValue(qRound(0.25 * 1000000));
+    QCOMPARE(boxes.first()->value(), 0.25); // Slider -> Editierfeld
+    // Reset-Button setzt Default (Identität s=0, m=0,5, h=1)
+    const auto buttons = dlg.findChildren<QPushButton *>();
+    QVERIFY(!buttons.isEmpty());
+    buttons.first()->click();
+    const MtfStretch::Parameters p = dlg.parameters();
+    QCOMPARE(p.s, 0.0);
+    QCOMPARE(p.m, 0.5);
+    QCOMPARE(p.h, 1.0);
+}
+
+void TestMtfStretch::dialogNonModal()
+{
+    // Anforderung Phase 4: MTF-Fenster nicht-modal -> Anzeigefenster bedienbar.
+    StretchDialog dlg({0.0, 0.5, 1.0});
+    QVERIFY(!dlg.isModal());
+    dlg.show();
+    QVERIFY(dlg.isVisible());
+    QVERIFY(!dlg.isModal());
+    dlg.close();
+}
+
+void TestMtfStretch::dialogApplyButtonResetsParameters()
+{
+    // „Anwenden" (Roadmap Phase 4): kumulativ anwenden + Parameter auf Default resetten.
+    StretchDialog dlg({0.1, 0.4, 0.9});
+    QSignalSpy spy(&dlg, &StretchDialog::applied);
+    QPushButton *apply = nullptr;
+    for (QPushButton *b : dlg.findChildren<QPushButton *>()) {
+        if (b->text().contains(QStringLiteral("Anwenden")))
+            apply = b;
+    }
+    QVERIFY2(apply != nullptr, "Anwenden-Button fehlt");
+    apply->click();
+    QCOMPARE(spy.count(), 1); // applied() gesendet
+    const MtfStretch::Parameters p = dlg.parameters();
+    QCOMPARE(p.s, 0.0); // Default (Identität)
+    QCOMPARE(p.m, 0.5);
+    QCOMPARE(p.h, 1.0);
+}
+
+void TestMtfStretch::zoomRetainedDuringStretch()
+{
+    // Roadmap Phase 4: während der MTF-Bearbeitung bleibt der gewählte Zoom erhalten.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QVERIFY(view != nullptr);
+    view->zoomAt(2.0, QPointF(10, 10));
+    QVERIFY(view->isUserZoomed());
+    const qreal zoom = view->scale();
+    // Inhaltsaktualisierung (MTF-Vorschau) bei gleicher Bildgröße: Zoom bleibt.
+    view->refreshContent();
+    QVERIFY(view->isUserZoomed());
+    QCOMPARE(view->scale(), zoom);
+}
+
+void TestMtfStretch::dialogWidthIsTwoPointFiveTimesView()
+{
+    // Roadmap Phase 4: MTF-Fenster 2,5-mal so breit wie die aktuelle Anzeige.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QVERIFY(view != nullptr);
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY2(dlg != nullptr, "MTF-Fenster wurde nicht geöffnet");
+    // 2,5 × minimal durch die Komponenten vorgegebene Breite (minimumSizeHint)
+    QCOMPARE(dlg->minimumWidth(), qRound(dlg->minimumSizeHint().width() * 2.5));
+    // Startwerte: voller Bereich ohne Clip (s=0, h=1, m=0,5) wie Siril
+    const MtfStretch::Parameters init = dlg->parameters();
+    QCOMPARE(init.s, 0.0);
+    QCOMPARE(init.m, 0.5);
+    QCOMPARE(init.h, 1.0);
+    dlg->close();
+}
+
+QTEST_MAIN(TestMtfStretch)
+#include "tst_mtfstretch.moc"

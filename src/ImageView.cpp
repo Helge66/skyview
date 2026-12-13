@@ -97,6 +97,7 @@ QImage ImageView::extractChannel(const QImage &image, Channel channel)
 void ImageView::setDocument(const ImageDocument *document)
 {
     m_document = document;
+    m_documentSize = document ? document->image().size() : QSize();
     m_userZoomed = false; // neues Bild: auf Fenstergröße einpassen (AG3)
     refitIfNeeded();
     update();

@@ -122,6 +122,28 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   Parameter wird **direkt (live) auf das aktuelle Bild angewendet**.
   „OK“ übernimmt die Änderung, „Abbrechen“ verwirft sie; das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
+  Während der Bearbeitung im Histogrammtransformationsfenster (MTF) muss die
+  Bedienung des Anzeigefensters weiterhin möglich sein (Zoom, Shortcutkeys
+  etc.) — das Funktionsfenster darf das Hauptfenster nicht blockieren
+  (nicht-modal). Das MTF-Funktionsfenster erhält einen **Reset-Button**, der
+  die Parameter auf die Default-Werte (Identität: s=0, m=0,5, h=1) zurücksetzt.
+  Die Einstellung der Parameter (s/m/h) muss **mindestens auf 6 Nachkommastellen**
+  möglich sein und erfolgt **als Schieberegler und Editierfeld** (kombiniert,
+  synchronisiert — z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
+  Zusätzlich erhält das MTF-Funktionsfenster einen **„Anwenden"-Button**: Er
+  wendet die aktuell eingestellte Streckung **temporär (iterativ) auf das Bild
+  an** und setzt die Parameter danach auf Default zurück — so kann die MTF
+  iterativ angewendet werden, bis die Darstellung passt. Beim Verlassen des
+  Fensters mit **„Abbrechen"** werden alle iterativen Streckungen **nach
+  Rückfrage** verworfen (Originalbild); mit **„OK"** werden alle iterativen
+  Streckungen übernommen (kumulativ angewendet, Dirty-Flag gesetzt).
+  Der während der Histogrammtransformation gewählte **Zoom der Anzeige wird
+  beibehalten** (Bildwechsel durch die Vorschau setzt den Zoom nicht zurück).
+  Das MTF-Funktionsfenster hat die **2,5-fache Breite, die minimal durch die
+  enthaltenen Komponenten vorgegeben ist** (d. h. 2,5 × minimumSizeHint des
+  Dialog-Inhalts, z. B. 2,5 × sizeHint des Layouts).
+  Startwerte des Fensters: **s=0, h=1 (voller Bereich, kein Clip), m=0,5** —
+  wie Siril; Autostretch nutzt separat perzentil-basierte Defaults.
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
   Manipulation gewertet, Parameter manuell änderbar.
 

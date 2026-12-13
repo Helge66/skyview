@@ -68,6 +68,12 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   durch Ziehen mit der **linken Maustaste** von rechts nach links.
 - **Einpassen:** Letterbox (Default) / Pillarbox umschalten mit `P`.
 - **Farbkanäle:** `1` = RGB, `2` = Rot, `3` = Grün, `4` = Blau.
+- **Stretch (Phase 4):** Funktionen → Transformation → Histogrammtransformation
+  öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
+  Parameter Schwarzwert/Mitteltöne/Weißwert mit 6 Nachkommastellen, Live-Vorschau,
+  Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Funktionen →
+  Autostretch schaltet die automatische Histogramm-Transformation an/aus (keine
+  Manipulation, wird nicht gespeichert).
 
 ## CI
 

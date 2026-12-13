@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-13
+
+- Phase 4 (Release 0.4.0): Stretch-Funktionen — MTF-Histogrammtransformation
+  (manuell via Funktionen → Transformation → Histogrammtransformation mit
+  Live-Vorschau, OK/Abbrechen; Autostretch perzentil-basiert ohne Dirty-Flag),
+  Dirty-Flag-Tracking ab Phase 4 aktiv
+  (feature/2026-12-13-phase4-stretch-mtf)
+- Konzept korrigiert: konzepte/MTF-Transformation.md §3/§4 stetige MTF
+  (Shadow-/Highlight-Clip, bijektiver mittlerer Zweig), §2.1 um s<m<h ergänzt
+
 ## 2026-12-12
 
 - Phase 3 abgeschlossen (Release 0.3.0): Anzeige — alle AGs und

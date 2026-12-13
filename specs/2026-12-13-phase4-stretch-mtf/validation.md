@@ -14,16 +14,30 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
    Unit-Tests (CTest) bestanden, lokal und in der CI grün auf allen drei
    Plattformen (`../tech-stack.md` „Test und Validierung").
 2. **MTF-Mathematik:** Forward-Transformation nach `konzepte/MTF-Transformation.md`
-   §3 korrekt; Randbedingungen §2.1–2.3: ungültige Parameter (s/m/h außerhalb
-   der Grenzen, s ≥ h, m = 0/1) werden abgewiesen; Identität bei s=0, m=0,5,
-   h=1; strenge Monotonie auf [0,1].
-3. **Roundtrip (Verlustfreiheit):** MTF⁻¹(MTF(x)) = x für alle x ∈ [0,1] mit
-   |Δ| ≤ 1e-6 (double) — per Unit-Test (Kernprinzip 5, `../mission.md`).
+   §3 (korrigiert 2026-12-13: stetig, Shadow-/Highlight-Clip) korrekt;
+   Randbedingungen §2.1–2.3 (Siril-kompatibel): ungültige Parameter (außerhalb
+   0≤s<h≤1, 0<m<1; m = 0/1, s ≥ h) werden abgewiesen; Identität bei m=0,5
+   auf [s,h] (unabhängig von s,h);
+   monotone Steigerung auf [0,1], Wertebereich [0,1].
+3. **Roundtrip (Verlustfreiheit):** MTF⁻¹(MTF(x)) = x für alle x ∈ [s,h] mit
+   |Δ| ≤ 1e-6 (double) — per Unit-Test (Kernprinzip 5, `../mission.md`);
+   außerhalb [s,h] gewolltes Clipping auf 0 bzw. 1.
 4. **Manueller Stretch:** Menü Funktionen → Transformation →
    Histogrammtransformation öffnet das Funktionsfenster; Parameter
    Schwarzwert/Mitteltöne/Weißwert (s/m/h) werden live auf das aktuelle Bild
    angewendet; „OK" übernimmt (Dirty-Flag gesetzt), „Abbrechen" verwirft
    (Original wiederhergestellt); Fenster schließt nach OK/Abbrechen.
+   Das Funktionsfenster ist nicht-modal — Zoom/Shortcutkeys am Anzeigefenster
+   bleiben währenddessen bedienbar. Reset-Button setzt s/m/h auf Default
+   (0 / 0,5 / 1) zurück. Parametereingabe mindestens auf 6 Nachkommastellen,
+   als Schieberegler und Editierfeld kombiniert (synchronisiert).
+   Zoom der Anzeige bleibt während der MTF-Bearbeitung erhalten; MTF-Fenster
+   ist 2,5-mal so breit wie die minimal durch die enthaltenen Komponenten
+   vorgegebene Breite (2,5 × minimumSizeHint).
+   „Anwenden"-Button: Streckung wird kumulativ temporär angewendet und die
+   Parameter auf Default zurückgesetzt (iterative Anwendung möglich);
+   „Abbrechen" verwirft alle iterativen Streckungen nach Rückfrage,
+   „OK" übernimmt sie kumulativ (Dirty-Flag).
 5. **Autostretch:** automatische Histogramm-Transformation, Parameter manuell
    änderbar; setzt **kein** Dirty-Flag, wird nicht mitgespeichert, löst keine
    Rückfrage aus (mission.md Kernprinzip 2) — per Unit-Test.

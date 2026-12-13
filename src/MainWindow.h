@@ -4,6 +4,8 @@
 
 #include <QMainWindow>
 
+#include "MtfStretch.h" // Phase 4: MTF-Parameter
+
 class IImageLoader;
 class ImageDocument;
 class ImageView;
@@ -43,6 +45,14 @@ public:
     static QString aboutText();
     void showAbout();
 
+    // Phase 4: Manueller Stretch / Autostretch (testbar ohne modalen Dialog).
+    void openStretchDialog();
+    void applyManualStretch(const MtfStretch::Parameters &p); // Live-Vorschau ab Arbeitsbild
+    void applyIterativeStretch(const MtfStretch::Parameters &p); // „Anwenden": kumulativ
+    void setAutoStretch(bool on);
+    bool autoStretch() const { return m_autoStretch; }
+    const ImageDocument *document() const { return m_document.get(); } // für Tests
+
 protected:
     void closeEvent(QCloseEvent *event) override;
 
@@ -51,8 +61,13 @@ private:
     void setupToolBar();
     void setupViewShortcuts(); // Phase 3: provisorische Kurzbefehle (Kanalwahl, Letterbox/Pillarbox)
     void applyInitialGeometry();
+    void refreshView();
 
     ImageView *m_view = nullptr;
     std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
+    QImage m_pristine;                           // Phase 4: unverändertes Bild (Autostretch-Abschaltung)
+    QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
+    bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
+    bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
 };

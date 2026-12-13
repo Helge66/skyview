@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 3 (Release 0.3.0). Quelle: `src/`, Schnittstellen gemäß
+Stand: Phase 4 (Release 0.4.0). Quelle: `src/`, Schnittstellen gemäß
 `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -52,6 +52,19 @@ classDiagram
         <<interface>>
         +save(document, path) void
     }
+    class MtfStretch {
+        <<namespace>>
+        +isValid(p) bool
+        +apply(x, p) double
+        +applyInverse(y, p) double
+        +applyToImage(image, p) QImage
+        +estimateAuto(image) Parameters
+    }
+    class StretchDialog {
+        <<QDialog>>
+        +parameters() Parameters
+        +parametersChanged(s,m,h) signal
+    }
     class SkyviewError {
         +function() QString
         +message() QString
@@ -87,6 +100,9 @@ classDiagram
     XisfWriter ..|> IImageWriter
     ImageIO ..> SkyviewError : wirft bei Fehlern
     MainWindow ..> ErrorDialog : zeigt SkyviewError als Klartext-Dialog
+    MainWindow ..> MtfStretch : manueller Stretch / Autostretch (MTF)
+    MainWindow ..> StretchDialog : Funktionsfenster Histogrammtransformation
+    StretchDialog ..> MtfStretch : Parameter-Typ
 ```
 
 ## Kurze Beschreibung der Klassen
@@ -108,6 +124,11 @@ classDiagram
   `src/IImageWriter.h`) — Schnittstellen für alle Format-Loader/Writer
   (FITS via cfitsio, JPG/PNG/BMP via Qt, TIFF via libtiff, HEIF via
   libheif, ARW via libraw, XISF eigener Parser).
+- **`MtfStretch`** (`src/MtfStretch.*`) — MTF-Histogramm-Transformation
+  (Phase 4) nach `konzepte/MTF-Transformation.md`: Forward/Inverse in
+  `double`, Parameter-Validierung, Auto-Parameter (perzentil-basiert).
+- **`StretchDialog`** (`src/StretchDialog.*`) — Funktionsfenster Manueller
+  Stretch (Schwarzwert/Mitteltöne/Weißwert, Live-Vorschau, OK/Abbrechen).
 - **`SkyviewError`** (`src/SkyviewError.h`) — Fehler mit
   `function()` (fehlerliefernde Funktion) + `message()`.
 - **`ErrorDialog`** (`src/ErrorDialog.*`) — bestätigungspflichtiger

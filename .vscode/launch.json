@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build/skyview",
-      "args": [],
+      "args": ["${workspaceFolder}/testdata/test-stretch-rgb.fit"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],

@@ -27,14 +27,36 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 1. **MTF-Kern:** Implementierung der MTF-Transformation
    (`konzepte/MTF-Transformation.md` §3 Forward, §4 Inverse) auf
    normalisierten Pixelwerten `x ∈ [0,1]` in `double`, Parameter
-   `s` (Schwarzwert/shadows), `m` (Mitteltöne/midtones), `h` (Weißwert/
-   highlights) mit den Randbedingungen aus §2.1–2.3 (u. a. `0 ≤ s ≤ 1`,
-   `0 < m < 1`, `0 ≤ h ≤ 1`, `s < h`; ungültige Parameter abweisen).
+   `s` (Schwarzwert/shadows/lo), `m` (Mitteltöne/midtones), `h` (Weißwert/
+   highlights/hi) — absolute Werte in [0,1], parametr semantics wie in Siril
+   (`src/filters/mtf.c`), Randbedingungen aus §2.1–2.3 (u. a. `0 ≤ s < h ≤ 1`,
+   `0 < m < 1`; ungültige Parameter abweisen). Identität bei m=0,5 auf [s,h],
+   Fixpunkt MTF(s+m(h−s))=0,5.
 2. **Manueller Stretch:** Funktionsfenster über das Menü **Funktionen →
    Transformation → Histogrammtransformation** mit Einstellung der Parameter
    Schwarzwert/Mitteltöne/Weißwert (s/m/h). Parameteränderungen werden live
    auf das aktuelle Bild angewendet; **„OK" übernimmt, „Abbrechen" verwirft**
    die Änderung; das Fenster schließt nach OK/Abbrechen.
+   - Das Funktionsfenster ist **nicht-modal**: Während der Bearbeitung muss
+     das Anzeigefenster weiterhin bedienbar sein (Zoom, Shortcutkeys etc.).
+   - **Reset-Button** im MTF-Funktionsfenster setzt die Parameter auf Default
+     (Identität: s=0, m=0,5, h=1) zurück.
+   - Die Parametereinstellung (s/m/h) muss **mindestens 6 Nachkommastellen**
+     erlauben und als **Schieberegler und Editierfeld** kombiniert erfolgen
+     (synchronisiert, z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
+   - Der während der Histogrammtransformation gewählte **Zoom bleibt erhalten**
+     (Vorschau/Bildwechsel setzt Zoom nicht zurück).
+   - Das MTF-Funktionsfenster hat die **2,5-fache Breite, die minimal durch die
+     enthaltenen Komponenten vorgegeben ist** (2,5 × minimumSizeHint des
+     Dialog-Inhalts).
+   - Startwerte des Funktionsfensters: **s=0, h=1 (voller Bereich, kein Clip),
+     m=0,5** — wie Siril; erst der Anwender setzt Schwarz-/Weißwert. Der
+     Autostretch nutzt weiterhin die perzentil-basierten Defaults (2026-12-13).
+   - **„Anwenden"-Button:** wendet die eingestellte Streckung temporär
+     (iterativ, kumulativ) auf das Bild an und setzt die Parameter auf Default
+     (s=0, m=0,5, h=1) zurück. „Abbrechen" verwirft alle iterativen Streckungen
+     nach Rückfrage (Originalbild); „OK" übernimmt alle iterativen Streckungen
+     kumulativ (Dirty-Flag).
 3. **Autostretch:** automatische Histogramm-Transformation (MTF-Parameter
    automatisch aus dem Histogramm bestimmt), **nicht als Manipulation
    gewertet** (kein Dirty-Flag, wird nie mitgespeichert, löst keine

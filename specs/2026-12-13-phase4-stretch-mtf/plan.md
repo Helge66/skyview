@@ -18,18 +18,32 @@ Scrollbalken. `ImageDocument` besitzt die Dirty-Flag-Schnittstelle (inaktiv).
 ## AG1 — MTF-Kernmodul
 
 - Modul `src/MtfStretch.*`: MTF(x; s, m, h) nach `konzepte/MTF-Transformation.md`
-  §3 in `double` auf `x ∈ [0,1]`; Randbedingungen §2.1–2.3 prüfen, ungültige
-  Parameter als `SkyviewError` abweisen; Inverse §4 für Tests.
+  §3 (Siril-kompatibel, `src/filters/mtf.c`) in `double` auf `x ∈ [0,1]`;
+  Randbedingungen §2.1–2.3 prüfen (0≤s<h≤1, 0<m<1), ungültige Parameter als
+  `SkyviewError` abweisen; Inverse §4 für Tests.
 - Anwendung auf `ImageDocument` (alle Pixel, normalisiert auf Bittiefe).
 
 ## AG2 — Manueller Stretch (Funktionsfenster)
 
 - Menü **Funktionen → Transformation → Histogrammtransformation** verdrahten
   (provisorisch direkt in Phase 4; Phase 7 verdrahtet die Menüs final).
-- Funktionsfenster (`QDialog`) mit Parametern Schwarzwert (s), Mitteltöne (m),
-  Weißwert (h); Änderungen live auf das aktuelle Bild anwenden (Vorschau).
+- Funktionsfenster (`QDialog`, **nicht-modal**) mit Parametern Schwarzwert (s),
+  Mitteltöne (m), Weißwert (h); Änderungen live auf das aktuelle Bild anwenden
+  (Vorschau). Währenddessen bleibt das Anzeigefenster bedienbar (Zoom,
+  Shortcutkeys).
 - **OK übernimmt, Abbrechen verwirft** (Originalbild wiederherstellen);
   Fenster schließt nach OK/Abbrechen. Übernommene Änderung setzt Dirty-Flag.
+- **Reset-Button** im Funktionsfenster: Parameter auf Default (s=0, m=0,5,
+  h=1 — Identität) zurücksetzen.
+- Parametereingabe mit **mindestens 6 Nachkommastellen** als **Schieberegler +
+  Editierfeld** kombiniert (synchronisiert: QSlider 0..1e6 + QDoubleSpinBox
+  mit 6 Dezimalstellen).
+- MTF-Fensterbreite: 2,5 × minimumSizeHint des Dialog-Inhalts (statt bisher
+  2,5 × Anzeigebreite).
+- **„Anwenden"-Button:** MTF mit aktuellen Parametern kumulativ auf das
+  Arbeitsbild anwenden, Parameter danach auf Default (0 / 0,5 / 1) resetten.
+  „Abbrechen" verwirft alle iterativen Streckungen nach Rückfrage (Original);
+  „OK" übernimmt alle iterativen Streckungen kumulativ (Dirty-Flag).
 
 ## AG3 — Autostretch
 

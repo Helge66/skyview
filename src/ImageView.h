@@ -36,6 +36,9 @@ public:
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
     const ImageDocument *document() const { return m_document; } // für Tests
+    // Nur Inhalt neu zeichnen (z. B. MTF-Vorschau): Zoom/Ansicht bleiben erhalten.
+    void refreshContent() { update(); }
+    QSize documentSize() const { return m_documentSize; } // Größe bei setDocument
 
     void setFitMode(FitMode mode);
     FitMode fitMode() const { return m_fitMode; }
@@ -71,6 +74,7 @@ private:
     QScrollArea *scrollArea() const;
 
     const ImageDocument *m_document = nullptr;
+    QSize m_documentSize; // Bildgröße beim letzten setDocument (für Zoom-Erhalt)
     FitMode m_fitMode = FitMode::Letterbox;
     Channel m_channel = Channel::RGB;
     qreal m_scale = 1.0;      // Anzeige-Pixel pro Bild-Pixel

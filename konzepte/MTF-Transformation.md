@@ -21,6 +21,7 @@ $$s \,(\text{shadows}), \quad m \,(\text{midtones}), \quad h \,(\text{highlights
 | $0 \le h \le 1$ | highlights | ungültig |
 | $s < h$ | Schatten vor Lichtern | ungültig, abzuweisen |
 
+
 ### 2.2 Wertebereich der Pixel
 
 $$y = \mathrm{MTF}(x) \in [0,1] \quad \text{für alle } x \in [0,1]$$
@@ -31,7 +32,7 @@ Eingabewerte außerhalb $[0,1]$ (nur möglich bei Float-Quellen) werden vor der 
 
 | Konstellation | Verhalten |
 | --- | --- |
-| $m = 0{,}5$, $s = 0$, $h = 1$ | Identität: $y = x$ |
+| $m = 0{,}5$ (beliebige $s<h$) | Identität auf $[s,h]$: $y = t$; außerhalb $[s,h]$ Clip auf 0/1 |
 | $m \to 0$ | extreme Aufhellung; Nenner $\to 0$, Grenzwert nicht definiert — Parameter abweisen (siehe 2.1) |
 | $m \to 1$ | extreme Abdunkelung; analog — Parameter abweisen (siehe 2.1) |
 | $m = 0$ oder $m = 1$ exakt | nicht definiert; als ungültig abweisen (einzige zulässige Reaktion — kein Grenzwert-Ersatz, da der Grenzwert nicht existiert) |
@@ -39,12 +40,14 @@ Eingabewerte außerhalb $[0,1]$ (nur möglich bei Float-Quellen) werden vor der 
 
 ### 2.4 Verlustfreiheitsbedingungen
 
-Die Transformation ist exakt reversibel, wenn gilt:
+Die Transformation ist auf $[s,h]$ exakt reversibel, wenn gilt:
 
-1. **Bijektivität:** $0 < m < 1$ und $s < h$ garantieren strenge Monotonie, damit Existenz der Inversen.
-2. **Gleitkommaarithmetik:** Rechnung in `double`; die MTF selbst ist damit
-   exakt reversibel (Roundtrip-Bedingung in §4). Die Ausgabe erfolgt in Float
-   (BITPIX -32), solange das Zielformat Gleitkomma unterstützt.
+1. **Bijektivität auf $[s,h]$:** $0 < m < 1$ und $s < h$ garantieren strenge Monotonie des
+   mittleren Zweigs, damit Existenz der Inversen auf $[s,h]$. Außerhalb von
+   $[s,h]$ wird auf 0 bzw. 1 geclippt (Shadow-/Highlight-Clip, gewollt).
+2. **Gleitkommaarithmetik:** Rechnung in `double`; die MTF ist damit auf
+   $[s,h]$ exakt reversibel (Roundtrip-Bedingung in §4). Die Ausgabe erfolgt
+   in Float (BITPIX -32), solange das Zielformat Gleitkomma unterstützt.
    **Formatbedingte Quantisierung:** Speichert das Zielformat nur
    Ganzzahl-Bittiefen (z. B. 8-Bit-PNG/JPG), entsteht ein formatinhärenter
    Quantisierungsverlust. Dieser liegt in der Verantwortung des Formats, nicht
@@ -56,32 +59,37 @@ Die Transformation ist exakt reversibel, wenn gilt:
 
 ## 3. Forward-Transformation
 
+Referenz: Siril `src/filters/mtf.c` (`MTF(x, m, lo, hi)`), 2026-12-13 übernommen.
+Mit $t = \dfrac{x-s}{h-s}$ (erfordert $s < h$, siehe 2.1):
+
 $$y = \begin{cases}
-\dfrac{(m-1)\,x \cdot s}{(2m-1)\,s - m}, & 0 \le x < s \\[2.5ex]
-\dfrac{m\,(x-s)}{m + (1-2m)\,(x-s)}, & s \le x < h \\[2.5ex]
-\dfrac{m\,(h-1)\,(x-1)}{(h-1)\,(2m-1) - m\,(h-2)} + 1, & x \ge h
+0, & 0 \le x \le s \\[1.5ex]
+\dfrac{(1-m)\,t}{m + (1-2m)\,t} \;=\; \dfrac{(m-1)\,t}{(2m-1)\,t - m}, & s < x < h \\[2.5ex]
+1, & h \le x \le 1
 \end{cases}$$
 
-Eigenschaften:
+Eigenschaften (identisch zu Siril):
 
-- **Strenge Monotonie** (steigend) auf $[0,1]$ unter den Randbedingungen aus 2.4.
-- **Fixpunkt-Vorschrift:** $\mathrm{MTF}(m) = 0{,}5$; außerdem $\mathrm{MTF}(0) = 0$ und $\mathrm{MTF}(1) = 1$ bei $s=0$, $h=1$.
-- **Nichtlinearität:** Der mittlere Zweig ist eine gebrochenrationale Funktion, keine Potenz- und keine Exponentialtransformation.
+- **Stetigkeit und monotone Steigerung** auf $[0,1]$; Wertebereich $[0,1]$ (§2.2).
+- **Fixpunkt:** $t=m$ liefert $y=0{,}5$, d. h. $\mathrm{MTF}(s + m\,(h-s)) = 0{,}5$.
+- **Identität:** $m=0{,}5$ ergibt $y=t$ auf $[s,h]$ (unabhängig von $s,h$); außerhalb $[s,h]$ Clip.
+- $s$ (Schwarzwert/lo), $h$ (Weißwert/hi), $m$ (Mitteltöne) absolut in $[0,1]$ wie in Siril.
+- Der mittlere Zweig ist eine gebrochenrationale Funktion (Möbius-Transformation in $t$).
+- Außerhalb $[s,h]$ wird geclippt (Shadow-/Highlight-Clip).
 
 ## 4. Inverse Transformation
 
-Der mittlere Zweig, umgestellt nach $x$:
+Umkehrung des mittleren Zweigs (auf $[s,h]$ bijektiv, $0<m<1$): mit
+$t = \dfrac{m\,y}{(1-m) - (1-2m)\,y}$ und $x = s + t\,(h-s)$,
 
-$$x = s + \frac{y \cdot m}{m - y\,(1-2m)}, \qquad y \in [\mathrm{MTF}(s),\, \mathrm{MTF}(h))$$
+$$x = \begin{cases}
+\le s, & y = 0 \\[1.5ex]
+s + \dfrac{m\,y\,(h-s)}{(1-m) - (1-2m)\,y}, & 0 < y < 1 \\[2.5ex]
+\ge h, & y = 1
+\end{cases}$$
 
-Der untere Zweig ($0 \le x < s$) lautet umgestellt:
+**Roundtrip-Bedingung (Verlustfreiheitsnachweis auf $[s,h]$):**
 
-$$x = y \cdot \frac{(2m-1)\,s - m}{(m-1)\,s}$$
+$$x = \mathrm{MTF}^{-1}(\mathrm{MTF}(x)) \quad \forall x \in [s,h], \quad \lvert \Delta \rvert \le 10^{-6} \;(\text{bei double})$$
 
-Der obere Zweig ($x \ge h$) ergibt sich analog aus
-
-$$x = 1 + \frac{(y-1)\left((h-1)(2m-1) - m(h-2)\right)}{m\,(h-1)}$$
-
-**Roundtrip-Bedingung (Verlustfreiheitsnachweis):**
-
-$$x = \mathrm{MTF}^{-1}(\mathrm{MTF}(x)) \quad \forall x \in [0,1], \quad \lvert \Delta \rvert \le 10^{-6} \;(\text{bei double})$$
+Außerhalb $[s,h]$ ist die MTF gewollt nicht reversibel (Clip auf 0 bzw. 1).

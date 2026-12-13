@@ -24,6 +24,8 @@ public:
     }
 
     const QImage &image() const { return m_image; }
+    // Ersetzt das Bild (Manipulationen, Phase 4+); setzt nicht das Dirty-Flag.
+    void setImage(const QImage &image) { m_image = image; }
     const QMap<QString, QString> &metadata() const { return m_metadata; }
     QString sourcePath() const { return m_sourcePath; }
     // Quellformat (klein, z. B. "fit", "xisf") — ab Phase 2 (AG1).
