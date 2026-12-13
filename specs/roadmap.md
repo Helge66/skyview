@@ -29,7 +29,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–7 verdrahtet.
+  Phasen 2–11 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -103,15 +103,31 @@ vorausgesetzt:
   in denen es nicht hineinpasst, Scrollbalken im Anzeigefenster angezeigt.
 - RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
 
-## Phase 4 — Stretch-Funktionen
+## Phase 4 — Stretch-Funktionen: Histogramm-Transformation
 
-- Autostretch: automatische Histogramm-Transformation, nicht als Manipulation
-  gewertet, Parameter manuell änderbar.
-- Manuelle Stretch-Methoden, jeweils in einem Funktionsfenster mit „OK“ und
-  „Abbrechen“: Histogramm-Transformation, Curves Transformation, Generalised
-  Hyperbolic Stretch (GHS), Arc-Sinus-Transformation. Die Funktionsfenster
-  schließen sich nach „OK“ oder „Abbrechen“.
-- Sättigung als weiteres Funktionsfenster.
+Die Histogramm-Transformation wird als **MTF (Midtone Transfer Function)**
+umgesetzt, beschrieben in `konzepte/MTF-Transformation.md`. Alle
+Konzeptänderungen (mathematisch) werden in diesem Dokument gepflegt.
+
+Phase 4 umfasst die Histogramm-Transformation, unterteilt in:
+
+**Testbild:** Reales Testbild für Phase 4 (Stretch-Tests, manuelle
+Endprüfung): `testdata/test-stretch-rgb.fit`.
+
+- **Manueller Stretch:** Histogramm-Transformation im Funktionsfenster
+  über das Menü **Funktionen → Transformation → Histogrammtransformation**.
+  Das Funktionsfenster erlaubt die Einstellung der MTF-Parameter
+  **Schwarzwert (s), Mitteltöne (m), Weißwert (h)** am aktuellen Bild
+  (Parameter siehe `konzepte/MTF-Transformation.md` §1). Die Änderung der
+  Parameter wird **direkt (live) auf das aktuelle Bild angewendet**.
+  „OK“ übernimmt die Änderung, „Abbrechen“ verwirft sie; das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+- **Autostretch:** automatische Histogramm-Transformation, nicht als
+  Manipulation gewertet, Parameter manuell änderbar.
+
+Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
+Sättigung (Phase 8), Curves Transformation (Phase 9), Generalised Hyperbolic
+Stretch (GHS, Phase 10), Arc-Sinus-Transformation (Phase 11).
 
 ## Phase 5 — Analyse-Overlays
 
@@ -141,7 +157,8 @@ vorausgesetzt:
   Werkzeugleiste (unten).
 - Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
   Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
-  Tilt, Metadaten als Funktionsfenster), Funktionen (Streckung, Sättigung),
+  Tilt, Metadaten als Funktionsfenster), Funktionen (Submenü
+  „Transformation" mit „Histogrammtransformation" sowie „Sättigung"),
   Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe
   („Über skyview" mit Programminformation und Versionsnummer gemäß
   `tech-stack.md` „Versionierung").
@@ -153,3 +170,24 @@ vorausgesetzt:
   ausgegeben), Werkzeugleiste, Tastaturkurzbefehle.
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
+
+## Phase 8 — Sättigung
+
+- Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
+  0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 9 — Curves Transformation
+
+- Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
+  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 10 — Generalised Hyperbolic Stretch (GHS)
+
+- GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 11 — Arc-Sinus-Transformation
+
+- Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
+  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.

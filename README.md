@@ -77,6 +77,7 @@ Linux, Windows und macOS.
 ## Dokumentation
 
 - `CLASS-DIAGRAM.md` — Klassen-/Strukturdiagramm der Anwendung mit Kurzbeschreibung
+- `konzepte/MTF-Transformation.md` — Konzept (Mathematik, Randbedingungen) der MTF-/Histogramm-Transformation aus Phase 4
 - `specs/mission.md` — Zweck und Kernprinzipien
 - `specs/roadmap.md` — Phasenplan (Phase 0: Entwicklungsumgebung, Phase 1: Release 0.1.0, Phase 2: Release 0.2.0)
 - `specs/tech-stack.md` — Tech Stack
