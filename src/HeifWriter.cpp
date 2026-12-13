@@ -44,6 +44,10 @@ void HeifWriter::save(const ImageDocument &document, const QString &path)
         throw SkyviewError(QString::fromLatin1(kFunction),
                            tr("Kein HEVC-Encoder verfügbar: %1").arg(QString::fromUtf8(err.message)));
     }
+    // Verlustfreiheit (mission.md Kernprinzip 5): verlustfreies HEVC-Encoding,
+    // hilfsweise maximale Qualität 100.
+    heif_encoder_set_lossless(encoder, 1);
+    heif_encoder_set_lossy_quality(encoder, 100);
     heif_image_handle *handle = nullptr;
     err = heif_context_encode_image(ctx, img, encoder, nullptr, &handle);
     if (err.code != heif_error_Ok) {

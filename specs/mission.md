@@ -24,6 +24,10 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
 4. **Dateiauswahl mit Formatfilter.** Bei der Auswahl einer Bilddatei wird
    ein Filter der möglichen Bildformate (Extension) verwendet. Dieser Filter
    muss während der Auswahl auf alle Formate (*) umstellbar sein.
+5. **Verlustfreiheit in der Bearbeitungskette.** Vom Einlesen über das
+   Bearbeiten bis zum Ausgeben/Speichern darf kein Verlust in Auflösung oder
+   Qualität der Bildinformationen auftreten. Einzige Ausnahme ist die Anzeige
+   auf dem Monitor, die durch den Monitor vorgegeben ist.
 
 ## Erfolg sieht so aus
 

@@ -33,6 +33,28 @@ vorausgesetzt:
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
+- Kurzanleitung in der README des Projekts: verständlich kurz gehaltene
+  Bedienungsanleitung (Wie zu bedienen, Shortcutkeys etc.) — wird bei jeder
+  Änderung der Bedienung (neue Features, Shortcuts) immer aktuell gehalten.
+- Plattform-Theme & Color Scheme: Die Anwendung übernimmt die eingestellten
+  Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
+  Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
+  Qt-Standardverhalten (nativer Plattform-Stil und System-Palette), ohne
+  eigenes Styling zu erzwingen. Ausnahme: der Bildanzeigebereich ist
+  intentional schwarz (Letterbox-Pillarbox-Balken).
+- Verlustfreiheit: In der Bearbeitungskette Einlesen → Bearbeiten →
+  Ausgeben/Speichern kein Verlust von Auflösung/Qualität der Bildinformationen
+  (siehe mission.md Kernprinzip 5). Ausnahme: die Monitor-Anzeige, die durch
+  den Monitor vorgegeben ist.
+- Busy-Cursor: Während automatischer Aktivitäten (Lesen, Schreiben,
+  Prozessieren etc.), in denen der Anwender das Programm nicht bedienen kann,
+  zeigt der Mauszeiger an, dass das Programm beschäftigt ist (z. B.
+  `Qt::WaitCursor` über `QGuiApplication::setOverrideCursor`).
+- Klassen-/Strukturdiagramm: Im Projekt-Root wird `CLASS-DIAGRAM.md` geführt
+  (Klassendiagramm der Anwendung mit kurzer Beschreibung der Klassen und
+  Strukturen, z. B. Mermaid). Bei jeder Änderung der Klassen/Struktur
+  (neue Klassen, Schnittstellen, Beziehungen) ist das Diagramm zu
+  überschreiben und immer aktuell zu halten.
 - Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI
   auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
   „Test und Validierung").
@@ -64,13 +86,21 @@ vorausgesetzt:
 ## Phase 3 — Anzeige
 
 - Skalierung an die Bildschirm-Fenstergröße, gleichachsig (keine Verzerrung).
+- Passt ein Bild nicht in das Anzeigefenster, wird es in der Achse, in der
+  es nicht hineinpasst, zentriert dargestellt und in dieser Achse ein
+  Scrollbalken im Anzeigefenster angezeigt.
 - Beim Öffnen aus dem Programm heraus wird das Bild auf die aktuelle
   Fenstergröße skaliert; beim Öffnen über die Dateizuordnung (Programm nicht
   geöffnet) auf die vorgegebene Fenstergröße (siehe Querschnitt).
 - Einpassen wahlweise als Letterbox (Default) oder Pillarbox (Einstellung).
-- Zoom: stufenlos über das Mausrad; Hineinzoomen per rechter Maustaste mit
-  Rechteckauswahl (links nach rechts); Reset per rechter Maustaste (Zug von
-  rechts nach links).
+- Zoom: stufenlos über das Mausrad.
+- Zoom über Auswahlfenster: Hineinzoomen durch Ziehen eines Auswahlfensters
+  mit der linken Maustaste (Zug von links nach rechts); das Auswahlfenster
+  wird auf die Anzeigefenstergröße gezoomt.
+- Zoom-Reset: linke Maustaste, Mauszeiger von rechts nach links ziehen —
+  zurück auf die an die Fenstergröße skalierte Gesamtansicht.
+- Passt das gezoomte Bild nicht in das Anzeigefenster, werden an den Achsen,
+  in denen es nicht hineinpasst, Scrollbalken im Anzeigefenster angezeigt.
 - RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
 
 ## Phase 4 — Stretch-Funktionen

@@ -54,6 +54,21 @@ Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest geset
 3. CMake konfigurieren und bauen: Tasks `cmake-configure` und `cmake-build`.
 4. Debug starten: F5 (Konfiguration „skyview (Debug)" in `.vscode/launch.json`).
 
+## Kurzanleitung
+
+Bedienung von skyview (Kurzanleitung — bei Änderungen an Bedienung oder
+Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
+
+- **Bild öffnen:** Datei → Öffnen… (Filter auf Bildformate, im Dialog auf
+  „Alle Dateien (*)" umstellbar) oder Datei direkt über die Dateizuordnung
+  öffnen.
+- **Speichern:** Datei → Speichern bzw. Speichern unter…
+- **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
+  Auswahlfensters mit der **linken Maustaste** (links nach rechts); Reset
+  durch Ziehen mit der **linken Maustaste** von rechts nach links.
+- **Einpassen:** Letterbox (Default) / Pillarbox umschalten mit `P`.
+- **Farbkanäle:** `1` = RGB, `2` = Rot, `3` = Grün, `4` = Blau.
+
 ## CI
 
 GitHub Actions (`.github/workflows/build.yml`) baut bei jedem Push/PR auf
@@ -61,6 +76,7 @@ Linux, Windows und macOS.
 
 ## Dokumentation
 
+- `CLASS-DIAGRAM.md` — Klassen-/Strukturdiagramm der Anwendung mit Kurzbeschreibung
 - `specs/mission.md` — Zweck und Kernprinzipien
 - `specs/roadmap.md` — Phasenplan (Phase 0: Entwicklungsumgebung, Phase 1: Release 0.1.0, Phase 2: Release 0.2.0)
 - `specs/tech-stack.md` — Tech Stack

@@ -30,6 +30,14 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 
 - **Native integrierte GUI** — kein Web-Service.
 - Nach Möglichkeit **Standardbibliotheken** verwenden.
+- **Busy-Cursor:** Während automatischer Aktivitäten (Lesen, Schreiben,
+  Prozessieren), in denen der Anwender das Programm nicht bedienen kann, wird
+  ein Warte-Cursor angezeigt (`QGuiApplication::setOverrideCursor` /
+  `restoreOverrideCursor`).
+- **Plattform-Theme & Color Scheme:** Die GUI übernimmt Themes/Stil und
+  Color Scheme des Users (Linux (Ubuntu etc.), Windows, macOS) über das
+  Qt-Standardverhalten — kein `setStyle`/eigenes Stylesheet; nur der
+  Bildanzeigebereich weicht intentional schwarz ab (Letterbox/Pillarbox).
 - **Programm-Icon:** eigenes Icon (`resources/icon.svg`, Motiv: Nachthimmel
   mit Sternen und Teleskop), eingebettet als Qt-Ressource; plattformspezifisch
   `icon.ico` (Windows, in die exe via .rc) und `icon.icns` (macOS).
@@ -47,6 +55,9 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   Dateizugriff, Bildmanipulationen und Funktionen**.
 - Mehrere Programminstanzen sind möglich (Voraussetzung für den
   Synchronbetrieb).
+- **Klassendiagramm:** `CLASS-DIAGRAM.md` im Projekt-Root dokumentiert die
+  Klassen und Strukturen (inkl. der Schnittstellen aus § Architektur) mit
+  Kurzbeschreibung und wird bei jeder Änderung aktuell gehalten.
 
 ### Interne Schnittstellen (Verträge)
 
@@ -89,6 +100,10 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - HEIF-Dekodierung bevorzugt das **ffmpeg-Decoder-Plugin** (`libheif-plugin-ffmpegdec`),
   fällt sonst auf libde265 zurück — deutlich schneller bei großen Bildern.
 - Bilddaten und **Metadaten** werden gemeinsam gespeichert.
+- **Verlustfreiheit (mission.md Kernprinzip 5):** Loader/Writer dürfen weder
+  die Auflösung skalieren noch die Qualität reduzieren; losslose Formate
+  (FIT, XISF, TIFF, PNG, BMP) verlustfrei schreiben. Nur die Monitor-Anzeige
+  darf durch die Hardware verlustbehaftet sein.
 - Bei der Auswahl einer Bilddatei wird ein Filter der möglichen Bildformate
   (Extension) verwendet; während der Auswahl ist auf alle Formate (*)
   umstellbar.

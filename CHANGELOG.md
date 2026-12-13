@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-12
+
+- Phase 3 abgeschlossen (Release 0.3.0): Anzeige — alle AGs und
+  Muss-Kriterien erfüllt, manuelle Endprüfung bestanden
+  (feature/2026-12-12-phase3-display)
+
+## 2026-12-12
+
+- Phase 3 (Release 0.3.0): Anzeige — gleichachsige Skalierung, Zentrierung mit
+  achsenbezogenen Scrollbalken (QScrollArea), Letterbox/Pillarbox, Zoom
+  mauszeiger-zentriert (Mausrad, Rechteckauswahl, Reset), Kanalwahl RGB/R/G/B
+  (provisorisch per Tastaturkurzbefehl); Unit-Tests tst_imageview
+  (feature/2026-12-12-phase3-display)
+
 ## 2026-12-11
 
 - Constitution: Anforderung Programm-Icon ergänzen (tech-stack.md GUI, roadmap.md Querschnitt) (455abd4)
