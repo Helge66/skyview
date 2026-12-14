@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- MTF-Fenster: Farbbuttons R/G/B als unbeschriftete Checkboxen in jeweiliger
+  Kanal-Farbe (rot/grün/blau) ausgeführt
+
+## 2026-12-13
+
 - Realdaten-Tests (plan Phase 5 AG4): test-stretch-r.fit als Mono (Graustufen-
   Fallback r==g==b==mono) und Kreuzcheck Kanalmaske R von test-stretch-rgb.fit
   == test-stretch-r.fit (tst_mtfstretch)

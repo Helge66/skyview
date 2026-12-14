@@ -13,6 +13,7 @@ class QLabel;
 class QPushButton;
 class QSlider;
 class QTimer;
+// Farb-Checkboxen R/G/B (keine Beschriftung, Kanal-Farbe) steuern MTF-Kanäle + Histogramm
 
 // Funktionsfenster Manueller Stretch (Phase 4, AG2):
 // MTF-Parameter Schwarzwert (s), Mitteltöne (m), Weißwert (h) als Schieberegler
@@ -55,9 +56,9 @@ private:
     void updateHistogram();
 
     HistogramWidget *m_histogram = nullptr;
-    QPushButton *m_btnR = nullptr; // Farbbuttons: steuern MTF-Kanäle + Histogramm-Anzeige
-    QPushButton *m_btnG = nullptr;
-    QPushButton *m_btnB = nullptr;
+    QCheckBox *m_btnR = nullptr; // Farb-Checkboxen R/G/B: steuern MTF-Kanäle + Histogramm
+    QCheckBox *m_btnG = nullptr;
+    QCheckBox *m_btnB = nullptr;
     QCheckBox *m_logBox = nullptr;
     QImage m_preview;
     QDoubleSpinBox *m_sBox = nullptr;

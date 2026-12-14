@@ -61,20 +61,23 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     m_histogram->setMinimumHeight(qRound(m_histogram->sizeHint().height() * 1.5));
     layout->addWidget(m_histogram);
     auto *histRow = new QHBoxLayout;
-    auto *channelLabel = new QLabel(tr("Kanal:"), this);
-    // Farbbuttons R/G/B: eine Steuerung für MTF-Anwendung UND Histogramm-Anzeige
-    // (roadmap Phase 4/5, konzept §5). Voreinstellung: alle drei aktiv (RGB).
-    auto makeChannelButton = [this](const QString &text, QPushButton **btn) {
-        *btn = new QPushButton(text, this);
-        (*btn)->setCheckable(true);
-        (*btn)->setChecked(true);
-        connect(*btn, &QPushButton::toggled, this, &StretchDialog::onChannelButtonToggled);
-        return *btn;
+    // Farb-Checkboxen R/G/B: keine Beschriftung, in jeweiliger Kanal-Farbe
+    // eingefärbt (roadmap Phase 4). Eine Steuerung für MTF-Anwendung UND
+    // Histogramm-Anzeige (konzept §5). Voreinstellung: alle drei aktiv (RGB).
+    auto makeChannelBox = [this](const QString &color, QCheckBox **box) {
+        *box = new QCheckBox(this);
+        (*box)->setChecked(true);
+        // Checkbox-Kästchen in Kanal-Farbe (ohne Text)
+        (*box)->setStyleSheet(QStringLiteral(
+            "QCheckBox::indicator { width: 14px; height: 14px; background-color: %1; }"
+            "QCheckBox::indicator:checked { background-color: %1; border: 1px solid black; }")
+                                   .arg(color));
+        connect(*box, &QCheckBox::toggled, this, &StretchDialog::onChannelButtonToggled);
+        return *box;
     };
-    histRow->addWidget(channelLabel);
-    histRow->addWidget(makeChannelButton(QStringLiteral("R"), &m_btnR));
-    histRow->addWidget(makeChannelButton(QStringLiteral("G"), &m_btnG));
-    histRow->addWidget(makeChannelButton(QStringLiteral("B"), &m_btnB));
+    histRow->addWidget(makeChannelBox(QStringLiteral("#ff5050"), &m_btnR));
+    histRow->addWidget(makeChannelBox(QStringLiteral("#50dc50"), &m_btnG));
+    histRow->addWidget(makeChannelBox(QStringLiteral("#5078ff"), &m_btnB));
     m_logBox = new QCheckBox(tr("nichtlinear"), this); // Default linear
     connect(m_logBox, &QCheckBox::toggled, this, &StretchDialog::onLogScaleToggled);
     histRow->addWidget(m_logBox);
@@ -122,7 +125,7 @@ int StretchDialog::channelMask() const
     if (m_btnB && m_btnB->isChecked())
         mask |= 0x4;
     return mask;
-}
+} // Farb-Checkboxen R/G/B (unbeschriftet, Kanal-Farbe)
 
 void StretchDialog::setPreviewImage(const QImage &image)
 {
@@ -131,7 +134,7 @@ void StretchDialog::setPreviewImage(const QImage &image)
     // Histogramm zeigt eine Mono-Linie (Maske 0).
     const bool gray = image.format() == QImage::Format_Grayscale16
                       || image.format() == QImage::Format_Grayscale8;
-    for (QPushButton *b : {m_btnR, m_btnG, m_btnB})
+    for (QCheckBox *b : {m_btnR, m_btnG, m_btnB})
         b->setEnabled(!gray);
     // Busy-Cursor auch bei der Histogrammberechnung im Funktionsfenster (Querschnitt).
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
