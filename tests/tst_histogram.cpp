@@ -20,6 +20,7 @@ private slots:
     void widgetOverlayAlpha();
     void widgetCurveAndMarkers();
     void hoverTooltipValues();
+    void lineColorFollowsChannelBit();
 
 private:
     // 2x2 RGBX64-Testbild mit bekannten 16-Bit-Werten.
@@ -205,6 +206,50 @@ void TestHistogram::hoverTooltipValues()
     // Außerhalb des Graphen: leerer Text
     QVERIFY(w.hoverTextAt(QPoint(0, 0)).isEmpty());
     QVERIFY(w.hoverTextAt(QPoint(-50, -50)).isEmpty());
+}
+
+void TestHistogram::lineColorFollowsChannelBit()
+{
+    // Regression: Kanal-Farbe muss über das Kanal-Bit bestimmt werden, nicht über
+    // den Index der aktiven Liste. Maske R+B (G aus): B-Linie muss blau sein.
+    HistogramWidget w;
+    w.resize(256 + 8, 120 + 8);
+    Histogram::ChannelData data{};
+    data.r[10] = 1000;  // R-Peak links
+    data.b[200] = 1000; // B-Peak rechts
+    data.g[100] = 1;    // G praktisch leer
+    w.setHistogram(data);
+    w.setChannelMask(0x5); // R + B, G aus
+
+    QImage img(w.size(), QImage::Format_RGB32);
+    img.fill(Qt::white);
+    {
+        QPainter p(&img);
+        w.render(&p);
+    }
+    const QRect r = QRect(QPoint(4, 4), QSize(256, 112));
+    // Pixel im Bereich des B-Peaks (rechts): blaue Linie erwartet (B > G > R im Blauanteil)
+    const int xB = r.left() + int((200 + 0.5) / 256.0 * r.width());
+    bool foundBlue = false;
+    for (int y = r.top(); y <= r.bottom(); ++y) {
+        const QColor c = img.pixelColor(xB, y);
+        if (c.blue() > 150 && c.blue() > c.green() + 40 && c.red() < 150) {
+            foundBlue = true;
+            break;
+        }
+    }
+    QVERIFY(foundBlue); // B-Linie blau, nicht grün
+    // Pixel im Bereich des R-Peaks (links): rote Linie erwartet
+    const int xR = r.left() + int((10 + 0.5) / 256.0 * r.width());
+    bool foundRed = false;
+    for (int y = r.top(); y <= r.bottom(); ++y) {
+        const QColor c = img.pixelColor(xR, y);
+        if (c.red() > 150 && c.red() > c.green() + 40 && c.blue() < 150) {
+            foundRed = true;
+            break;
+        }
+    }
+    QVERIFY(foundRed);
 }
 
 QTEST_MAIN(TestHistogram)

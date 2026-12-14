@@ -94,14 +94,19 @@ void HistogramWidget::paintEvent(QPaintEvent *)
             maxCount = qMax(maxCount, v);
 
     // Liniengraph: jeder aktive Kanal als eigene Linie in Kanal-Farbe.
+    // Kanal-Farbe über das Kanal-Bit (nicht über den Index der aktiven Liste —
+    // sonst stimmt die Farbe nicht mehr, sobald ein Kanal abgewählt ist).
     static const QColor kChannelColors[3] = {QColor(255, 80, 80), QColor(80, 220, 80),
                                              QColor(80, 120, 255)};
-    const QVector<const Histogram::Data *> channels = activeChannels();
-    for (int ch = 0; ch < channels.size(); ++ch) {
-        const Histogram::Data &d = *channels[ch];
-        // Kanal-Farbe (R/G/B); Mono (Maske 0): Text-Farbe.
-        QColor color = m_mask == 0 ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
-                                   : kChannelColors[ch];
+    const Histogram::Data *const kAll[3] = {&m_data.r, &m_data.g, &m_data.b};
+    for (int bit = 0; bit < 3; ++bit) {
+        const bool active = m_mask == 0 ? bit == 0 : (m_mask & (1 << bit));
+        if (!active)
+            continue;
+        const Histogram::Data &d = m_mask == 0 ? m_data.mono : *kAll[bit];
+        const QColor color = m_mask == 0
+                                 ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
+                                 : kChannelColors[bit];
         p.setPen(QPen(color, m_mask == 0x7 ? 1.5 : 2));
         QPolygonF poly;
         poly.reserve(Histogram::kBins);

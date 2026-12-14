@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Bugfix: Histogramm-Linienfarbe wird über das Kanal-Bit bestimmt (vorher Index
+  der aktiven Liste — bei abgewähltem Kanal stimmte die Farbe nicht mehr);
+  Regression-Test lineColorFollowsChannelBit
+
+## 2026-12-13
+
 - Bugfix: Histogramm im MTF-Fenster zeigte nach Checkbox-Wechsel kurz das alte
   Bild unter der neuen Kanalauswahl — Kanalmaske und Histogramm-Bild werden jetzt
   nur noch gemeinsam in setPreviewImage() aktualisiert (auch im Fehlerpfad);
