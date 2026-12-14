@@ -64,6 +64,20 @@ classDiagram
         <<QDialog>>
         +parameters() Parameters
         +parametersChanged(s,m,h) signal
+        +setPreviewImage(image) slot
+    }
+    class Histogram {
+        <<namespace>>
+        +compute(image, channel) Data
+        +logScale(count, max) double
+    }
+    class HistogramWidget {
+        <<QWidget>>
+        +setHistogram(data) void
+        +setChannel(channel) void
+        +setLogScale(on) void
+        +setOverlayMode(on) void
+        +setCurve(curve, s, h) void
     }
     class SkyviewError {
         +function() QString
@@ -103,6 +117,9 @@ classDiagram
     MainWindow ..> MtfStretch : manueller Stretch / Autostretch (MTF)
     MainWindow ..> StretchDialog : Funktionsfenster Histogrammtransformation
     StretchDialog ..> MtfStretch : Parameter-Typ
+    StretchDialog ..> HistogramWidget : Histogramm + MTF-Kurve (Phase 5)
+    StretchDialog ..> Histogram : Histogramm-Berechnung
+    HistogramWidget ..> Histogram : Bins/Kanal/Skalierung
 ```
 
 ## Kurze Beschreibung der Klassen
@@ -129,6 +146,12 @@ classDiagram
   `double`, Parameter-Validierung, Auto-Parameter (perzentil-basiert).
 - **`StretchDialog`** (`src/StretchDialog.*`) — Funktionsfenster Manueller
   Stretch (Schwarzwert/Mitteltöne/Weißwert, Live-Vorschau, OK/Abbrechen).
+- **`Histogram`** (`src/Histogram.*`) — Histogramm-Berechnung (Phase 5):
+  256 Bins (16-Bit per >>8), Kanäle Mono/Luminanz/R/G/B, log10-Skalierung.
+- **`HistogramWidget`** (`src/HistogramWidget.*`) — wiederverwendbares
+  Histogramm-Widget (Phase 5): linear/log10, Kanalwahl, halbtransparenter
+  Overlay-Modus, Streckkurve mit s/h-Markierungen; erste Einbindung im
+  MTF-Funktionsfenster.
 - **`SkyviewError`** (`src/SkyviewError.h`) — Fehler mit
   `function()` (fehlerliefernde Funktion) + `message()`.
 - **`ErrorDialog`** (`src/ErrorDialog.*`) — bestätigungspflichtiger

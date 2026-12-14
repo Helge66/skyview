@@ -142,4 +142,31 @@
         <translation>Ungültige Bildabmessungen</translation>
     </message>
 </context>
+<context>
+    <name>StretchDialog</name>
+    <message>
+        <source>Kanal:</source>
+        <translation>Kanal:</translation>
+    </message>
+    <message>
+        <source>Luminanz (R+G+B)</source>
+        <translation>Luminanz (R+G+B)</translation>
+    </message>
+    <message>
+        <source>Rot</source>
+        <translation>Rot</translation>
+    </message>
+    <message>
+        <source>Grün</source>
+        <translation>Grün</translation>
+    </message>
+    <message>
+        <source>Blau</source>
+        <translation>Blau</translation>
+    </message>
+    <message>
+        <source>log10-Skala (nichtlinear)</source>
+        <translation>log10-Skala (nichtlinear)</translation>
+    </message>
+</context>
 </TS>

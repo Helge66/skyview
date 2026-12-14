@@ -257,6 +257,8 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p)
         return;
     }
     refreshView();
+    if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
+        m_stretchDialog->setPreviewImage(m_document->image());
 }
 
 void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
@@ -275,6 +277,8 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
         return;
     }
     refreshView();
+    if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
+        m_stretchDialog->setPreviewImage(m_document->image());
 }
 
 void MainWindow::openStretchDialog()
@@ -291,6 +295,8 @@ void MainWindow::openStretchDialog()
     // Autostretch nutzt separat die perzentil-basierten Defaults.
     auto *dialog = new StretchDialog(StretchDialog::defaultParameters(), this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
+    m_stretchDialog = dialog;
+    connect(dialog, &QDialog::destroyed, this, [this] { m_stretchDialog = nullptr; });
     // MTF-Fenster: 2,5-fache Breite der minimal durch die enthaltenen
     // Komponenten vorgegebenen Breite (Roadmap Phase 4).
     dialog->setMinimumWidth(qRound(dialog->minimumSizeHint().width() * 2.5));
@@ -326,6 +332,7 @@ void MainWindow::openStretchDialog()
         }
     });
     dialog->show();
+    dialog->setPreviewImage(m_document->image()); // Phase 5: initiales Histogramm
 }
 
 void MainWindow::setAutoStretch(bool on)

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.19)
-project(skyview VERSION 0.4.0 LANGUAGES CXX)
+project(skyview VERSION 0.5.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -80,6 +80,10 @@ add_library(skyview_core STATIC
   src/MtfStretch.h
   src/StretchDialog.cpp
   src/StretchDialog.h
+  src/Histogram.cpp
+  src/Histogram.h
+  src/HistogramWidget.cpp
+  src/HistogramWidget.h
   src/SkyviewError.h
 )
 target_link_libraries(skyview_core PUBLIC

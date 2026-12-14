@@ -142,4 +142,31 @@
         <translation>Invalid image dimensions</translation>
     </message>
 </context>
+<context>
+    <name>StretchDialog</name>
+    <message>
+        <source>Kanal:</source>
+        <translation>Channel:</translation>
+    </message>
+    <message>
+        <source>Luminanz (R+G+B)</source>
+        <translation>Luminance (R+G+B)</translation>
+    </message>
+    <message>
+        <source>Rot</source>
+        <translation>Red</translation>
+    </message>
+    <message>
+        <source>Grün</source>
+        <translation>Green</translation>
+    </message>
+    <message>
+        <source>Blau</source>
+        <translation>Blue</translation>
+    </message>
+    <message>
+        <source>log10-Skala (nichtlinear)</source>
+        <translation>log10 scale (nonlinear)</translation>
+    </message>
+</context>
 </TS>

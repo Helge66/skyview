@@ -2,6 +2,15 @@
 
 ## 2026-12-13
 
+- Phase 5 (Release 0.5.0): Histogramm-Komponente — `Histogram` (256 Bins, 16-Bit
+  per >>8, Kanäle Mono/Luminanz/R/G/B, log10-Skala) und wiederverwendbares
+  `HistogramWidget` (linear/log10, Overlay-Modus, Streckkurve + s/h-Marker);
+  erste Einbindung im MTF-Funktionsfenster oberhalb der Schieberegler mit
+  Histogramm des Preview-Bildes; Unit-Tests tst_histogram
+  (feature/2026-12-13-phase5-histogram)
+
+## 2026-12-13
+
 - Phase 4 abgeschlossen (Release 0.4.0): alle Muss-Kriterien erfüllt, CTest
   6/6 grün, manuelle Endprüfung mit testdata/test-stretch-rgb.fit bestanden
   (feature/2026-12-13-phase4-stretch-mtf)

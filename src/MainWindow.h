@@ -9,6 +9,7 @@
 class IImageLoader;
 class ImageDocument;
 class ImageView;
+class StretchDialog;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
 // Bildanzeigebereich zentral (AG2, plan.md).
@@ -70,4 +71,5 @@ private:
     QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
     bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
+    StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
 };
