@@ -21,9 +21,13 @@ inkl. Overlay-fähigem Zeichenmodus.
   **komplettes Bild** (unabhängig vom Zoom), plus MTF-Streckkurve der
   eingestellten s/m/h-Parameter mit **Markierungslinien bei s und h**, live
   mit den Schiebereglern (Debounce gemäß Querschnitt).
-- **Kanalwahl:** Monobild (ein Kanal) oder Farbbild als Summendarstellung
-  (Luminanz R+G+B) oder einzeln R / G / B — umschaltbar; im MTF-Fenster sind
-  **alle Modi** verfügbar.
+- **Darstellung:** Liniengraph (keine Balken). **Hover:** Tooltip am Mauszeiger
+  zeigt an der X-Position der Maus den Y-Wert (Anzahl Bildpunkte, Rohwert —
+  auch bei log10-Skala) der angezeigten Kanäle.
+- **Kanalwahl:** Monobild (ein Kanal) oder Farbbild als **RGB — jede Farbe
+  (R, G, B) als eigener Linengraph in Kanal-Farbe, überlagert** — oder einzeln
+  R / G / B (Luminanz-Summendarstellung entfällt); im MTF-Fenster sind **alle
+  Modi** verfügbar.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 
 ## Kontext

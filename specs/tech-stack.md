@@ -61,9 +61,11 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   Klassen und Strukturen (inkl. der Schnittstellen aus § Architektur) mit
   Kurzbeschreibung und wird bei jeder Änderung aktuell gehalten.
 - **Histogramm:** eigenes wiederverwendbares Widget `HistogramWidget`
-  (256 Bins, 16-Bit-Werte per >>8 aggregiert, Kanalwahl Mono/Luminanz/R/G/B,
-  linear oder Y-Achse log10-skaliert, optional halbtransparent für Overlays),
-  einbindbar in Funktionsfenster und Overlays (ab Phase 5, siehe roadmap.md).
+  (256 Bins, 16-Bit-Werte per >>8 aggregiert, Darstellung als Liniengraph,
+  Kanalwahl Mono/RGB (drei Linien in Kanal-Farbe)/R/G/B, Hover-Tooltip mit
+  Y-Wert an der Maus-X-Position, linear oder Y-Achse log10-skaliert, optional
+  halbtransparent für Overlays), einbindbar in Funktionsfenster und Overlays
+  (ab Phase 5, siehe roadmap.md).
 
 ### Interne Schnittstellen (Verträge)
 

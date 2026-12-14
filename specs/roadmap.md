@@ -165,12 +165,17 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - **Wiederverwendbare Histogramm-Komponente** (eigenes Widget, z. B.
   `HistogramWidget`): X-Achse = Helligkeit der Bildpunkte (256 Bins,
   16-Bit-Werte per >>8 aggregiert), Y-Achse =
-  Anzahl der Bildpunkte pro Helligkeitsstufe. Die Komponente ist als eigenes
+  Anzahl der Bildpunkte pro Helligkeitsstufe. **Darstellung als Liniengraph**
+  (keine Balken). **Hover:** Bewegt der Mauszeiger über das Anzeigefeld, wird
+  per Tooltip an der X-Position der Maus der jeweilige Y-Wert (Anzahl
+  Bildpunkte, Rohwert — auch bei log10-Skala) der angezeigten Kanäle
+  angezeigt. Die Komponente ist als eigenes
   Widget gekapselt und damit **in beliebigen Fenstern einbindbar**
   (aktuell: MTF-Funktionsfenster; später u. a. Hauptfenster-Overlay in
   Phase 6).
 - **Kanäle wahlweise umschaltbar:** Monobild (ein Kanal) oder Farbbild als
-  Summendarstellung (Luminanz R+G+B) oder einzeln R / G / B.
+  **RGB — jede Farbe (R, G, B) als eigener Linengraph in Kanal-Farbe,
+  überlagert** — oder einzeln R / G / B.
 - **Darstellung linear oder nichtlinear umschaltbar:** linear = reale Anzahl;
   nichtlinear = Y-Achse log10-skaliert (0-Werte als kleinster darstellbarer
   Wert) — für dunkle Bilder, damit schwache Signale sichtbar bleiben.
@@ -187,8 +192,8 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 - Histogramm des aktuell angezeigten Bildes als halbtransparentes Overlay mit
   geringer Höhe zwischen Werkzeugleiste und unterem Rand — eingebunden über
-  die Histogramm-Komponente aus Phase 5 (dort: Luminanz (R, G, B zusammen)
-  oder umschaltbar einzelner R-, G-, B-Kanal).
+  die Histogramm-Komponente aus Phase 5 (dort: RGB — drei Linien — oder
+  umschaltbar einzelner R-, G-, B-Kanal).
 - Platesolve: Himmelskoordinaten ermitteln, Objekte über die Kataloge
   (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
   und beschriften.

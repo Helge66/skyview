@@ -16,15 +16,18 @@ Verzeichnis.
 2. **Binning:** Histogramm hat 256 Bins; 16-Bit-Werte werden per >>8
    aggregiert — per Unit-Test gegen ein konstruiertes Testbild mit bekannten
    Werten (z. B. 0x0000 → Bin 0, 0xFFFF → Bin 255, 0x0100 → Bin 1).
-3. **Kanalmodi:** Mono zeigt einen Kanal; Farbbild zeigt wahlweise Luminanz
-   (R+G+B summiert) oder einzeln R / G / B — umschaltbar und per Unit-Test
-   geprüft (konstruiertes Bild mit unterschiedlichen Kanalwerten).
+3. **Kanalmodi:** Mono zeigt einen Kanal; Farbbild zeigt wahlweise RGB (jede
+   Farbe R/G/B als eigener Linengraph in Kanal-Farbe, überlagert) oder einzeln
+   R / G / B — umschaltbar und per Unit-Test geprüft (konstruiertes Bild mit
+   unterschiedlichen Kanalwerten). Luminanz-Summendarstellung existiert nicht.
 4. **Skalierung:** linear = reale Anzahl; nichtlinear = Y-Achse log10-skaliert
    mit 0 als kleinster darstellbarer Wert — per Unit-Test der Skalierungsfunktion.
 5. **Wiederverwendbarkeit:** `HistogramWidget` ist ein eigenes QWidget und
    in mindestens einem Fenster eingebunden (MTF-Funktionsfenster); der
    Overlay-Zeichenmodus (halbtransparent) ist vorhanden und per Test
-   (Render-Ausgabe mit Alpha) prüfbar.
+   (Render-Ausgabe mit Alpha) prüfbar. Darstellung als Liniengraph; Hover
+   über dem Anzeigefeld zeigt per Tooltip den Y-Wert (Rohwert) an der
+   Maus-X-Position — per Test des Tooltip-Textes prüfbar.
 6. **MTF-Einbindung:** Im Histogrammtransformationsfenster wird oberhalb der
    Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
    angezeigt, plus die MTF-Streckkurve der eingestellten s/m/h-Parameter;

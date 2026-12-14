@@ -75,9 +75,11 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Autostretch schaltet die automatische Histogramm-Transformation an/aus (keine
   Manipulation, wird nicht gespeichert).
 - **Histogramm (Phase 5):** Im MTF-Funktionsfenster wird oberhalb der Schieberegler
-  das Histogramm des aktuell dargestellten Bildes angezeigt (256 Bins, Kanal wählbar
-  Luminanz/R/G/B, linear oder log10-Skala) plus die MTF-Streckkurve mit Markierungen
-  bei Schwarzwert/Weißwert; aktualisiert sich live mit den Schiebereglern.
+  das Histogramm des aktuell dargestellten Bildes als Liniengraph angezeigt
+  (256 Bins, Kanal wählbar RGB — drei Linien in Kanal-Farbe — oder einzeln R/G/B,
+  linear oder log10-Skala, Hover-Tooltip mit Y-Wert an der Maus-X-Position) plus
+  die MTF-Streckkurve mit Markierungen bei Schwarzwert/Weißwert; aktualisiert
+  sich live mit den Schiebereglern.
 
 ## CI
 
