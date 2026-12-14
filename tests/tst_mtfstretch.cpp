@@ -1,6 +1,7 @@
 // Unit-Tests Phase 4 (AG1/AG3/AG4/AG5): MTF-Mathematik (konzept/MTF-Transformation.md),
 // Randbedingungen, Roundtrip, Autostretch-Parameter, Dirty-Flag-Verhalten, Menü.
 #include <QtTest>
+#include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QMenu>
 #include <QMenuBar>
@@ -55,6 +56,7 @@ private slots:
     void channelMaskAppliesOnlySelected();
     void monoRealDataGrayscaleFallback();
     void channelMaskCrossCheckRealData();
+    void histogramFollowsChannelSelection();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -409,6 +411,87 @@ void TestMtfStretch::channelMaskCrossCheckRealData()
             QCOMPARE(a[4 * x + 0], b[x]); // R-Kanal des RGB == Mono-Ergebnis
         }
     }
+}
+
+void TestMtfStretch::histogramFollowsChannelSelection()
+{
+    // Repro: Stretch anwenden, dann Farb-Checkbox schalten -> Histogramm-Maske/-Bild prüfen.
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY(dlg != nullptr);
+    HistogramWidget *hist = dlg->findChild<HistogramWidget *>();
+    QVERIFY(hist != nullptr);
+    // Stretch über m-Slider auslösen
+    QDoubleSpinBox *mBox = dlg->findChildren<QDoubleSpinBox *>().at(1);
+    mBox->setValue(0.02);
+    QTest::qWait(500); // Debounce abwarten -> Vorschau + setPreviewImage
+    QCOMPARE(hist->channelMask(), 0x7);
+    // Jetzt nur R aktivieren
+    const auto boxes = dlg->findChildren<QCheckBox *>();
+    for (QCheckBox *b : boxes) {
+        if (b != dlg->findChildren<QCheckBox *>().last()) // nichtlinear-Checkbox auslassen
+            ;
+    }
+    // gezielt: G und B aus, R an
+    QList<QCheckBox *> channelBoxes;
+    for (QCheckBox *b : dlg->findChildren<QCheckBox *>()) {
+        if (b->text().isEmpty()) // Farb-Checkboxen haben keinen Text
+            channelBoxes << b;
+    }
+    QCOMPARE(channelBoxes.size(), 3);
+    channelBoxes.at(1)->setChecked(false); // G aus
+    channelBoxes.at(2)->setChecked(false); // B aus
+    QTest::qWait(500);
+    qDebug() << "mask after toggle:" << hist->channelMask();
+    QCOMPARE(hist->channelMask(), 0x1);
+    // Histogramm-Daten müssen zum aktuell angezeigten Bild passen:
+    // Bin mit Maximalwert wählen und Tooltip-Wert mit erwartetem R-Wert vergleichen.
+    const Histogram::ChannelData expected = Histogram::computeAll(w.document()->image());
+    int maxBin = 0;
+    for (int i = 0; i < Histogram::kBins; ++i)
+        if (expected.r[i] > expected.r[maxBin])
+            maxBin = i;
+    const QRect r = hist->rect().adjusted(4, 4, -4, -4);
+    const QPoint pos(r.left() + int((maxBin + 0.5) / 256.0 * r.width()), r.center().y());
+    const QString hover = hist->hoverTextAt(pos);
+    qDebug() << "maxBin:" << maxBin << "hover:" << hover << "expected R:" << expected.r[maxBin];
+    QVERIFY(hover.contains(QStringLiteral("R: %1").arg(expected.r[maxBin])));
+    QVERIFY(!hover.contains(QStringLiteral("G:"))); // G abgewählt -> nicht im Tooltip
+
+    // Zweiter Durchlauf: Stretch über „Anwenden" (iterativ), dann Checkbox schalten.
+    QDoubleSpinBox *mBox2 = dlg->findChildren<QDoubleSpinBox *>().at(1);
+    mBox2->setValue(0.02);
+    QTest::qWait(500);
+    QPushButton *applyBtn = nullptr;
+    for (QPushButton *b : dlg->findChildren<QPushButton *>())
+        if (b->text().contains(QStringLiteral("Anwenden")))
+            applyBtn = b;
+    QVERIFY(applyBtn != nullptr);
+    applyBtn->click();
+    QTest::qWait(500);
+    // jetzt B zusätzlich aus
+    QList<QCheckBox *> cbs;
+    for (QCheckBox *b : dlg->findChildren<QCheckBox *>())
+        if (b->text().isEmpty())
+            cbs << b;
+    cbs.at(2)->setChecked(false); // B aus (R an, G/B aus -> war 0x1, bleibt 0x1)
+    cbs.at(1)->setChecked(true);  // G wieder an -> Maske 0x3
+    QTest::qWait(500);
+    qDebug() << "mask after apply+toggle:" << hist->channelMask();
+    QCOMPARE(hist->channelMask(), 0x3);
+    const Histogram::ChannelData expected2 = Histogram::computeAll(w.document()->image());
+    int maxBin2 = 0;
+    for (int i = 0; i < Histogram::kBins; ++i)
+        if (expected2.r[i] > expected2.r[maxBin2])
+            maxBin2 = i;
+    const QRect r2 = hist->rect().adjusted(4, 4, -4, -4);
+    const QPoint pos2(r2.left() + int((maxBin2 + 0.5) / 256.0 * r2.width()), r2.center().y());
+    const QString hover2 = hist->hoverTextAt(pos2);
+    qDebug() << "hover2:" << hover2 << "expected R:" << expected2.r[maxBin2] << "G:" << expected2.g[maxBin2];
+    QVERIFY(hover2.contains(QStringLiteral("R: %1").arg(expected2.r[maxBin2])));
+    QVERIFY(hover2.contains(QStringLiteral("G: %1").arg(expected2.g[maxBin2])));
 }
 
 QTEST_MAIN(TestMtfStretch)

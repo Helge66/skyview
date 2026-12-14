@@ -269,6 +269,9 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channel
         m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p, channelMask));
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
+        // Histogramm trotzdem synchron halten (zeigt das aktuell angezeigte Bild)
+        if (m_stretchDialog)
+            m_stretchDialog->setPreviewImage(m_document->image());
         return;
     }
     refreshView();
@@ -289,6 +292,8 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int chan
         m_document->setImage(m_stretchBase);
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
+        if (m_stretchDialog)
+            m_stretchDialog->setPreviewImage(m_document->image());
         return;
     }
     refreshView();

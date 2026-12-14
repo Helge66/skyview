@@ -144,9 +144,11 @@ void StretchDialog::setPreviewImage(const QImage &image)
 
 void StretchDialog::onChannelButtonToggled()
 {
-    // Farbbuttons steuern zugleich Histogramm-Anzeige und MTF-Kanäle:
-    updateHistogram();
-    onParameterChanged(); // MTF-Vorschau auf die neue Kanalauswahl anwenden (Debounce)
+    // Nur Debounce anstoßen: Kanalmaske und Histogramm-Bild werden gemeinsam
+    // in setPreviewImage() aktualisiert, sobald die neue Vorschau berechnet ist.
+    // (Bugfix: direkter updateHistogram()-Aufruf zeigte hier kurz das alte Bild
+    // unter der neuen Kanalauswahl.)
+    onParameterChanged();
 }
 
 void StretchDialog::onLogScaleToggled(bool on)
