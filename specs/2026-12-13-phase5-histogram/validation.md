@@ -1,0 +1,39 @@
+# Validation — Phase 5: Histogramm-Komponente
+
+Datum: 2026-12-13
+Branch: `feature/2026-12-13-phase5-histogram`
+
+Legt fest, wie die Implementierung dieser Phase erfolgreich geprüft wird.
+Referenzen: `../mission.md`, `../roadmap.md` (Phase 5 + Querschnitt),
+`../tech-stack.md`, sowie `requirements.md` und `plan.md` in diesem
+Verzeichnis.
+
+## Muss-Kriterien (alle müssen erfüllt sein)
+
+1. **Build und Tests:** Projekt kompiliert per CMake fehlerfrei; alle
+   Unit-Tests (CTest) bestanden, lokal und in der CI grün auf allen drei
+   Plattformen (`../tech-stack.md` „Test und Validierung").
+2. **Binning:** Histogramm hat 256 Bins; 16-Bit-Werte werden per >>8
+   aggregiert — per Unit-Test gegen ein konstruiertes Testbild mit bekannten
+   Werten (z. B. 0x0000 → Bin 0, 0xFFFF → Bin 255, 0x0100 → Bin 1).
+3. **Kanalmodi:** Mono zeigt einen Kanal; Farbbild zeigt wahlweise Luminanz
+   (R+G+B summiert) oder einzeln R / G / B — umschaltbar und per Unit-Test
+   geprüft (konstruiertes Bild mit unterschiedlichen Kanalwerten).
+4. **Skalierung:** linear = reale Anzahl; nichtlinear = Y-Achse log10-skaliert
+   mit 0 als kleinster darstellbarer Wert — per Unit-Test der Skalierungsfunktion.
+5. **Wiederverwendbarkeit:** `HistogramWidget` ist ein eigenes QWidget und
+   in mindestens einem Fenster eingebunden (MTF-Funktionsfenster); der
+   Overlay-Zeichenmodus (halbtransparent) ist vorhanden und per Test
+   (Render-Ausgabe mit Alpha) prüfbar.
+6. **MTF-Einbindung:** Im Histogrammtransformationsfenster wird oberhalb der
+   Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
+   angezeigt, plus die MTF-Streckkurve der eingestellten s/m/h-Parameter;
+   Kurve und Histogramm aktualisieren sich live mit den Schiebereglern
+   (Debounce ~300 ms gemäß Querschnitt, Busy-Cursor währenddessen).
+   Manuelle Prüfung mit `testdata/test-stretch-rgb.fit`.
+7. **Querschnitt:** Debounce + Busy-Cursor auch bei der Histogrammberechnung
+   im MTF-Fenster; alle neuen UI-Texte deutsch/englisch; Fehler als
+   bestätigungspflichtiger Klartext-Dialog mit Funktionsangabe.
+8. **Doku aktuell:** `README.md`, `CLASS-DIAGRAM.md` (neue Klasse
+   `HistogramWidget` + Histogramm-Modul) und `CHANGELOG.md` aktualisiert;
+   Version 0.5.0.

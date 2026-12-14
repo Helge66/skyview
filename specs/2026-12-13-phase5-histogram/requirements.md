@@ -1,0 +1,44 @@
+# Requirements — Phase 5: Histogramm-Komponente
+
+Datum: 2026-12-13
+Branch: `feature/2026-12-13-phase5-histogram`
+
+## Scope
+
+Umsetzung der **Phase 5 (Release 0.5.0)** aus `../roadmap.md`: eine
+wiederverwendbare Histogramm-Komponente und deren erste Einbindung in das
+MTF-Funktionsfenster (Phase 4). Das halbtransparente Overlay im Hauptfenster
+bleibt **Phase 6** (Analyse-Overlays) — Phase 5 liefert nur die Komponente
+inkl. Overlay-fähigem Zeichenmodus.
+
+## Entscheidungen (festgelegt 2026-12-13, Product Owner)
+
+- **256 Bins**, 16-Bit-Werte per `>>8` aggregiert (obere 8 Bit) — konsistent
+  zur 8-Bit-Darstellung (`../tech-stack.md` § Architektur, Histogramm).
+- **Nichtlinear = log10-Y-Achse** (Anzahl pro Stufe log10-skaliert, 0-Werte
+  als kleinster darstellbarer Wert) — für dunkle Bilder.
+- **Histogramm-Quelle im MTF-Fenster:** aktuell dargestelltes (Preview-)Bild,
+  **komplettes Bild** (unabhängig vom Zoom), plus MTF-Streckkurve der
+  eingestellten s/m/h-Parameter mit **Markierungslinien bei s und h**, live
+  mit den Schiebereglern (Debounce gemäß Querschnitt).
+- **Kanalwahl:** Monobild (ein Kanal) oder Farbbild als Summendarstellung
+  (Luminanz R+G+B) oder einzeln R / G / B — umschaltbar; im MTF-Fenster sind
+  **alle Modi** verfügbar.
+- **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
+
+## Kontext
+
+- Übergeordnete Ziele und Kernprinzipien siehe `../mission.md` (insb.
+  Kernprinzip 2 „Autostretch ist keine Manipulation" — das Histogramm im
+  MTF-Fenster zeigt das Preview-Bild, unabhängig vom Dirty-Flag).
+- 16-Bit-Pipeline aus Phase 4 (`../tech-stack.md`,
+  `../2026-12-13-phase4-stretch-mtf/requirements.md`): `ImageDocument` hält
+  `Format_RGBX64`/`Format_Grayscale16`.
+- Querschnitt (`../roadmap.md`): Debounce bei Regler-/Eingabefeldern
+  (~300 ms, Busy-Cursor währenddessen) gilt auch hier; Busy-Cursor für alle
+  Aktivitäten inkl. Unterfenster; Sprachunterstützung Deutsch/Englisch für
+  alle neuen UI-Texte; Fehlerbehandlung als bestätigungspflichtiger
+  Klartext-Dialog mit Funktionsangabe.
+- Die Komponente muss als eigenes Widget gekapselt sein, damit sie in Phase 6
+  als Overlay im Hauptfenster und später in weiteren Fenstern einbindbar ist
+  (`../tech-stack.md` § Architektur).
