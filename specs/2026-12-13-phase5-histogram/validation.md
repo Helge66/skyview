@@ -34,6 +34,12 @@ Verzeichnis.
    wählen die Kanäle, auf die die aktuelle MTF angewendet wird; Histogramm zeigt
    die ausgewählten Kanäle. Per Unit-Test: MTF wirkt nur auf ausgewählte Kanäle,
    nicht ausgewählte bleiben bitgenau unverändert.
+   **Realdaten-Kreuzcheck:** MTF nur auf Kanal R von `testdata/test-stretch-rgb.fit`
+   anwenden (Farbbutton R) muss dem Stretch von `testdata/test-stretch-r.fit`
+   (mono) entsprechen — analog G/B mit `test-stretch-g.fit` / `test-stretch-b.fit`.
+6b. **Graustufen-Pfad:** Mit mono-Testbild `testdata/test-stretch-r.fit` prüfen:
+   Farbbuttons deaktiviert, Histogramm zeigt eine Mono-Linie (Maske 0),
+   `Histogram::computeAll` liefert r==g==b==mono.
 6a. Im Histogrammtransformationsfenster wird oberhalb der
    Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
    mit **1,5 × sizeHint Höhe** (50 % größer als die automatische

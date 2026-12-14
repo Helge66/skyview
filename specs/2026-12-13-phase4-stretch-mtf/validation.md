@@ -43,6 +43,10 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
 5. **Autostretch:** automatische Histogramm-Transformation, Parameter manuell
    änderbar; setzt **kein** Dirty-Flag, wird nicht mitgespeichert, löst keine
    Rückfrage aus (mission.md Kernprinzip 2) — per Unit-Test.
+   **Realdaten-Check ungerkettet (konzept §5):** Autostretch auf
+   `testdata/test-stretch-rgb.fit` muss kanalweise dem Einzel-Stretch auf
+   `testdata/test-stretch-r.fit` / `-g.fit` / `-b.fit` (mono) entsprechen —
+   eigene perzentil-basierte Parameter pro Kanal.
 6. **Rückfrage ungespeicherte Manipulationen:** nach einer übernommenen
    Manipulation (Dirty-Flag) erscheint vor dem Laden eines neuen Bildes die
    Rückfrage (Phase 2); nicht bei Autostretch.
