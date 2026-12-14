@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 4 (Release 0.4.0). Quelle: `src/`, Schnittstellen gemäß
+Stand: Phase 5 (Release 0.5.0). Quelle: `src/`, Schnittstellen gemäß
 `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
