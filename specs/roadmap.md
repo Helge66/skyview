@@ -159,8 +159,9 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   drei = RGB). Ein gemeinsamer Parametersatz (s/m/h) — siehe
   `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farbbuttons.
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
-  Manipulation gewertet, Parameter manuell änderbar; ein Parametersatz für
-  alle Kanäle gleichzeitig (nicht verkettet, nicht kanalweise einzeln).
+  Manipulation gewertet, Parameter manuell änderbar; **ungekettet** — jeder
+  Farbkanal wird einzeln gestreckt (eigene perzentil-basierte Parameter pro
+  Kanal, siehe `konzepte/MTF-Transformation.md` §5).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
 Sättigung (Phase 9), Curves Transformation (Phase 10), Generalised Hyperbolic

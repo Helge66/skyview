@@ -36,7 +36,9 @@ inkl. Overlay-fähigem Zeichenmodus.
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
   s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Das Histogramm
   zeigt die **ausgewählten Kanäle** (bei mehreren: deren Linien). Autostretch:
-  ein Parametersatz für alle Kanäle gleichzeitig (nicht verkettet/kanalweise).
+  **ungekettet** — jeder Kanal einzeln mit eigenen perzentil-basierten Parametern
+  (terminologisch korrigiert 2026-12-13: verkettet = alle gemeinsam, ungerkettet
+  = einzeln; siehe `../../konzepte/MTF-Transformation.md` §5).
 
 ## Kontext
 

@@ -108,6 +108,8 @@ MTF-Funktionsfenster über die **Farbbuttons R/G/B** ausgewählt (mehrere Kanäl
 
 - **Mathematik:** identisch zu §3, angewendet auf den jeweiligen Kanal;
   Randbedingungen (§2) gelten unverändert für den gemeinsamen Parametersatz.
-- **Autostretch:** ein Parametersatz für alle Kanäle gleichzeitig (perzentil-basiert
-  über alle Kanäle, wie bisher) — **nicht** verkettet und nicht kanalweise einzeln
-  bestimmt (User-Entscheid 2026-12-13).
+- **Autostretch: ungerkettet** (User-Entscheid 2026-12-13, terminologisch
+  korrigiert): jeder Kanal wird **einzeln** gestreckt — pro Kanal $c$ eigene
+  perzentil-basierte Parameter $(s_c, h_c)$ aus dem Kanalhistogramm, $m_c = 0{,}5$.
+  *Verkettet* (alle Kanäle gemeinsam mit einem Parametersatz) ist dagegen die
+  manuelle MTF im Funktionsfenster.
