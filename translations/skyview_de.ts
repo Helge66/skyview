@@ -169,8 +169,20 @@
         <translation>Blau</translation>
     </message>
     <message>
-        <source>log10-Skala (nichtlinear)</source>
-        <translation>log10-Skala (nichtlinear)</translation>
+        <source>nichtlinear</source>
+        <translation>nichtlinear</translation>
+    </message>
+    <message>
+        <source>s</source>
+        <translation>s</translation>
+    </message>
+    <message>
+        <source>m</source>
+        <translation>m</translation>
+    </message>
+    <message>
+        <source>h</source>
+        <translation>h</translation>
     </message>
 </context>
 </TS>

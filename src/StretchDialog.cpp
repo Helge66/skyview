@@ -70,7 +70,7 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     m_channelBox->addItem(tr("Blau"), int(Histogram::Channel::B));
     connect(m_channelBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &StretchDialog::onChannelChanged);
-    m_logBox = new QCheckBox(tr("log10-Skala (nichtlinear)"), this); // Default linear
+    m_logBox = new QCheckBox(tr("nichtlinear"), this); // Default linear
     connect(m_logBox, &QCheckBox::toggled, this, &StretchDialog::onLogScaleToggled);
     histRow->addWidget(channelLabel);
     histRow->addWidget(m_channelBox);
@@ -78,10 +78,10 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     histRow->addStretch(1);
     layout->addLayout(histRow);
 
-    layout->addLayout(makeRow(tr("Schwarzwert (s)"), initial.s, 0.0, 1.0, &m_sBox, &m_sSlider));
+    layout->addLayout(makeRow(tr("s"), initial.s, 0.0, 1.0, &m_sBox, &m_sSlider));
     // m exklusiv 0..1 (konzept §2.1): Bereich 1e-6 .. 1-1e-6
-    layout->addLayout(makeRow(tr("Mitteltöne (m)"), initial.m, 0.000001, 0.999999, &m_mBox, &m_mSlider));
-    layout->addLayout(makeRow(tr("Weißwert (h)"), initial.h, 0.0, 1.0, &m_hBox, &m_hSlider));
+    layout->addLayout(makeRow(tr("m"), initial.m, 0.000001, 0.999999, &m_mBox, &m_mSlider));
+    layout->addLayout(makeRow(tr("h"), initial.h, 0.0, 1.0, &m_hBox, &m_hSlider));
 
     auto *buttonRow = new QHBoxLayout;
     auto *resetButton = new QPushButton(tr("Reset (Default)"), this);

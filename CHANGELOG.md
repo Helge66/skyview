@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- MTF-Fenster: Beschriftungen gekürzt — „log10-Skala (nichtlinear)" →
+  „nichtlinear", „Schwarzwert (s)"/„Mitteltöne (m)"/„Weißwert (h)" → „s"/„m"/„h"
+
+## 2026-12-13
+
 - Histogramm im MTF-Fenster: Höhe = 1,5 × sizeHint des Widgets (50 % größer
   als die automatische Komponentengröße); HistogramWidget mit sizeHint 640x120
 
