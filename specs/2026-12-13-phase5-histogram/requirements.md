@@ -29,6 +29,8 @@ inkl. Overlay-fähigem Zeichenmodus.
   (Luminanz-Summendarstellung entfällt). **Bei Monobildern (Graustufen) keine
   Kanalwahl** — das Auswahlfeld bleibt leer/deaktiviert.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
+- **Größe im MTF-Fenster:** Höhe des Histogramms = **1,5 × sizeHint**
+  des Widgets (50 % größer als die automatische Komponentengröße).
 
 ## Kontext
 

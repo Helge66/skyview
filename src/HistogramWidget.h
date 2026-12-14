@@ -37,6 +37,8 @@ public:
     // angezeigten Kanäle, Rohwerte). Leer, wenn pos außerhalb des Graphen.
     QString hoverTextAt(const QPoint &pos) const;
 
+    QSize sizeHint() const override { return QSize(640, 120); } // automatische Komponentengröße
+
 protected:
     void paintEvent(QPaintEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;

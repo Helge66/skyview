@@ -188,6 +188,8 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   die Histogramm-Komponente angezeigt: Histogramm des **aktuell dargestellten
   (Preview-)Bildes** plus die **MTF-Streckkurve** der eingestellten Parameter,
   live aktualisierend mit den Schiebereglern (Debounce gemäß Querschnitt).
+  Die **Höhe des Histogramms** im MTF-Fenster ist **50 % größer als die
+  automatische Komponentengröße** (1,5 × sizeHint des Widgets).
 
 ## Phase 6 — Analyse-Overlays
 

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Histogramm im MTF-Fenster: Höhe = 1,5 × sizeHint des Widgets (50 % größer
+  als die automatische Komponentengröße); HistogramWidget mit sizeHint 640x120
+
+## 2026-12-13
+
 - Histogramm laut aktualisierten Specs: Liniengraph statt Balken, RGB-Modus
   als drei Linien in Kanal-Farbe (Luminanz entfernt), Kanalwahl RGB/R/G/B
   (bei Monobildern keine Kanalwahl, Auswahlfeld leer), Hover-Tooltip mit

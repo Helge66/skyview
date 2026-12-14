@@ -58,6 +58,8 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     // Phase 5 AG3: Histogramm-Komponente oberhalb der Schieberegler —
     // Histogramm des aktuell dargestellten (Preview-)Bildes plus MTF-Streckkurve.
     m_histogram = new HistogramWidget(this);
+    // Höhe 50 % größer als die automatische Komponentengröße (Spec Phase 5):
+    m_histogram->setMinimumHeight(qRound(m_histogram->sizeHint().height() * 1.5));
     layout->addWidget(m_histogram);
     auto *histRow = new QHBoxLayout;
     auto *channelLabel = new QLabel(tr("Kanal:"), this);

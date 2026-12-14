@@ -10,6 +10,7 @@
 #include <QSignalSpy>
 #include <QSlider>
 
+#include "HistogramWidget.h"
 #include "ImageDocument.h"
 #include "ImageView.h"
 #include "MainWindow.h"
@@ -198,6 +199,11 @@ void TestMtfStretch::dialogSixDecimalsAndReset()
 {
     // Anforderung Phase 4: Parametereingabe mit >= 6 Nachkommastellen + Reset-Button.
     StretchDialog dlg({0.1, 0.4, 0.9});
+    // Phase 5: Histogramm-Höhe = 1,5 × sizeHint (automatische Komponentengröße)
+    const auto histograms = dlg.findChildren<HistogramWidget *>();
+    QCOMPARE(histograms.size(), 1);
+    QCOMPARE(histograms.first()->minimumHeight(),
+             qRound(histograms.first()->sizeHint().height() * 1.5));
     const auto boxes = dlg.findChildren<QDoubleSpinBox *>();
     QCOMPARE(boxes.size(), 3);
     for (QDoubleSpinBox *b : boxes)

@@ -32,6 +32,8 @@ Verzeichnis.
    Maus-X-Position — per Test des Tooltip-Textes prüfbar.
 6. **MTF-Einbindung:** Im Histogrammtransformationsfenster wird oberhalb der
    Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
+   mit **1,5 × sizeHint Höhe** (50 % größer als die automatische
+   Komponentengröße)
    angezeigt, plus die MTF-Streckkurve der eingestellten s/m/h-Parameter;
    Kurve und Histogramm aktualisieren sich live mit den Schiebereglern
    (Debounce ~300 ms gemäß Querschnitt, Busy-Cursor währenddessen).

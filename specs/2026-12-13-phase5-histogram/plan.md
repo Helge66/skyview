@@ -40,7 +40,8 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
 ## AG3 — Einbindung MTF-Funktionsfenster (erste Einbindung)
 
 - `StretchDialog` zeigt oberhalb der s/m/h-Schieberegler das
-  `HistogramWidget`:
+  `HistogramWidget` — **Höhe = 1,5 × sizeHint des Widgets (automatische Komponentengröße)**
+  (50 % größer als die automatische Komponentengröße):
   - Histogramm des **aktuell dargestellten (Preview-)Bildes**.
   - Darüber die **MTF-Streckkurve** der eingestellten Parameter (s/m/h),
     gezeichnet aus `MtfStretch::apply` über [0,1].
