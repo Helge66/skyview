@@ -55,6 +55,8 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
 - Unit-Tests `tests/tst_histogram.*`: Binning (256 Bins, >>8-Aggregation),
   Kanalmodi (RGB/R/G/B, Mono nur bei Graustufen), log10-Skalierung,
   Hover-Tooltip, MTF-Kurvenpunkte gegen `MtfStretch::apply`.
+  Mit Realdaten: mono `testdata/test-stretch-r.fit` (computeAll: r==g==b==mono);
+  Kreuzcheck Kanalmaske gegen `test-stretch-{r,g,b}.fit` (siehe validation.md).
 - `CLASS-DIAGRAM.md` aktualisieren (neue Klasse `HistogramWidget` +
   Histogramm-Modul), `README.md` Kurzanleitung, `CHANGELOG.md`.
 - Version auf 0.5.0 (CMakeLists.txt).

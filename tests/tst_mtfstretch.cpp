@@ -10,7 +10,9 @@
 #include <QSignalSpy>
 #include <QSlider>
 
+#include "Histogram.h"
 #include "HistogramWidget.h"
+#include "ImageIO.h"
 #include "ImageDocument.h"
 #include "ImageView.h"
 #include "MainWindow.h"
@@ -22,6 +24,12 @@ static QString testImagePath()
 {
     const QString viaFind = QFINDTESTDATA("../testdata/test-linear-rgb.fit");
     return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/test-linear-rgb.fit");
+}
+
+static QString stretchDataPath(const QString &name)
+{
+    const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/") + name);
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/") + name;
 }
 
 class TestMtfStretch : public QObject
@@ -45,6 +53,8 @@ private slots:
     void pipelineIs16BitAndLiftsDarkBackground();
     void debounceDelaysEmission();
     void channelMaskAppliesOnlySelected();
+    void monoRealDataGrayscaleFallback();
+    void channelMaskCrossCheckRealData();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -356,6 +366,49 @@ void TestMtfStretch::channelMaskAppliesOnlySelected()
     // Maske 0 bei Farbbild: alle Kanäle unverändert
     const QImage out0 = MtfStretch::applyToImage(img, p, 0);
     QCOMPARE(memcmp(out0.constScanLine(0), img.constScanLine(0), 2 * 8), 0);
+}
+
+void TestMtfStretch::monoRealDataGrayscaleFallback()
+{
+    // Realdaten (plan Phase 5 AG4): mono test-stretch-r.fit -> Graustufen-Fallback
+    // computeAll liefert r==g==b==mono.
+    auto doc = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-r.fit")));
+    QVERIFY(doc != nullptr);
+    const QImage img = doc->image();
+    QVERIFY(img.format() == QImage::Format_Grayscale16);
+    const Histogram::ChannelData all = Histogram::computeAll(img);
+    for (int i = 0; i < Histogram::kBins; ++i) {
+        QCOMPARE(all.r[i], all.mono[i]);
+        QCOMPARE(all.g[i], all.mono[i]);
+        QCOMPARE(all.b[i], all.mono[i]);
+    }
+    quint32 total = 0;
+    for (quint32 v : all.mono)
+        total += v;
+    QCOMPARE(total, quint32(img.width()) * quint32(img.height()));
+}
+
+void TestMtfStretch::channelMaskCrossCheckRealData()
+{
+    // Realdaten-Kreuzcheck (validation Phase 5): MTF nur auf Kanal R von
+    // test-stretch-rgb.fit == MTF auf mono test-stretch-r.fit.
+    auto docRgb = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-rgb.fit")));
+    auto docR = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-r.fit")));
+    QVERIFY(docRgb != nullptr && docR != nullptr);
+    const QImage rgb = docRgb->image();
+    const QImage mono = docR->image();
+    QCOMPARE(rgb.size(), mono.size());
+    const MtfStretch::Parameters p{0.0, 0.02, 1.0};
+    const QImage outRgb = MtfStretch::applyToImage(rgb, p, MtfStretch::kChannelR);
+    const QImage outMono = MtfStretch::applyToImage(mono, p);
+    // Stichproben vergleichen (volle Bilder wären zu langsam im Test)
+    for (int y = 0; y < rgb.height(); y += 211) {
+        const quint16 *a = reinterpret_cast<const quint16 *>(outRgb.constScanLine(y));
+        const quint16 *b = reinterpret_cast<const quint16 *>(outMono.constScanLine(y));
+        for (int x = 0; x < rgb.width(); x += 197) {
+            QCOMPARE(a[4 * x + 0], b[x]); // R-Kanal des RGB == Mono-Ergebnis
+        }
+    }
 }
 
 QTEST_MAIN(TestMtfStretch)

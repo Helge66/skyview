@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Realdaten-Tests (plan Phase 5 AG4): test-stretch-r.fit als Mono (Graustufen-
+  Fallback r==g==b==mono) und Kreuzcheck Kanalmaske R von test-stretch-rgb.fit
+  == test-stretch-r.fit (tst_mtfstretch)
+
+## 2026-12-13
+
 - Kanalweise MTF (konzept §5): Farbbuttons R/G/B im MTF-Fenster (eine Steuerung
   für MTF-Kanäle + Histogramm-Anzeige, Voreinstellung alle drei); applyToImage
   mit Kanalmaske — nicht ausgewählte Kanäle bleiben bitgenau unverändert;
