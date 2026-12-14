@@ -57,6 +57,11 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
      (synchronisiert, z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
    - Der während der Histogrammtransformation gewählte **Zoom bleibt erhalten**
      (Vorschau/Bildwechsel setzt Zoom nicht zurück).
+   - **Kanalweise Anwendung (ergänzt 2026-12-13, Phase 5):** Drei Farbbuttons
+     R/G/B wählen, auf welchen Kanal die aktuelle MTF angewendet wird (mehrere
+     gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz s/m/h —
+     siehe `../../../konzepte/MTF-Transformation.md` §5 und
+     `../2026-12-13-phase5-histogram/requirements.md`.
    - Das MTF-Funktionsfenster hat die **2,5-fache Breite, die minimal durch die
      enthaltenen Komponenten vorgegeben ist** (2,5 × minimumSizeHint des
      Dialog-Inhalts).

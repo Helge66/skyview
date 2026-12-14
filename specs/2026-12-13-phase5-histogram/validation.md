@@ -30,7 +30,11 @@ Verzeichnis.
    (Render-Ausgabe mit Alpha) prüfbar. Darstellung als Liniengraph; Hover
    über dem Anzeigefeld zeigt per Tooltip den Y-Wert (Rohwert) an der
    Maus-X-Position — per Test des Tooltip-Textes prüfbar.
-6. **MTF-Einbindung:** Im Histogrammtransformationsfenster wird oberhalb der
+6. **MTF-Einbindung:** Farbbuttons R/G/B im MTF-Fenster (nicht bei Graustufen)
+   wählen die Kanäle, auf die die aktuelle MTF angewendet wird; Histogramm zeigt
+   die ausgewählten Kanäle. Per Unit-Test: MTF wirkt nur auf ausgewählte Kanäle,
+   nicht ausgewählte bleiben bitgenau unverändert.
+6a. Im Histogrammtransformationsfenster wird oberhalb der
    Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
    mit **1,5 × sizeHint Höhe** (50 % größer als die automatische
    Komponentengröße)

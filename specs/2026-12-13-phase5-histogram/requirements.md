@@ -31,6 +31,12 @@ inkl. Overlay-fähigem Zeichenmodus.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 - **Größe im MTF-Fenster:** Höhe des Histogramms = **1,5 × sizeHint**
   des Widgets (50 % größer als die automatische Komponentengröße).
+- **Kanalweise MTF (Farbbilder):** Drei Farbbuttons R/G/B im MTF-Fenster wählen,
+  auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
+  (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
+  s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Das Histogramm
+  zeigt die **ausgewählten Kanäle** (bei mehreren: deren Linien). Autostretch:
+  ein Parametersatz für alle Kanäle gleichzeitig (nicht verkettet/kanalweise).
 
 ## Kontext
 

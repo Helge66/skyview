@@ -153,8 +153,14 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   wie Siril; Autostretch nutzt separat perzentil-basierte Defaults.
   Schieberegler mit Debounce gemäß Querschnitt (Neuberechnung erst nach
   ~300 ms Stillstand, Busy-Cursor währenddessen).
+  **Kanalweise Anwendung bei Farbbildern:** Drei **Farbbuttons R/G/B** im
+  MTF-Fenster wählen, auf welchen Kanal die aktuelle Histogrammtransformation
+  angewendet wird (mehrere Kanäle gleichzeitig möglich; Voreinstellung alle
+  drei = RGB). Ein gemeinsamer Parametersatz (s/m/h) — siehe
+  `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farbbuttons.
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
-  Manipulation gewertet, Parameter manuell änderbar.
+  Manipulation gewertet, Parameter manuell änderbar; ein Parametersatz für
+  alle Kanäle gleichzeitig (nicht verkettet, nicht kanalweise einzeln).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
 Sättigung (Phase 9), Curves Transformation (Phase 10), Generalised Hyperbolic

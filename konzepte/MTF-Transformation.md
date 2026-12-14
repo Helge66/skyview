@@ -94,3 +94,20 @@ s + \dfrac{m\,y\,(h-s)}{(1-m) - (1-2m)\,y}, & 0 < y < 1 \\[2.5ex]
 $$x = \mathrm{MTF}^{-1}(\mathrm{MTF}(x)) \quad \forall x \in [s,h], \quad \lvert \Delta \rvert \le 10^{-6} \;(\text{bei double})$$
 
 Außerhalb $[s,h]$ ist die MTF gewollt nicht reversibel (Clip auf 0 bzw. 1).
+
+## 5. Kanalweise Anwendung bei Farbbildern (2026-12-13)
+
+Die MTF ist eine **skalare Funktion** (§1–§4, kanal-agnostisch). Bei Farbbildern
+(RGBX64) wird sie **kanalweise** angewendet: Für jeden ausgewählten Kanal
+$c \in \{R, G, B\}$ gilt $y_c = \mathrm{MTF}(x_c; s, m, h)$ mit **einem
+gemeinsamen Parametersatz** $(s, m, h)$ — die Parameter werden nicht pro Kanal
+getrennt geführt. Welche Kanäle die aktuelle Transformation erhalten, wird im
+MTF-Funktionsfenster über die **Farbbuttons R/G/B** ausgewählt (mehrere Kanäle
+ können gleichzeitig ausgewählt sein; Voreinstellung: alle drei, d. h.
+ bisheriges RGB-Verhalten). Nicht ausgewählte Kanäle bleiben unverändert.
+
+- **Mathematik:** identisch zu §3, angewendet auf den jeweiligen Kanal;
+  Randbedingungen (§2) gelten unverändert für den gemeinsamen Parametersatz.
+- **Autostretch:** ein Parametersatz für alle Kanäle gleichzeitig (perzentil-basiert
+  über alle Kanäle, wie bisher) — **nicht** verkettet und nicht kanalweise einzeln
+  bestimmt (User-Entscheid 2026-12-13).
