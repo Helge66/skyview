@@ -335,6 +335,7 @@ void MainWindow::setAutoStretch(bool on)
         return;
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
+    BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
     if (on)
         m_document->setImage(MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAuto(m_pristine)));
     else

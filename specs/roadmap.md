@@ -29,7 +29,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–11 verdrahtet.
+  Phasen 2–12 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -157,21 +157,45 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   Manipulation gewertet, Parameter manuell änderbar.
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 8), Curves Transformation (Phase 9), Generalised Hyperbolic
-Stretch (GHS, Phase 10), Arc-Sinus-Transformation (Phase 11).
+Sättigung (Phase 9), Curves Transformation (Phase 10), Generalised Hyperbolic
+Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
-## Phase 5 — Analyse-Overlays
+## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
-- Histogramm des aktuell angezeigten Bildes: Luminanz (R, G, B zusammen) oder
-  umschaltbar als einzelner R-, G-, B-Kanal in einem Graphen. Anzeige
-  halbtransparent mit geringer Höhe zwischen Werkzeugleiste und unterem Rand.
+- **Wiederverwendbare Histogramm-Komponente** (eigenes Widget, z. B.
+  `HistogramWidget`): X-Achse = Helligkeit der Bildpunkte (256 Bins,
+  16-Bit-Werte per >>8 aggregiert), Y-Achse =
+  Anzahl der Bildpunkte pro Helligkeitsstufe. Die Komponente ist als eigenes
+  Widget gekapselt und damit **in beliebigen Fenstern einbindbar**
+  (aktuell: MTF-Funktionsfenster; später u. a. Hauptfenster-Overlay in
+  Phase 6).
+- **Kanäle wahlweise umschaltbar:** Monobild (ein Kanal) oder Farbbild als
+  Summendarstellung (Luminanz R+G+B) oder einzeln R / G / B.
+- **Darstellung linear oder nichtlinear umschaltbar:** linear = reale Anzahl;
+  nichtlinear = Y-Achse log10-skaliert (0-Werte als kleinster darstellbarer
+  Wert) — für dunkle Bilder, damit schwache Signale sichtbar bleiben.
+- **Overlay-Modus:** Die Komponente kann halbtransparent gezeichnet werden
+  (für Overlay-Einbindung, z. B. im Anzeigebereich des Hauptfensters in
+  Phase 6).
+- **Erste Einbindung — MTF-Funktionsfenster (Phase 4):** Im
+  Histogrammtransformationsfenster wird oberhalb der Schieberegler (s/m/h)
+  die Histogramm-Komponente angezeigt: Histogramm des **aktuell dargestellten
+  (Preview-)Bildes** plus die **MTF-Streckkurve** der eingestellten Parameter,
+  live aktualisierend mit den Schiebereglern (Debounce gemäß Querschnitt).
+
+## Phase 6 — Analyse-Overlays
+
+- Histogramm des aktuell angezeigten Bildes als halbtransparentes Overlay mit
+  geringer Höhe zwischen Werkzeugleiste und unterem Rand — eingebunden über
+  die Histogramm-Komponente aus Phase 5 (dort: Luminanz (R, G, B zusammen)
+  oder umschaltbar einzelner R-, G-, B-Kanal).
 - Platesolve: Himmelskoordinaten ermitteln, Objekte über die Kataloge
   (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
   und beschriften.
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen und als
   Rechteck-Overlay anzeigen.
 
-## Phase 6 — Synchronbetrieb mehrerer Instanzen
+## Phase 7 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -182,7 +206,7 @@ Stretch (GHS, Phase 10), Arc-Sinus-Transformation (Phase 11).
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 7 — Oberfläche und Abschluss
+## Phase 8 — Oberfläche und Abschluss
 
 - Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
   Werkzeugleiste (unten).
@@ -202,23 +226,23 @@ Stretch (GHS, Phase 10), Arc-Sinus-Transformation (Phase 11).
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
 
-## Phase 8 — Sättigung
+## Phase 9 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 9 — Curves Transformation
+## Phase 10 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 10 — Generalised Hyperbolic Stretch (GHS)
+## Phase 11 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 11 — Arc-Sinus-Transformation
+## Phase 12 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.

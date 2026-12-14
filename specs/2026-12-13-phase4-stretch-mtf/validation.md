@@ -55,3 +55,11 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
     Funktionsangabe in der gewählten UI-Sprache (Querschnitt).
 10. **Doku aktuell:** `README.md` Kurzanleitung und `CLASS-DIAGRAM.md` sind
     aktualisiert (Querschnitt).
+
+## Ergebnis (2026-12-13)
+
+- Build fehlerfrei; CTest 6/6 grün (tst_fitsloader, tst_mainwindow,
+  tst_errordialog, tst_imageio, tst_imageview, tst_mtfstretch).
+- Manuelle Endprüfung mit `testdata/test-stretch-rgb.fit`: bestanden
+  (Product Owner, 2026-12-13).
+- Phase 4 abgeschlossen — Release 0.4.0.

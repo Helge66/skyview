@@ -2,6 +2,16 @@
 
 ## 2026-12-13
 
+- Phase 4 abgeschlossen (Release 0.4.0): alle Muss-Kriterien erfüllt, CTest
+  6/6 grün, manuelle Endprüfung mit testdata/test-stretch-rgb.fit bestanden
+  (feature/2026-12-13-phase4-stretch-mtf)
+
+## 2026-12-13
+
+- Busy-Cursor auch beim Autostretch-Schalten (Prozessieren, Querschnitt roadmap.md)
+
+## 2026-12-13
+
 - 16-Bit-Pipeline auf alle >8-Bit-Formate erweitert: XISF (UInt16 direkt,
   Float32 clamp01×65535, UInt8 ×257), TIFF (bps 8 ×257, bps 16 direkt,
   32-bit-float clamp01×65535), ARW (libraw output_bps=16 → RGBX64/Grayscale16);
