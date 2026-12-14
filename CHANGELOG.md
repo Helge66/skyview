@@ -2,8 +2,8 @@
 
 ## 2026-12-13
 
-- MTF-Fenster: Beschriftungen gekürzt — „log10-Skala (nichtlinear)" →
-  „nichtlinear", „Schwarzwert (s)"/„Mitteltöne (m)"/„Weißwert (h)" → „s"/„m"/„h"
+- MTF-Fenster: Beschriftungen — „log10-Skala (nichtlinear)" → „nichtlinear",
+  „s"/„m"/„h" → „Schwarzpunkt"/„Mitteltöne"/„Weißpunkt"
 
 ## 2026-12-13
 

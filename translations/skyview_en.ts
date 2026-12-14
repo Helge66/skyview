@@ -173,16 +173,16 @@
         <translation>nonlinear</translation>
     </message>
     <message>
-        <source>s</source>
-        <translation>s</translation>
+        <source>Schwarzpunkt</source>
+        <translation>Black point</translation>
     </message>
     <message>
-        <source>m</source>
-        <translation>m</translation>
+        <source>Mitteltöne</source>
+        <translation>Midtones</translation>
     </message>
     <message>
-        <source>h</source>
-        <translation>h</translation>
+        <source>Weißpunkt</source>
+        <translation>White point</translation>
     </message>
 </context>
 </TS>

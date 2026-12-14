@@ -173,16 +173,16 @@
         <translation>nichtlinear</translation>
     </message>
     <message>
-        <source>s</source>
-        <translation>s</translation>
+        <source>Schwarzpunkt</source>
+        <translation>Schwarzpunkt</translation>
     </message>
     <message>
-        <source>m</source>
-        <translation>m</translation>
+        <source>Mitteltöne</source>
+        <translation>Mitteltöne</translation>
     </message>
     <message>
-        <source>h</source>
-        <translation>h</translation>
+        <source>Weißpunkt</source>
+        <translation>Weißpunkt</translation>
     </message>
 </context>
 </TS>
