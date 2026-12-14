@@ -224,8 +224,22 @@ bool MainWindow::openFile(const QString &path)
     // Phase 4: unverändertes Bild merken (Autostretch-Abschaltung) und
     // Autostretch ggf. anwenden (keine Manipulation, kein Dirty-Flag).
     m_pristine = m_document->image();
-    if (m_autoStretch)
-        m_document->setImage(MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAuto(m_pristine)));
+    if (m_autoStretch) {
+        // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln mit eigenen
+        // perzentil-basierten Parametern strecken.
+        const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
+        const bool gray = m_pristine.format() == QImage::Format_Grayscale16
+                          || m_pristine.format() == QImage::Format_Grayscale8;
+        QImage stretched = m_pristine;
+        if (gray) {
+            stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+        } else {
+            stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+            stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
+            stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+        }
+        m_document->setImage(stretched);
+    }
     m_view->setDocument(m_document.get());
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
@@ -243,15 +257,16 @@ void MainWindow::refreshView()
         m_view->setDocument(m_document.get());
 }
 
-void MainWindow::applyManualStretch(const MtfStretch::Parameters &p)
+void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channelMask)
 {
     // Live-Vorschau: MTF auf das aktuelle Arbeitsbild der MTF-Sitzung anwenden
     // (mission.md Kernprinzip 1: temporär, erst OK setzt das Dirty-Flag).
+    // channelMask: ausgewählte Farbbutton-Kanäle (konzept §5, verkettet).
     if (!m_document || m_stretchBase.isNull())
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p));
+        m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p, channelMask));
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return;
@@ -261,7 +276,7 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p)
         m_stretchDialog->setPreviewImage(m_document->image());
 }
 
-void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
+void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask)
 {
     // „Anwenden" (Roadmap Phase 4): Streckung kumulativ auf das Arbeitsbild
     // anwenden — Basis für weitere iterative Runden und die Vorschau.
@@ -269,7 +284,7 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_stretchBase = MtfStretch::applyToImage(m_stretchBase, p);
+        m_stretchBase = MtfStretch::applyToImage(m_stretchBase, p, channelMask);
         m_iterativeApplied = true;
         m_document->setImage(m_stretchBase);
     } catch (const SkyviewError &error) {
@@ -301,9 +316,10 @@ void MainWindow::openStretchDialog()
     // Komponenten vorgegebenen Breite (Roadmap Phase 4).
     dialog->setMinimumWidth(qRound(dialog->minimumSizeHint().width() * 2.5));
     connect(dialog, &StretchDialog::parametersChanged, this,
-            [this](double s, double m, double h) { applyManualStretch({s, m, h}); });
+            [this](double s, double m, double h, int mask) { applyManualStretch({s, m, h}, mask); });
     connect(dialog, &StretchDialog::applied, this, [this, dialog] {
-        applyIterativeStretch(dialog->parameters()); // kumulativ; Dialog resetet selbst
+        // kumulativ; Dialog resetet selbst
+        applyIterativeStretch(dialog->parameters(), dialog->channelMask());
     });
     connect(dialog, &QDialog::accepted, this, [this] {
         // OK: alle iterativen Streckungen übernehmen -> Manipulation, Dirty-Flag.
@@ -343,10 +359,23 @@ void MainWindow::setAutoStretch(bool on)
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
     BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
-    if (on)
-        m_document->setImage(MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAuto(m_pristine)));
-    else
+    if (on) {
+        // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln strecken.
+        const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
+        const bool gray = m_pristine.format() == QImage::Format_Grayscale16
+                          || m_pristine.format() == QImage::Format_Grayscale8;
+        QImage stretched = m_pristine;
+        if (gray) {
+            stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+        } else {
+            stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+            stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
+            stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+        }
+        m_document->setImage(stretched);
+    } else {
         m_document->setImage(m_pristine);
+    }
     refreshView();
 }
 

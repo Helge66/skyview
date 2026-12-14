@@ -22,8 +22,9 @@ public:
     explicit HistogramWidget(QWidget *parent = nullptr);
 
     void setHistogram(const Histogram::ChannelData &data);
-    void setChannel(Histogram::Channel channel);
-    Histogram::Channel channel() const { return m_channel; }
+    // Kanalmaske: bit0 = R, bit1 = G, bit2 = B (0 = Mono/Graustufen, eine Linie).
+    void setChannelMask(int mask);
+    int channelMask() const { return m_mask; }
     void setLogScale(bool on);
     bool logScale() const { return m_log; }
     void setOverlayMode(bool on); // halbtransparentes Overlay-Zeichnen
@@ -50,7 +51,7 @@ private:
     double binY(quint32 count, quint32 maxCount) const; // skalierter Y-Wert in [0,1]
 
     Histogram::ChannelData m_data{};
-    Histogram::Channel m_channel = Histogram::Channel::RGB;
+    int m_mask = 0x7; // bit0=R, bit1=G, bit2=B; 0 = Mono (Default: alle drei)
     bool m_log = false;   // Default linear (requirements Phase 5)
     bool m_overlay = false;
     QVector<QPointF> m_curve;

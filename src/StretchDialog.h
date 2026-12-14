@@ -7,10 +7,10 @@
 #include "MtfStretch.h"
 
 class QCheckBox;
-class QComboBox;
 class QDoubleSpinBox;
 class HistogramWidget;
 class QLabel;
+class QPushButton;
 class QSlider;
 class QTimer;
 
@@ -30,10 +30,12 @@ public:
     explicit StretchDialog(const MtfStretch::Parameters &initial, QWidget *parent = nullptr);
 
     MtfStretch::Parameters parameters() const;
+    int channelMask() const; // ausgewählte Farbbutton-Kanäle (bit0=R, bit1=G, bit2=B)
     static MtfStretch::Parameters defaultParameters(); // Identität: s=0, m=0,5, h=1
 
 signals:
-    void parametersChanged(double s, double m, double h);
+    // s/m/h + Kanalmaske (bit0=R, bit1=G, bit2=B; 0 = Graustufen) der Farbbuttons.
+    void parametersChanged(double s, double m, double h, int channelMask);
     void applied(); // „Anwenden": Parameter kumulativ anwenden, dann Default
 
 public slots:
@@ -45,7 +47,7 @@ private slots:
     void onParameterChanged();
     void onReset();
     void onApply();
-    void onChannelChanged(int index);
+    void onChannelButtonToggled();
     void onLogScaleToggled(bool on);
 
 private:
@@ -53,7 +55,9 @@ private:
     void updateHistogram();
 
     HistogramWidget *m_histogram = nullptr;
-    QComboBox *m_channelBox = nullptr;
+    QPushButton *m_btnR = nullptr; // Farbbuttons: steuern MTF-Kanäle + Histogramm-Anzeige
+    QPushButton *m_btnG = nullptr;
+    QPushButton *m_btnB = nullptr;
     QCheckBox *m_logBox = nullptr;
     QImage m_preview;
     QDoubleSpinBox *m_sBox = nullptr;

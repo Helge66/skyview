@@ -155,7 +155,7 @@ void TestHistogram::widgetCurveAndMarkers()
     data.b[128] = 50;
     data.mono[128] = 50;
     w.setHistogram(data);
-    w.setChannel(Histogram::Channel::RGB); // drei Linien
+    w.setChannelMask(0x7); // drei Linien
 
     // MTF-Streckkurve aus MtfStretch::apply + Markierungen bei s/h
     const MtfStretch::Parameters p{0.1, 0.3, 0.9};
@@ -188,7 +188,7 @@ void TestHistogram::hoverTooltipValues()
     w.setHistogram(data);
 
     // RGB-Modus: Tooltip an Bin-10-X-Position enthält R/G/B-Y-Werte
-    w.setChannel(Histogram::Channel::RGB);
+    w.setChannelMask(0x7);
     const QRect r = QRect(QPoint(4, 4), QSize(256, 112));
     const QPoint pos(r.left() + int((10 + 0.5) / 256.0 * r.width()), r.center().y());
     const QString text = w.hoverTextAt(pos);
@@ -197,7 +197,7 @@ void TestHistogram::hoverTooltipValues()
     QVERIFY(text.contains(QStringLiteral("B: 7")));
 
     // Einzelkanal G: nur G-Wert
-    w.setChannel(Histogram::Channel::G);
+    w.setChannelMask(0x2);
     const QString textG = w.hoverTextAt(pos);
     QVERIFY(textG.contains(QStringLiteral("G: 40")));
     QVERIFY(!textG.contains(QStringLiteral("R: 100")));

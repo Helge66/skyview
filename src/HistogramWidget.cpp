@@ -17,9 +17,9 @@ void HistogramWidget::setHistogram(const Histogram::ChannelData &data)
     update();
 }
 
-void HistogramWidget::setChannel(Histogram::Channel channel)
+void HistogramWidget::setChannelMask(int mask)
 {
-    m_channel = channel;
+    m_mask = mask;
     update();
 }
 
@@ -50,19 +50,19 @@ QRect HistogramWidget::graphRect() const
 
 QVector<const Histogram::Data *> HistogramWidget::activeChannels() const
 {
-    switch (m_channel) {
-    case Histogram::Channel::Mono:
+    // Maske 0 (Graustufen): eine Mono-Linie; sonst die ausgewählten Kanäle.
+    if (m_mask == 0)
         return {&m_data.mono};
-    case Histogram::Channel::R:
-        return {&m_data.r};
-    case Histogram::Channel::G:
-        return {&m_data.g};
-    case Histogram::Channel::B:
-        return {&m_data.b};
-    case Histogram::Channel::RGB:
-        return {&m_data.r, &m_data.g, &m_data.b};
-    }
-    return {&m_data.mono};
+    QVector<const Histogram::Data *> out;
+    if (m_mask & 0x1)
+        out << &m_data.r;
+    if (m_mask & 0x2)
+        out << &m_data.g;
+    if (m_mask & 0x4)
+        out << &m_data.b;
+    if (out.isEmpty())
+        out << &m_data.mono;
+    return out;
 }
 
 double HistogramWidget::binY(quint32 count, quint32 maxCount) const
@@ -99,18 +99,10 @@ void HistogramWidget::paintEvent(QPaintEvent *)
     const QVector<const Histogram::Data *> channels = activeChannels();
     for (int ch = 0; ch < channels.size(); ++ch) {
         const Histogram::Data &d = *channels[ch];
-        // RGB-Modus: drei Linien in Kanal-Farbe; Einzelkanal: seine Kanal-Farbe;
-        // Mono: Text-Farbe.
-        QColor color;
-        if (m_channel == Histogram::Channel::Mono)
-            color = m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text);
-        else if (m_channel == Histogram::Channel::RGB)
-            color = kChannelColors[ch];
-        else
-            color = kChannelColors[m_channel == Histogram::Channel::R ? 0
-                                   : m_channel == Histogram::Channel::G ? 1
-                                                                        : 2];
-        p.setPen(QPen(color, m_channel == Histogram::Channel::RGB ? 1.5 : 2));
+        // Kanal-Farbe (R/G/B); Mono (Maske 0): Text-Farbe.
+        QColor color = m_mask == 0 ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
+                                   : kChannelColors[ch];
+        p.setPen(QPen(color, m_mask == 0x7 ? 1.5 : 2));
         QPolygonF poly;
         poly.reserve(Histogram::kBins);
         for (int i = 0; i < Histogram::kBins; ++i) {
@@ -151,15 +143,14 @@ QString HistogramWidget::hoverTextAt(const QPoint &pos) const
     lines << tr("Helligkeit %1–%2 (Bin %3)").arg(lo).arg(hi).arg(bin);
     const QVector<const Histogram::Data *> channels = activeChannels();
     const QStringList names = {tr("R"), tr("G"), tr("B")};
-    if (m_channel == Histogram::Channel::RGB) {
-        for (int i = 0; i < channels.size(); ++i)
-            lines << QStringLiteral("%1: %2").arg(names[i]).arg((*channels[i])[bin]);
+    if (m_mask == 0) {
+        lines << QStringLiteral("%1: %2").arg(tr("Mono")).arg((*channels.first())[bin]);
     } else {
-        const QString name = m_channel == Histogram::Channel::Mono ? tr("Mono")
-                             : m_channel == Histogram::Channel::R  ? names[0]
-                             : m_channel == Histogram::Channel::G  ? names[1]
-                                                                    : names[2];
-        lines << QStringLiteral("%1: %2").arg(name).arg((*channels.first())[bin]);
+        int ch = 0;
+        for (int bit = 0; bit < 3; ++bit) {
+            if (m_mask & (1 << bit))
+                lines << QStringLiteral("%1: %2").arg(names[bit]).arg((*channels[ch++])[bin]);
+        }
     }
     return lines.join(QLatin1Char('\n'));
 }

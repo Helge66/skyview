@@ -57,13 +57,14 @@ classDiagram
         +isValid(p) bool
         +apply(x, p) double
         +applyInverse(y, p) double
-        +applyToImage(image, p) QImage
-        +estimateAuto(image) Parameters
+        +applyToImage(image, p, channelMask) QImage
+        +estimateAuto(image) AutoParameters
     }
     class StretchDialog {
         <<QDialog>>
         +parameters() Parameters
-        +parametersChanged(s,m,h) signal
+        +channelMask() int
+        +parametersChanged(s,m,h,mask) signal
         +setPreviewImage(image) slot
     }
     class Histogram {
@@ -75,7 +76,7 @@ classDiagram
     class HistogramWidget {
         <<QWidget>>
         +setHistogram(ChannelData) void
-        +setChannel(channel) void
+        +setChannelMask(mask) void
         +setLogScale(on) void
         +setOverlayMode(on) void
         +setCurve(curve, s, h) void

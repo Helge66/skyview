@@ -1,7 +1,6 @@
 #include "StretchDialog.h"
 
 #include <QCheckBox>
-#include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QGuiApplication>
@@ -63,17 +62,21 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     layout->addWidget(m_histogram);
     auto *histRow = new QHBoxLayout;
     auto *channelLabel = new QLabel(tr("Kanal:"), this);
-    m_channelBox = new QComboBox(this);
-    m_channelBox->addItem(tr("RGB"), int(Histogram::Channel::RGB));
-    m_channelBox->addItem(tr("Rot"), int(Histogram::Channel::R));
-    m_channelBox->addItem(tr("Grün"), int(Histogram::Channel::G));
-    m_channelBox->addItem(tr("Blau"), int(Histogram::Channel::B));
-    connect(m_channelBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
-            this, &StretchDialog::onChannelChanged);
+    // Farbbuttons R/G/B: eine Steuerung für MTF-Anwendung UND Histogramm-Anzeige
+    // (roadmap Phase 4/5, konzept §5). Voreinstellung: alle drei aktiv (RGB).
+    auto makeChannelButton = [this](const QString &text, QPushButton **btn) {
+        *btn = new QPushButton(text, this);
+        (*btn)->setCheckable(true);
+        (*btn)->setChecked(true);
+        connect(*btn, &QPushButton::toggled, this, &StretchDialog::onChannelButtonToggled);
+        return *btn;
+    };
+    histRow->addWidget(channelLabel);
+    histRow->addWidget(makeChannelButton(QStringLiteral("R"), &m_btnR));
+    histRow->addWidget(makeChannelButton(QStringLiteral("G"), &m_btnG));
+    histRow->addWidget(makeChannelButton(QStringLiteral("B"), &m_btnB));
     m_logBox = new QCheckBox(tr("nichtlinear"), this); // Default linear
     connect(m_logBox, &QCheckBox::toggled, this, &StretchDialog::onLogScaleToggled);
-    histRow->addWidget(channelLabel);
-    histRow->addWidget(m_channelBox);
     histRow->addWidget(m_logBox);
     histRow->addStretch(1);
     layout->addLayout(histRow);
@@ -104,27 +107,43 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     connect(m_debounce, &QTimer::timeout, this, [this] {
         updateCurve(); // Streckkurve sofort aktualisieren (günstig, ohne Bildberechnung)
         const MtfStretch::Parameters p = parameters();
-        emit parametersChanged(p.s, p.m, p.h);
+        emit parametersChanged(p.s, p.m, p.h, channelMask());
     });
     updateCurve();
+}
+
+int StretchDialog::channelMask() const
+{
+    int mask = 0;
+    if (m_btnR && m_btnR->isChecked())
+        mask |= 0x1;
+    if (m_btnG && m_btnG->isChecked())
+        mask |= 0x2;
+    if (m_btnB && m_btnB->isChecked())
+        mask |= 0x4;
+    return mask;
 }
 
 void StretchDialog::setPreviewImage(const QImage &image)
 {
     m_preview = image;
-    // Bei Monobildern (Graustufen) keine Kanalwahl: Auswahlfeld leer + deaktiviert.
-    const bool gray = image.format() == QImage::Format_Grayscale16;
-    m_channelBox->setEnabled(!gray);
-    m_channelBox->setCurrentIndex(gray ? -1 : 0); // 0 = RGB
+    // Bei Monobildern (Graustufen) keine Kanalwahl: Farbbuttons deaktiviert,
+    // Histogramm zeigt eine Mono-Linie (Maske 0).
+    const bool gray = image.format() == QImage::Format_Grayscale16
+                      || image.format() == QImage::Format_Grayscale8;
+    for (QPushButton *b : {m_btnR, m_btnG, m_btnB})
+        b->setEnabled(!gray);
     // Busy-Cursor auch bei der Histogrammberechnung im Funktionsfenster (Querschnitt).
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
     updateHistogram();
     QGuiApplication::restoreOverrideCursor();
 }
 
-void StretchDialog::onChannelChanged(int)
+void StretchDialog::onChannelButtonToggled()
 {
+    // Farbbuttons steuern zugleich Histogramm-Anzeige und MTF-Kanäle:
     updateHistogram();
+    onParameterChanged(); // MTF-Vorschau auf die neue Kanalauswahl anwenden (Debounce)
 }
 
 void StretchDialog::onLogScaleToggled(bool on)
@@ -136,11 +155,10 @@ void StretchDialog::updateHistogram()
 {
     if (!m_histogram)
         return;
-    // Graustufenbild: immer Mono (eine Linie); sonst gewählter Kanal (Default RGB).
-    const bool gray = m_preview.format() == QImage::Format_Grayscale16;
-    const auto channel = gray ? Histogram::Channel::Mono
-                               : static_cast<Histogram::Channel>(m_channelBox->currentData().toInt());
-    m_histogram->setChannel(channel);
+    // Graustufenbild: Maske 0 (Mono, eine Linie); sonst die Farbbutton-Kanäle.
+    const bool gray = m_preview.format() == QImage::Format_Grayscale16
+                      || m_preview.format() == QImage::Format_Grayscale8;
+    m_histogram->setChannelMask(gray ? 0 : channelMask());
     m_histogram->setHistogram(Histogram::computeAll(m_preview));
 }
 

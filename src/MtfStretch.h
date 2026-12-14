@@ -23,13 +23,27 @@ double apply(double x, const Parameters &p);
 // Inverse MTF^-1(y) (konzept §4) — für Roundtrip-Tests.
 double applyInverse(double y, const Parameters &p);
 
-// Wendet die MTF auf ein Bild an (normalisiert auf Bittiefe, Rechnung in double,
-// Rückgabe 8 Bit — formatbedingte Quantisierung siehe konzepte §2.4.2).
-// Wirft SkyviewError bei ungültigen Parametern.
-QImage applyToImage(const QImage &image, const Parameters &p);
+// Kanalmaske für kanalweise Anwendung (konzept §5): bit0 = R, bit1 = G, bit2 = B.
+constexpr int kChannelR = 0x1;
+constexpr int kChannelG = 0x2;
+constexpr int kChannelB = 0x4;
+constexpr int kChannelAll = kChannelR | kChannelG | kChannelB;
 
-// Autostretch: perzentil-basierte Bestimmung von s/m/h aus dem Bildhistogramm
-// (User-Entscheid 2026-12-13). s = 1 %-Perzentil, h = 99 %-Perzentil, m = 0,5.
-Parameters estimateAuto(const QImage &image);
+// Wendet die MTF auf ein Bild an (normalisiert auf Bittiefe, Rechnung in double).
+// channelMask wählt bei Farbbildern die Kanäle, auf die die MTF wirkt
+// (verkettet: gemeinsamer Parametersatz auf die ausgewählten Kanäle, konzept §5);
+// nicht ausgewählte Kanäle bleiben unverändert. Bei Graustufen wirkt sie immer
+// auf den einen Kanal. Wirft SkyviewError bei ungültigen Parametern.
+QImage applyToImage(const QImage &image, const Parameters &p, int channelMask = kChannelAll);
+
+// Autostretch-Parameter, ungerkettet pro Kanal (konzept §5): jeder Kanal einzeln
+// perzentil-basiert (s = 1 %-Perzentil, h = 99 %-Perzentil, m = 0,5).
+struct AutoParameters {
+    Parameters mono; // Graustufen
+    Parameters r;
+    Parameters g;
+    Parameters b;
+};
+AutoParameters estimateAuto(const QImage &image);
 
 } // namespace MtfStretch

@@ -44,6 +44,7 @@ private slots:
     void dialogWidthIsTwoPointFiveTimesView();
     void pipelineIs16BitAndLiftsDarkBackground();
     void debounceDelaysEmission();
+    void channelMaskAppliesOnlySelected();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -133,16 +134,19 @@ void TestMtfStretch::autoStretchParametersValid()
     // Autostretch: perzentil-basierte Parameter, gültig und s < h (AG3)
     MainWindow w;
     QVERIFY(w.openFile(testImagePath()));
-    const MtfStretch::Parameters p = MtfStretch::estimateAuto(w.document()->image());
-    QVERIFY(MtfStretch::isValid(p));
-    QVERIFY(p.s < p.h);
+    const MtfStretch::AutoParameters pa = MtfStretch::estimateAuto(w.document()->image());
+    // ungerkettet (konzept §5): jeder Kanal einzeln gültig mit s < h
+    for (const MtfStretch::Parameters *p : {&pa.r, &pa.g, &pa.b}) {
+        QVERIFY(MtfStretch::isValid(*p));
+        QVERIFY(p->s < p->h);
+    }
     // synthetisches Gradientenbild: s und h nahe 0 bzw. 1
     QImage grad(256, 1, QImage::Format_Grayscale8);
     for (int x = 0; x < 256; ++x)
         grad.scanLine(0)[x] = uchar(x);
-    const MtfStretch::Parameters pg = MtfStretch::estimateAuto(grad);
-    QVERIFY(pg.s < 0.1);
-    QVERIFY(pg.h > 0.9);
+    const MtfStretch::AutoParameters pg = MtfStretch::estimateAuto(grad);
+    QVERIFY(pg.mono.s < 0.1);
+    QVERIFY(pg.mono.h > 0.9);
 }
 
 void TestMtfStretch::autoStretchSetsNoDirtyFlag()
@@ -157,7 +161,8 @@ void TestMtfStretch::autoStretchSetsNoDirtyFlag()
     w.setAutoStretch(false);
     QVERIFY(!w.document()->isDirty());
     // Manueller Stretch (Vorschau/OK-Pfad) ist eine Manipulation:
-    w.applyManualStretch(MtfStretch::estimateAuto(w.document()->image()));
+    const MtfStretch::AutoParameters pa = MtfStretch::estimateAuto(w.document()->image());
+    w.applyManualStretch(pa.r, MtfStretch::kChannelAll);
     QVERIFY(!w.document()->isDirty()); // Vorschau allein noch nicht dirty
     // Dirty-Flag-Logik (Phase 2, AG4): gesetztes Flag aktiviert die Rückfrage.
     ImageDocument doc(QImage(2, 2, QImage::Format_RGB888), {}, QStringLiteral("t.fit"));
@@ -215,9 +220,15 @@ void TestMtfStretch::dialogSixDecimalsAndReset()
     sliders.first()->setValue(qRound(0.25 * 1000000));
     QCOMPARE(boxes.first()->value(), 0.25); // Slider -> Editierfeld
     // Reset-Button setzt Default (Identität s=0, m=0,5, h=1)
+    // (findChildren<QPushButton*> enthält auch die Farbbuttons R/G/B — Reset per Text finden)
     const auto buttons = dlg.findChildren<QPushButton *>();
-    QVERIFY(!buttons.isEmpty());
-    buttons.first()->click();
+    QPushButton *resetBtn = nullptr;
+    for (QPushButton *b : buttons) {
+        if (b->text().contains(QStringLiteral("Reset")))
+            resetBtn = b;
+    }
+    QVERIFY(resetBtn != nullptr);
+    resetBtn->click();
     const MtfStretch::Parameters p = dlg.parameters();
     QCOMPARE(p.s, 0.0);
     QCOMPARE(p.m, 0.5);
@@ -322,6 +333,29 @@ void TestMtfStretch::debounceDelaysEmission()
     QTest::qWait(250);        // jetzt > 300 ms seit letzter Bewegung
     QVERIFY(spy.count() >= 1);
     QCOMPARE(spy.last().at(1).toDouble(), 0.03);
+    QCOMPARE(spy.last().at(3).toInt(), 0x7); // Kanalmaske: alle drei Farbbuttons aktiv
+}
+
+void TestMtfStretch::channelMaskAppliesOnlySelected()
+{
+    // Konzept §5 (verkettet): MTF wirkt nur auf die ausgewählten Kanäle,
+    // nicht ausgewählte Kanäle bleiben bitgenau unverändert.
+    QImage img(2, 1, QImage::Format_RGBX64);
+    quint16 *px = reinterpret_cast<quint16 *>(img.scanLine(0));
+    px[0] = 1000; px[1] = 2000; px[2] = 3000; px[3] = 65535;
+    px[4] = 4000; px[5] = 5000; px[6] = 6000; px[7] = 65535;
+    const MtfStretch::Parameters p{0.0, 0.02, 1.0}; // starke Anhebung
+    const QImage out = MtfStretch::applyToImage(img, p, MtfStretch::kChannelG); // nur G
+    const quint16 *o = reinterpret_cast<const quint16 *>(out.constScanLine(0));
+    const quint16 *i = reinterpret_cast<const quint16 *>(img.constScanLine(0));
+    QCOMPARE(o[0], i[0]); // R unverändert
+    QCOMPARE(o[2], i[2]); // B unverändert
+    QVERIFY(o[1] != i[1]); // G gestreckt
+    QVERIFY(o[5] != i[5]);
+    QCOMPARE(o[3], 65535); // X Kanal
+    // Maske 0 bei Farbbild: alle Kanäle unverändert
+    const QImage out0 = MtfStretch::applyToImage(img, p, 0);
+    QCOMPARE(memcmp(out0.constScanLine(0), img.constScanLine(0), 2 * 8), 0);
 }
 
 QTEST_MAIN(TestMtfStretch)

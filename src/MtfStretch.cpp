@@ -66,7 +66,7 @@ double MtfStretch::applyInverse(double y, const Parameters &p)
     return s + t * (h - s);
 }
 
-QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p)
+QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int channelMask)
 {
     if (!isValid(p))
         throw SkyviewError(QString::fromLatin1(kFunction),
@@ -82,6 +82,8 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p)
                                                  : QImage::Format_RGBX64);
     QImage out(src.size(), src.format());
     const double maxVal = 65535.0;
+    // Kanalmaske (konzept §5): nicht ausgewählte Kanäle bleiben unverändert.
+    const bool useC[3] = {channelMask & kChannelR, channelMask & kChannelG, channelMask & kChannelB};
 
     for (int y = 0; y < src.height(); ++y) {
         const quint16 *inLine = reinterpret_cast<const quint16 *>(src.constScanLine(y));
@@ -89,6 +91,10 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p)
         const int step = gray ? 1 : 4;
         for (int x = 0; x < src.width(); ++x) {
             for (int c = 0; c < (gray ? 1 : 3); ++c) {
+                if (!gray && !useC[c]) {
+                    outLine[x * step + c] = inLine[x * step + c]; // Kanal nicht ausgewählt
+                    continue;
+                }
                 const double v = apply(inLine[x * step + c] / maxVal, p);
                 outLine[x * step + c] = static_cast<quint16>(qRound(clamp01(v) * maxVal));
             }
@@ -99,33 +105,12 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p)
     return out;
 }
 
-MtfStretch::Parameters MtfStretch::estimateAuto(const QImage &image)
+namespace {
+// Ein Kanal perzentil-basiert bestimmen (16 Bit, 65536 Bins): s = 1 %-Perzentil,
+// h = 99 %-Perzentil, m = 0,5; degeneriertes Histogramm -> Identität.
+MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint64 total)
 {
-    Parameters p; // Default: Identität
-    if (image.isNull())
-        return p;
-
-    // Histogramm über alle Kanäle auf 16 Bit (65536 Bins).
-    std::vector<quint32> hist(65536, 0);
-    const QImage src = image.convertToFormat(
-        (image.format() == QImage::Format_Grayscale8 || image.format() == QImage::Format_Grayscale16)
-            ? QImage::Format_Grayscale16
-            : QImage::Format_RGBX64);
-    const bool gray = src.format() == QImage::Format_Grayscale16;
-    const qint64 total = qint64(src.width()) * src.height() * (gray ? 1 : 3);
-    const int step = gray ? 1 : 4;
-    for (int y = 0; y < src.height(); ++y) {
-        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
-        for (int x = 0; x < src.width(); ++x) {
-            if (gray) {
-                ++hist[line[x]];
-            } else {
-                ++hist[line[x * 4]];
-                ++hist[line[x * 4 + 1]];
-                ++hist[line[x * 4 + 2]];
-            }
-        }
-    }
+    MtfStretch::Parameters p;
     auto percentileValue = [&](double fraction) {
         const qint64 target = qint64(total * fraction);
         qint64 cum = 0;
@@ -145,4 +130,42 @@ MtfStretch::Parameters MtfStretch::estimateAuto(const QImage &image)
         p.h = 1.0;
     }
     return p;
+}
+} // namespace
+
+MtfStretch::AutoParameters MtfStretch::estimateAuto(const QImage &image)
+{
+    AutoParameters out; // Default: Identität
+    if (image.isNull())
+        return out;
+
+    // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln aus seinem Kanalhistogramm.
+    const QImage src = image.convertToFormat(
+        (image.format() == QImage::Format_Grayscale8 || image.format() == QImage::Format_Grayscale16)
+            ? QImage::Format_Grayscale16
+            : QImage::Format_RGBX64);
+    const bool gray = src.format() == QImage::Format_Grayscale16;
+    const qint64 total = qint64(src.width()) * src.height();
+    std::vector<quint32> histMono(65536, 0), histR(65536, 0), histG(65536, 0), histB(65536, 0);
+    for (int y = 0; y < src.height(); ++y) {
+        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
+        for (int x = 0; x < src.width(); ++x) {
+            if (gray) {
+                ++histMono[line[x]];
+            } else {
+                ++histR[line[x * 4]];
+                ++histG[line[x * 4 + 1]];
+                ++histB[line[x * 4 + 2]];
+            }
+        }
+    }
+    out.mono = autoFromHistogram(histMono, total);
+    if (gray) {
+        out.r = out.g = out.b = out.mono;
+    } else {
+        out.r = autoFromHistogram(histR, total);
+        out.g = autoFromHistogram(histG, total);
+        out.b = autoFromHistogram(histB, total);
+    }
+    return out;
 }

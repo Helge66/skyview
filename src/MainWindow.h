@@ -48,8 +48,8 @@ public:
 
     // Phase 4: Manueller Stretch / Autostretch (testbar ohne modalen Dialog).
     void openStretchDialog();
-    void applyManualStretch(const MtfStretch::Parameters &p); // Live-Vorschau ab Arbeitsbild
-    void applyIterativeStretch(const MtfStretch::Parameters &p); // „Anwenden": kumulativ
+    void applyManualStretch(const MtfStretch::Parameters &p, int channelMask); // Live-Vorschau ab Arbeitsbild
+    void applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask); // „Anwenden": kumulativ
     void setAutoStretch(bool on);
     bool autoStretch() const { return m_autoStretch; }
     const ImageDocument *document() const { return m_document.get(); } // für Tests

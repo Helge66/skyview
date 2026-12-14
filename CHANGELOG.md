@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- Kanalweise MTF (konzept §5): Farbbuttons R/G/B im MTF-Fenster (eine Steuerung
+  für MTF-Kanäle + Histogramm-Anzeige, Voreinstellung alle drei); applyToImage
+  mit Kanalmaske — nicht ausgewählte Kanäle bleiben bitgenau unverändert;
+  Autostretch ungerkettet (estimateAuto liefert AutoParameters pro Kanal)
+
+## 2026-12-13
+
 - MTF-Fenster: Beschriftungen — „log10-Skala (nichtlinear)" → „nichtlinear",
   „s"/„m"/„h" → „Schwarzpunkt"/„Mitteltöne"/„Weißpunkt"
 
