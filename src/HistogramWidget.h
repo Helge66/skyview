@@ -7,11 +7,13 @@
 
 // Wiederverwendbares Histogramm-Widget (Phase 5, AG2).
 // X-Achse = Helligkeit (256 Bins), Y-Achse = Anzahl Bildpunkte pro Stufe.
-// Umschaltbar linear / log10 (nichtlinear, für dunkle Bilder); Kanalwahl
-// Mono/Luminanz/R/G/B. Optionaler halbtransparenter Overlay-Zeichenmodus
-// (Einbindung als Overlay z. B. im Hauptfenster ab Phase 6).
-// Zusätzlich kann eine Streckkurve (z. B. MTF) mit Markierungen bei s/h
-// eingeblendet werden (erste Einbindung: MTF-Funktionsfenster, Phase 5 AG3).
+// Darstellung als Liniengraph: Kanalwahl Mono/RGB (jede Farbe R/G/B als
+// eigener Graph in Kanal-Farbe, überlagert)/R/G/B. Hover über dem Anzeigefeld:
+// Tooltip an der Maus-X-Position mit dem Y-Wert (Rohwert, auch bei log10).
+// Umschaltbar linear / log10 (nichtlinear, für dunkle Bilder); optionaler
+// halbtransparenter Overlay-Zeichenmodus (Einbindung als Overlay z. B. im
+// Hauptfenster ab Phase 6). Streckkurve (z. B. MTF) mit s/h-Markierungen
+// einblendbar (erste Einbindung: MTF-Funktionsfenster, Phase 5 AG3).
 class HistogramWidget : public QWidget
 {
     Q_OBJECT
@@ -19,7 +21,7 @@ class HistogramWidget : public QWidget
 public:
     explicit HistogramWidget(QWidget *parent = nullptr);
 
-    void setHistogram(const Histogram::Data &data);
+    void setHistogram(const Histogram::ChannelData &data);
     void setChannel(Histogram::Channel channel);
     Histogram::Channel channel() const { return m_channel; }
     void setLogScale(bool on);
@@ -31,12 +33,22 @@ public:
     // (vertikale Linien); leerer Vektor blendet Kurve/Markierungen aus.
     void setCurve(const QVector<QPointF> &curve, double sMarker, double hMarker);
 
+    // Tooltip-Text an Widget-Position pos (Bin an der X-Position + Y-Werte der
+    // angezeigten Kanäle, Rohwerte). Leer, wenn pos außerhalb des Graphen.
+    QString hoverTextAt(const QPoint &pos) const;
+
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
 
 private:
-    Histogram::Data m_data{};
-    Histogram::Channel m_channel = Histogram::Channel::Luminance;
+    QRect graphRect() const;
+    QVector<const Histogram::Data *> activeChannels() const;
+    double binY(quint32 count, quint32 maxCount) const; // skalierter Y-Wert in [0,1]
+
+    Histogram::ChannelData m_data{};
+    Histogram::Channel m_channel = Histogram::Channel::RGB;
     bool m_log = false;   // Default linear (requirements Phase 5)
     bool m_overlay = false;
     QVector<QPointF> m_curve;

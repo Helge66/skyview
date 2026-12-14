@@ -5,47 +5,61 @@
 
 namespace Histogram {
 
+namespace {
+void addChannel(const QImage &src, bool gray, int c, Data &data)
+{
+    for (int y = 0; y < src.height(); ++y) {
+        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
+        for (int x = 0; x < src.width(); ++x) {
+            const quint16 v = gray ? line[x] : line[4 * x + c];
+            ++data[v >> 8];
+        }
+    }
+}
+} // namespace
+
 Data compute(const QImage &image, Channel channel)
 {
     Data data{};
-    if (image.isNull())
+    if (image.isNull() || channel == Channel::RGB)
         return data;
 
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
 
-    auto addChannel = [&](int c) {
-        for (int y = 0; y < src.height(); ++y) {
-            const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
-            for (int x = 0; x < src.width(); ++x) {
-                const quint16 v = gray ? line[x] : line[4 * x + c];
-                ++data[v >> 8];
-            }
-        }
-    };
-
     switch (channel) {
     case Channel::Mono:
     case Channel::R:
-        addChannel(0);
+        addChannel(src, gray, 0, data);
         break;
     case Channel::G:
-        addChannel(gray ? 0 : 1);
+        addChannel(src, gray, gray ? 0 : 1, data);
         break;
     case Channel::B:
-        addChannel(gray ? 0 : 2);
+        addChannel(src, gray, gray ? 0 : 2, data);
         break;
-    case Channel::Luminance:
-        if (gray) {
-            addChannel(0);
-        } else {
-            addChannel(0);
-            addChannel(1);
-            addChannel(2);
-        }
-        break;
+    case Channel::RGB:
+        break; // über computeAll
     }
     return data;
+}
+
+ChannelData computeAll(const QImage &image)
+{
+    ChannelData out{};
+    if (image.isNull())
+        return out;
+    const bool gray = image.format() == QImage::Format_Grayscale16;
+    const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
+    addChannel(src, gray, 0, out.mono);
+    if (gray) {
+        out.r = out.g = out.b = out.mono;
+    } else {
+        addChannel(src, false, 0, out.r);
+        addChannel(src, false, 1, out.g);
+        addChannel(src, false, 2, out.b);
+    }
+    return out;
 }
 
 double logScale(quint32 count, quint32 maxCount)

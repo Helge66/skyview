@@ -62,10 +62,11 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     auto *histRow = new QHBoxLayout;
     auto *channelLabel = new QLabel(tr("Kanal:"), this);
     m_channelBox = new QComboBox(this);
-    m_channelBox->addItem(tr("Luminanz (R+G+B)"), int(Histogram::Channel::Luminance));
+    m_channelBox->addItem(tr("RGB (drei Linien)"), int(Histogram::Channel::RGB));
     m_channelBox->addItem(tr("Rot"), int(Histogram::Channel::R));
     m_channelBox->addItem(tr("Grün"), int(Histogram::Channel::G));
     m_channelBox->addItem(tr("Blau"), int(Histogram::Channel::B));
+    m_channelBox->addItem(tr("Mono"), int(Histogram::Channel::Mono));
     connect(m_channelBox, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, &StretchDialog::onChannelChanged);
     m_logBox = new QCheckBox(tr("log10-Skala (nichtlinear)"), this); // Default linear
@@ -132,7 +133,7 @@ void StretchDialog::updateHistogram()
         return;
     const auto channel = static_cast<Histogram::Channel>(m_channelBox->currentData().toInt());
     m_histogram->setChannel(channel);
-    m_histogram->setHistogram(Histogram::compute(m_preview, channel));
+    m_histogram->setHistogram(Histogram::computeAll(m_preview));
 }
 
 void StretchDialog::updateCurve()

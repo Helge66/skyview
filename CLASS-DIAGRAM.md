@@ -69,15 +69,17 @@ classDiagram
     class Histogram {
         <<namespace>>
         +compute(image, channel) Data
+        +computeAll(image) ChannelData
         +logScale(count, max) double
     }
     class HistogramWidget {
         <<QWidget>>
-        +setHistogram(data) void
+        +setHistogram(ChannelData) void
         +setChannel(channel) void
         +setLogScale(on) void
         +setOverlayMode(on) void
         +setCurve(curve, s, h) void
+        +hoverTextAt(pos) QString
     }
     class SkyviewError {
         +function() QString
@@ -147,11 +149,12 @@ classDiagram
 - **`StretchDialog`** (`src/StretchDialog.*`) — Funktionsfenster Manueller
   Stretch (Schwarzwert/Mitteltöne/Weißwert, Live-Vorschau, OK/Abbrechen).
 - **`Histogram`** (`src/Histogram.*`) — Histogramm-Berechnung (Phase 5):
-  256 Bins (16-Bit per >>8), Kanäle Mono/Luminanz/R/G/B, log10-Skalierung.
+  256 Bins (16-Bit per >>8), Kanäle Mono/RGB/R/G/B, log10-Skalierung.
 - **`HistogramWidget`** (`src/HistogramWidget.*`) — wiederverwendbares
-  Histogramm-Widget (Phase 5): linear/log10, Kanalwahl, halbtransparenter
-  Overlay-Modus, Streckkurve mit s/h-Markierungen; erste Einbindung im
-  MTF-Funktionsfenster.
+  Histogramm-Widget (Phase 5): Liniengraph (RGB = drei Linien in
+  Kanal-Farbe), linear/log10, Hover-Tooltip mit Y-Wert an der Maus-X-Position,
+  halbtransparenter Overlay-Modus, Streckkurve mit s/h-Markierungen; erste
+  Einbindung im MTF-Funktionsfenster.
 - **`SkyviewError`** (`src/SkyviewError.h`) — Fehler mit
   `function()` (fehlerliefernde Funktion) + `message()`.
 - **`ErrorDialog`** (`src/ErrorDialog.*`) — bestätigungspflichtiger

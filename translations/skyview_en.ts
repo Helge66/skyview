@@ -149,8 +149,12 @@
         <translation>Channel:</translation>
     </message>
     <message>
-        <source>Luminanz (R+G+B)</source>
-        <translation>Luminance (R+G+B)</translation>
+        <source>RGB (drei Linien)</source>
+        <translation>RGB (three lines)</translation>
+    </message>
+    <message>
+        <source>Mono</source>
+        <translation>Mono</translation>
     </message>
     <message>
         <source>Rot</source>

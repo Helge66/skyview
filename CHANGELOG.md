@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Histogramm laut aktualisierten Specs: Liniengraph statt Balken, RGB-Modus
+  als drei Linien in Kanal-Farbe (Luminanz entfernt), Kanalwahl Mono/RGB/R/G/B,
+  Hover-Tooltip mit Y-Rohwert an der Maus-X-Position
+
+## 2026-12-13
+
 - Phase 5 (Release 0.5.0): Histogramm-Komponente — `Histogram` (256 Bins, 16-Bit
   per >>8, Kanäle Mono/Luminanz/R/G/B, log10-Skala) und wiederverwendbares
   `HistogramWidget` (linear/log10, Overlay-Modus, Streckkurve + s/h-Marker);

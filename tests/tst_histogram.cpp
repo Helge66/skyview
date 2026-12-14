@@ -15,10 +15,11 @@ class TestHistogram : public QObject
 private slots:
     void binning16BitShift8();
     void channelModes();
-    void luminanceSumsChannels();
+    void rgbChannelsSeparate();
     void logScaleMapping();
     void widgetOverlayAlpha();
     void widgetCurveAndMarkers();
+    void hoverTooltipValues();
 
 private:
     // 2x2 RGBX64-Testbild mit bekannten 16-Bit-Werten.
@@ -76,24 +77,31 @@ void TestHistogram::channelModes()
     QCOMPARE(b[1], 2u);
 }
 
-void TestHistogram::luminanceSumsChannels()
+void TestHistogram::rgbChannelsSeparate()
 {
+    // RGB-Modus: computeAll liefert getrennte Kanäle; bei Graustufen r==g==b==mono
     const QImage img = makeRgbImage();
-    const Histogram::Data lum = Histogram::compute(img, Histogram::Channel::Luminance);
+    const Histogram::ChannelData all = Histogram::computeAll(img);
     const Histogram::Data r = Histogram::compute(img, Histogram::Channel::R);
     const Histogram::Data g = Histogram::compute(img, Histogram::Channel::G);
     const Histogram::Data b = Histogram::compute(img, Histogram::Channel::B);
-    for (int i = 0; i < Histogram::kBins; ++i)
-        QCOMPARE(lum[i], r[i] + g[i] + b[i]);
-    // Graustufen: Luminanz == Mono
+    for (int i = 0; i < Histogram::kBins; ++i) {
+        QCOMPARE(all.r[i], r[i]);
+        QCOMPARE(all.g[i], g[i]);
+        QCOMPARE(all.b[i], b[i]);
+    }
     QImage gray(2, 1, QImage::Format_Grayscale16);
     quint16 *px = reinterpret_cast<quint16 *>(gray.scanLine(0));
     px[0] = 0x1234;
     px[1] = 0xABCD;
-    const Histogram::Data lumG = Histogram::compute(gray, Histogram::Channel::Luminance);
-    const Histogram::Data mono = Histogram::compute(gray, Histogram::Channel::Mono);
-    for (int i = 0; i < Histogram::kBins; ++i)
-        QCOMPARE(lumG[i], mono[i]);
+    const Histogram::ChannelData allG = Histogram::computeAll(gray);
+    for (int i = 0; i < Histogram::kBins; ++i) {
+        QCOMPARE(allG.r[i], allG.mono[i]);
+        QCOMPARE(allG.g[i], allG.mono[i]);
+        QCOMPARE(allG.b[i], allG.mono[i]);
+    }
+    QCOMPARE(allG.mono[0x12], 1u);
+    QCOMPARE(allG.mono[0xAB], 1u);
 }
 
 void TestHistogram::logScaleMapping()
@@ -110,8 +118,11 @@ void TestHistogram::widgetOverlayAlpha()
 {
     HistogramWidget w;
     w.resize(256, 120);
-    Histogram::Data data{};
-    data[10] = 100;
+    Histogram::ChannelData data{};
+    data.r[10] = 100;
+    data.g[10] = 50;
+    data.b[10] = 25;
+    data.mono[10] = 100;
     w.setHistogram(data);
 
     // Normal: Hintergrund voll deckend
@@ -138,9 +149,13 @@ void TestHistogram::widgetCurveAndMarkers()
 {
     HistogramWidget w;
     w.resize(256, 120);
-    Histogram::Data data{};
-    data[128] = 50;
+    Histogram::ChannelData data{};
+    data.r[128] = 50;
+    data.g[128] = 50;
+    data.b[128] = 50;
+    data.mono[128] = 50;
     w.setHistogram(data);
+    w.setChannel(Histogram::Channel::RGB); // drei Linien
 
     // MTF-Streckkurve aus MtfStretch::apply + Markierungen bei s/h
     const MtfStretch::Parameters p{0.1, 0.3, 0.9};
@@ -159,6 +174,37 @@ void TestHistogram::widgetCurveAndMarkers()
         w.render(&p);
     }
     QVERIFY(true); // Smoke-Test: paintEvent mit Kurve/Markierungen/log läuft fehlerfrei
+}
+
+void TestHistogram::hoverTooltipValues()
+{
+    HistogramWidget w;
+    w.resize(256 + 8, 120 + 8); // inkl. 4px-Rand des Graphen
+    Histogram::ChannelData data{};
+    data.r[10] = 100;
+    data.g[10] = 40;
+    data.b[10] = 7;
+    data.mono[10] = 100;
+    w.setHistogram(data);
+
+    // RGB-Modus: Tooltip an Bin-10-X-Position enthält R/G/B-Y-Werte
+    w.setChannel(Histogram::Channel::RGB);
+    const QRect r = QRect(QPoint(4, 4), QSize(256, 112));
+    const QPoint pos(r.left() + int((10 + 0.5) / 256.0 * r.width()), r.center().y());
+    const QString text = w.hoverTextAt(pos);
+    QVERIFY(text.contains(QStringLiteral("R: 100")));
+    QVERIFY(text.contains(QStringLiteral("G: 40")));
+    QVERIFY(text.contains(QStringLiteral("B: 7")));
+
+    // Einzelkanal G: nur G-Wert
+    w.setChannel(Histogram::Channel::G);
+    const QString textG = w.hoverTextAt(pos);
+    QVERIFY(textG.contains(QStringLiteral("G: 40")));
+    QVERIFY(!textG.contains(QStringLiteral("R: 100")));
+
+    // Außerhalb des Graphen: leerer Text
+    QVERIFY(w.hoverTextAt(QPoint(0, 0)).isEmpty());
+    QVERIFY(w.hoverTextAt(QPoint(-50, -50)).isEmpty());
 }
 
 QTEST_MAIN(TestHistogram)
