@@ -149,8 +149,8 @@
         <translation>Kanal:</translation>
     </message>
     <message>
-        <source>RGB (drei Linien)</source>
-        <translation>RGB (drei Linien)</translation>
+        <source>RGB</source>
+        <translation>RGB</translation>
     </message>
     <message>
         <source>Mono</source>

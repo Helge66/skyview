@@ -3,8 +3,9 @@
 ## 2026-12-13
 
 - Histogramm laut aktualisierten Specs: Liniengraph statt Balken, RGB-Modus
-  als drei Linien in Kanal-Farbe (Luminanz entfernt), Kanalwahl Mono/RGB/R/G/B,
-  Hover-Tooltip mit Y-Rohwert an der Maus-X-Position
+  als drei Linien in Kanal-Farbe (Luminanz entfernt), Kanalwahl RGB/R/G/B
+  (bei Monobildern keine Kanalwahl, Auswahlfeld leer), Hover-Tooltip mit
+  Y-Rohwert an der Maus-X-Position; Label „RGB (drei Linien)" → „RGB"
 
 ## 2026-12-13
 

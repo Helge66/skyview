@@ -24,10 +24,10 @@ inkl. Overlay-fähigem Zeichenmodus.
 - **Darstellung:** Liniengraph (keine Balken). **Hover:** Tooltip am Mauszeiger
   zeigt an der X-Position der Maus den Y-Wert (Anzahl Bildpunkte, Rohwert —
   auch bei log10-Skala) der angezeigten Kanäle.
-- **Kanalwahl:** Monobild (ein Kanal) oder Farbbild als **RGB — jede Farbe
-  (R, G, B) als eigener Linengraph in Kanal-Farbe, überlagert** — oder einzeln
-  R / G / B (Luminanz-Summendarstellung entfällt); im MTF-Fenster sind **alle
-  Modi** verfügbar.
+- **Kanalwahl:** Farbbild als **RGB — jede Farbe (R, G, B) als eigener
+  Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B
+  (Luminanz-Summendarstellung entfällt). **Bei Monobildern (Graustufen) keine
+  Kanalwahl** — das Auswahlfeld bleibt leer/deaktiviert.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 
 ## Kontext

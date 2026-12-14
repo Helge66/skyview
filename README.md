@@ -76,8 +76,9 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Manipulation, wird nicht gespeichert).
 - **Histogramm (Phase 5):** Im MTF-Funktionsfenster wird oberhalb der Schieberegler
   das Histogramm des aktuell dargestellten Bildes als Liniengraph angezeigt
-  (256 Bins, Kanal wählbar RGB — drei Linien in Kanal-Farbe — oder einzeln R/G/B,
-  linear oder log10-Skala, Hover-Tooltip mit Y-Wert an der Maus-X-Position) plus
+  (256 Bins, Kanal wählbar RGB oder einzeln R/G/B — bei Monobildern keine
+  Kanalwahl; linear oder log10-Skala, Hover-Tooltip mit Y-Wert an der
+  Maus-X-Position) plus
   die MTF-Streckkurve mit Markierungen bei Schwarzwert/Weißwert; aktualisiert
   sich live mit den Schiebereglern.
 

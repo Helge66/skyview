@@ -21,8 +21,8 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
 
 - Reines Berechnungsmodul (getrennt vom Widget, testbar ohne GUI):
   Histogramm über 256 Bins (16-Bit-Werte per >>8 aggregiert) für Mono
-  (Grayscale16) und RGB (RGBX64), Kanäle einzeln (R/G/B) oder Luminanz
-  (R+G+B summiert).
+  (Grayscale16, eine Linie, keine Kanalwahl) und RGB (RGBX64), Kanäle
+  einzeln (R/G/B) oder als RGB (drei Linien).
 - Übergabe des `ImageDocument`-Bildes; Ergebnis: `quint32[256]` pro Kanal.
 
 ## AG2 — Histogramm-Widget `HistogramWidget`
@@ -31,7 +31,8 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
   - X-Achse = Helligkeit (256 Bins), Y-Achse = Anzahl Bildpunkte pro Stufe.
   - Umschaltbar linear / nichtlinear (Y-Achse log10-skaliert, 0-Werte als
     kleinster darstellbarer Wert).
-  - Kanalwahl: Mono / Luminanz / R / G / B (bei Farbbildern umschaltbar).
+  - Kanalwahl: RGB (drei Linien) / R / G / B (bei Farbbildern umschaltbar);
+    bei Monobildern keine Kanalwahl (Auswahlfeld leer/deaktiviert).
   - Optionaler halbtransparenter Zeichenmodus (Overlay-Nutzung in Phase 6).
 - `setHistogram(...)` / `setChannel(...)` / `setLogScale(bool)` /
   `setOverlayMode(bool)`; Neuzeichnen bei `resizeEvent`.
@@ -50,8 +51,8 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
 ## AG4 — Tests und Doku
 
 - Unit-Tests `tests/tst_histogram.*`: Binning (256 Bins, >>8-Aggregation),
-  Kanalmodi (Mono/Luminanz/R/G/B), log10-Skalierung, MTF-Kurvenpunkte
-  gegen `MtfStretch::apply`.
+  Kanalmodi (RGB/R/G/B, Mono nur bei Graustufen), log10-Skalierung,
+  Hover-Tooltip, MTF-Kurvenpunkte gegen `MtfStretch::apply`.
 - `CLASS-DIAGRAM.md` aktualisieren (neue Klasse `HistogramWidget` +
   Histogramm-Modul), `README.md` Kurzanleitung, `CHANGELOG.md`.
 - Version auf 0.5.0 (CMakeLists.txt).
