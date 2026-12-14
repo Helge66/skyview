@@ -62,8 +62,9 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   Kurzbeschreibung und wird bei jeder Änderung aktuell gehalten.
 - **Histogramm:** eigenes wiederverwendbares Widget `HistogramWidget`
   (256 Bins, 16-Bit-Werte per >>8 aggregiert, Darstellung als Liniengraph,
-  Kanalwahl über Farbbuttons RGB (drei Linien in Kanal-Farbe)/R/G/B — bei
-  Monobildern keine Kanalwahl (Buttons leer/deaktiviert), Hover-Tooltip mit
+  Kanalwahl über Farb-Checkboxen RGB (Linien in Kanal-Farbe; abgewählte Kanäle
+  dunkler, nicht ausgeblendet)/R/G/B — bei Monobildern keine Kanalwahl
+  (Checkboxen deaktiviert), Hover-Tooltip mit
   Y-Wert an der Maus-X-Position, linear oder Y-Achse log10-skaliert, optional
   halbtransparent für Overlays), einbindbar in Funktionsfenster und Overlays
   (ab Phase 5, siehe roadmap.md).

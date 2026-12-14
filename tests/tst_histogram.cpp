@@ -197,11 +197,12 @@ void TestHistogram::hoverTooltipValues()
     QVERIFY(text.contains(QStringLiteral("G: 40")));
     QVERIFY(text.contains(QStringLiteral("B: 7")));
 
-    // Einzelkanal G: nur G-Wert
+    // Tooltip zeigt alle Kanäle (ausgewählt + abgewählt), auch bei Maske G:
     w.setChannelMask(0x2);
     const QString textG = w.hoverTextAt(pos);
     QVERIFY(textG.contains(QStringLiteral("G: 40")));
-    QVERIFY(!textG.contains(QStringLiteral("R: 100")));
+    QVERIFY(textG.contains(QStringLiteral("R: 100")));
+    QVERIFY(textG.contains(QStringLiteral("B: 7")));
 
     // Außerhalb des Graphen: leerer Text
     QVERIFY(w.hoverTextAt(QPoint(0, 0)).isEmpty());
@@ -217,7 +218,7 @@ void TestHistogram::lineColorFollowsChannelBit()
     Histogram::ChannelData data{};
     data.r[10] = 1000;  // R-Peak links
     data.b[200] = 1000; // B-Peak rechts
-    data.g[100] = 1;    // G praktisch leer
+    data.g[100] = 1000; // G-Peak Mitte (abgewählt -> dunkler)
     w.setHistogram(data);
     w.setChannelMask(0x5); // R + B, G aus
 
@@ -250,6 +251,18 @@ void TestHistogram::lineColorFollowsChannelBit()
         }
     }
     QVERIFY(foundRed);
+    // Abgewählter Kanal (G) wird dunkler gezeichnet, nicht ausgeblendet:
+    // am G-Peak (Bin 100) muss eine dunklere grüne Linie sichtbar sein.
+    const int xG = r.left() + int((100 + 0.5) / 256.0 * r.width());
+    bool foundDarkGreen = false;
+    for (int y = r.top(); y <= r.bottom(); ++y) {
+        const QColor c = img.pixelColor(xG, y);
+        if (c.green() > c.red() + 20 && c.green() > c.blue() + 20 && c.green() < 160) {
+            foundDarkGreen = true;
+            break;
+        }
+    }
+    QVERIFY(foundDarkGreen);
 }
 
 QTEST_MAIN(TestHistogram)

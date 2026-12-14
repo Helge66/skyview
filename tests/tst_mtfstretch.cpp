@@ -458,7 +458,8 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     const QString hover = hist->hoverTextAt(pos);
     qDebug() << "maxBin:" << maxBin << "hover:" << hover << "expected R:" << expected.r[maxBin];
     QVERIFY(hover.contains(QStringLiteral("R: %1").arg(expected.r[maxBin])));
-    QVERIFY(!hover.contains(QStringLiteral("G:"))); // G abgewählt -> nicht im Tooltip
+    // Tooltip zeigt alle Kanäle (abgewählte nur dunkler gezeichnet, aber im Tooltip)
+    QVERIFY(hover.contains(QStringLiteral("G:")));
 
     // Zweiter Durchlauf: Stretch über „Anwenden" (iterativ), dann Checkbox schalten.
     QDoubleSpinBox *mBox2 = dlg->findChildren<QDoubleSpinBox *>().at(1);

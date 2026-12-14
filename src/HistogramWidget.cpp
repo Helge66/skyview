@@ -88,25 +88,37 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         p.fillRect(rect(), palette().color(QPalette::Window));
     }
 
+    // Skalierung über alle gezeichneten Kanäle (ausgewählt + abgewählt/dunkler).
     quint32 maxCount = 1;
-    for (const Histogram::Data *d : activeChannels())
-        for (quint32 v : *d)
+    if (m_mask == 0) {
+        for (quint32 v : m_data.mono)
             maxCount = qMax(maxCount, v);
+    } else {
+        for (const Histogram::Data *d : {&m_data.r, &m_data.g, &m_data.b})
+            for (quint32 v : *d)
+                maxCount = qMax(maxCount, v);
+    }
 
-    // Liniengraph: jeder aktive Kanal als eigene Linie in Kanal-Farbe.
+    // Liniengraph: jeder Kanal als eigene Linie in Kanal-Farbe.
     // Kanal-Farbe über das Kanal-Bit (nicht über den Index der aktiven Liste —
     // sonst stimmt die Farbe nicht mehr, sobald ein Kanal abgewählt ist).
+    // Ausgewählte Kanäle (Maske) in voller Farbe, abgewählte Kanäle dunkler
+    // (nicht ausgeblendet) — Spec Phase 5.
     static const QColor kChannelColors[3] = {QColor(255, 80, 80), QColor(80, 220, 80),
                                              QColor(80, 120, 255)};
     const Histogram::Data *const kAll[3] = {&m_data.r, &m_data.g, &m_data.b};
     for (int bit = 0; bit < 3; ++bit) {
-        const bool active = m_mask == 0 ? bit == 0 : (m_mask & (1 << bit));
-        if (!active)
+        // Graustufen (Maske 0): nur eine Mono-Linie; sonst alle Kanäle zeichnen,
+        // abgewählte dunkler.
+        if (m_mask == 0 && bit > 0)
             continue;
         const Histogram::Data &d = m_mask == 0 ? m_data.mono : *kAll[bit];
-        const QColor color = m_mask == 0
-                                 ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
-                                 : kChannelColors[bit];
+        const bool selected = m_mask == 0 || (m_mask & (1 << bit));
+        QColor color = m_mask == 0
+                           ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
+                           : kChannelColors[bit];
+        if (m_mask != 0 && !selected)
+            color = color.darker(220); // abgewählt: dunkler, nicht ausgeblendet
         p.setPen(QPen(color, m_mask == 0x7 ? 1.5 : 2));
         QPolygonF poly;
         poly.reserve(Histogram::kBins);
@@ -146,16 +158,14 @@ QString HistogramWidget::hoverTextAt(const QPoint &pos) const
     const int lo = bin * 256, hi = bin * 256 + 255; // 16-Bit-Werte des Bins
     QStringList lines;
     lines << tr("Helligkeit %1–%2 (Bin %3)").arg(lo).arg(hi).arg(bin);
-    const QVector<const Histogram::Data *> channels = activeChannels();
+    // Tooltip: alle Kanäle des Farbbildes (ausgewählte + abgewählte) mit Y-Werten.
     const QStringList names = {tr("R"), tr("G"), tr("B")};
+    const Histogram::Data *const all[3] = {&m_data.r, &m_data.g, &m_data.b};
     if (m_mask == 0) {
-        lines << QStringLiteral("%1: %2").arg(tr("Mono")).arg((*channels.first())[bin]);
+        lines << QStringLiteral("%1: %2").arg(tr("Mono")).arg(m_data.mono[bin]);
     } else {
-        int ch = 0;
-        for (int bit = 0; bit < 3; ++bit) {
-            if (m_mask & (1 << bit))
-                lines << QStringLiteral("%1: %2").arg(names[bit]).arg((*channels[ch++])[bin]);
-        }
+        for (int bit = 0; bit < 3; ++bit)
+            lines << QStringLiteral("%1: %2").arg(names[bit]).arg((*all[bit])[bin]);
     }
     return lines.join(QLatin1Char('\n'));
 }

@@ -2,6 +2,11 @@
 
 ## 2026-12-13
 
+- Histogramm: abgewählte Kanäle (Farb-Checkbox aus) werden dunkler dargestellt,
+  nicht mehr ausgeblendet; Tooltip zeigt alle Kanäle; Specs ergänzt
+
+## 2026-12-13
+
 - Bugfix: Histogramm-Linienfarbe wird über das Kanal-Bit bestimmt (vorher Index
   der aktiven Liste — bei abgewähltem Kanal stimmte die Farbe nicht mehr);
   Regression-Test lineColorFollowsChannelBit

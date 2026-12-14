@@ -37,8 +37,8 @@ inkl. Overlay-fähigem Zeichenmodus.
   auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
   s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Die Buttons steuern
-  zugleich die Histogramm-Anzeige: das Histogramm zeigt die **ausgewählten
-  Kanäle** (bei mehreren: deren Linien). Autostretch:
+  zugleich die Histogramm-Anzeige: **ausgewählte Kanäle** als Linie in voller
+  Kanal-Farbe, **abgewählte Kanäle dunkler** (nicht ausgeblendet). Autostretch:
   **ungekettet** — jeder Kanal einzeln mit eigenen perzentil-basierten Parametern
   (terminologisch korrigiert 2026-12-13: verkettet = alle gemeinsam, ungerkettet
   = einzeln; siehe `../../konzepte/MTF-Transformation.md` §5).

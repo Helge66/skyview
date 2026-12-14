@@ -160,8 +160,9 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   **jeweiligen Kanal-Farbe** (R = rot, G = grün, B = blau) eingefärbt.
   Ein gemeinsamer Parametersatz (s/m/h) — siehe
   `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farbbuttons.
-  Die Farbbuttons steuern **zugleich die Histogramm-Anzeige** (die ausgewählten
-  Kanäle werden als Linien gezeigt) — es gibt keine separate Kanalwahl-Combo.
+  Die Farb-Checkboxen steuern **zugleich die Histogramm-Anzeige** — es gibt keine
+  separate Kanalwahl-Combo. **Ausgewählte Kanäle** werden als Linie in voller
+  Kanal-Farbe gezeigt, **abgewählte Kanäle dunkler** (nicht ausgeblendet).
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
   Manipulation gewertet, Parameter manuell änderbar; **ungekettet** — jeder
   Farbkanal wird einzeln gestreckt (eigene perzentil-basierte Parameter pro
@@ -186,9 +187,11 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Phase 6).
 - **Kanäle wahlweise umschaltbar:** Farbbild als **RGB — jede Farbe (R, G, B)
   als eigener Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B.
-  Die Kanalwahl erfolgt über die **Farbbuttons R/G/B** (eine Steuerung für
-  Histogramm-Anzeige und MTF-Anwendung, siehe Phase 4). **Bei Monobildern
-  (Graustufen) ist keine Kanalwahl möglich** — die Buttons bleiben leer/deaktiviert.
+  Die Kanalwahl erfolgt über die **Farb-Checkboxen R/G/B** (eine Steuerung für
+  Histogramm-Anzeige und MTF-Anwendung, siehe Phase 4): ausgewählte Kanäle in
+  voller Kanal-Farbe, abgewählte Kanäle **dunkler dargestellt** (nicht
+  ausgeblendet). **Bei Monobildern (Graustufen) ist keine Kanalwahl möglich** —
+  die Checkboxen bleiben deaktiviert.
 - **Darstellung linear oder nichtlinear umschaltbar:** linear = reale Anzahl;
   nichtlinear = Y-Achse log10-skaliert (0-Werte als kleinster darstellbarer
   Wert) — für dunkle Bilder, damit schwache Signale sichtbar bleiben.
