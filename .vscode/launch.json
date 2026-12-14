@@ -43,7 +43,7 @@
       "name": "skyview (Debug) — Windows",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/skyview.exe",
+      "program": "${workspaceFolder}/build/Debug/skyview.exe",
       "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",

@@ -94,54 +94,58 @@ std::unique_ptr<ImageDocument> XisfLoader::load(const QString &path)
     const int channels = (header.channels == 3) ? 3 : 1;
     const qint64 planeSize = static_cast<qint64>(w) * h;
 
-    QImage image(w, h, channels == 3 ? QImage::Format_RGB888 : QImage::Format_Grayscale8);
+    // 16-Bit-Pipeline: volle Quell-Range linear auf [0, 65535] (kein 8-Bit-Crush).
+    QImage image(w, h, channels == 3 ? QImage::Format_RGBX64 : QImage::Format_Grayscale16);
     if (header.sampleFormat == QLatin1String("Float32")) {
         const float *px = reinterpret_cast<const float *>(data.constData());
         for (int y = 0; y < h; ++y) {
-            uchar *dst = image.scanLine(y);
+            quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(y));
             for (int x = 0; x < w; ++x) {
                 const qint64 base = static_cast<qint64>(y) * w + x;
-                auto toByte = [&](qint64 idx) {
+                auto toWord = [&](qint64 idx) {
                     const float v = px[idx];
-                    return static_cast<uchar>(v < 0.0f ? 0 : (v > 1.0f ? 255.0f : v * 255.0f));
+                    return static_cast<quint16>(v < 0.0f ? 0 : (v > 1.0f ? 65535.0f : v * 65535.0f));
                 };
                 if (channels == 3) {
-                    dst[3 * x + 0] = toByte(base);
-                    dst[3 * x + 1] = toByte(base + planeSize);
-                    dst[3 * x + 2] = toByte(base + 2 * planeSize);
+                    dst[4 * x + 0] = toWord(base);
+                    dst[4 * x + 1] = toWord(base + planeSize);
+                    dst[4 * x + 2] = toWord(base + 2 * planeSize);
+                    dst[4 * x + 3] = 65535; // X Kanal
                 } else {
-                    dst[x] = toByte(base);
+                    dst[x] = toWord(base);
                 }
             }
         }
     } else if (header.sampleFormat == QLatin1String("UInt16")) {
         const quint16 *px = reinterpret_cast<const quint16 *>(data.constData());
         for (int y = 0; y < h; ++y) {
-            uchar *dst = image.scanLine(y);
+            quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(y));
             for (int x = 0; x < w; ++x) {
                 const qint64 base = static_cast<qint64>(y) * w + x;
-                auto toByte = [&](qint64 idx) { return static_cast<uchar>(px[idx] >> 8); };
                 if (channels == 3) {
-                    dst[3 * x + 0] = toByte(base);
-                    dst[3 * x + 1] = toByte(base + planeSize);
-                    dst[3 * x + 2] = toByte(base + 2 * planeSize);
+                    dst[4 * x + 0] = px[base];
+                    dst[4 * x + 1] = px[base + planeSize];
+                    dst[4 * x + 2] = px[base + 2 * planeSize];
+                    dst[4 * x + 3] = 65535; // X Kanal
                 } else {
-                    dst[x] = toByte(base);
+                    dst[x] = px[base];
                 }
             }
         }
-    } else { // UInt8
+    } else { // UInt8: verlustfreie Hochskalierung ×257
         const uchar *px = reinterpret_cast<const uchar *>(data.constData());
         for (int y = 0; y < h; ++y) {
-            uchar *dst = image.scanLine(y);
+            quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(y));
             for (int x = 0; x < w; ++x) {
                 const qint64 base = static_cast<qint64>(y) * w + x;
+                auto toWord = [&](qint64 idx) { return static_cast<quint16>(px[idx] * 257); };
                 if (channels == 3) {
-                    dst[3 * x + 0] = px[base];
-                    dst[3 * x + 1] = px[base + planeSize];
-                    dst[3 * x + 2] = px[base + 2 * planeSize];
+                    dst[4 * x + 0] = toWord(base);
+                    dst[4 * x + 1] = toWord(base + planeSize);
+                    dst[4 * x + 2] = toWord(base + 2 * planeSize);
+                    dst[4 * x + 3] = 65535; // X Kanal
                 } else {
-                    dst[x] = px[base];
+                    dst[x] = toWord(base);
                 }
             }
         }

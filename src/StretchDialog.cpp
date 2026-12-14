@@ -6,11 +6,13 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QSlider>
+#include <QTimer>
 #include <QVBoxLayout>
 
 namespace {
 constexpr int kDecimals = 6;      // Anforderung: mindestens 6 Nachkommastellen
 constexpr int kSliderSteps = 1000000; // Schieberegler 0..1 in 1e-6-Schritten
+constexpr int kDebounceMs = 300;  // Neuberechnung erst nach 300 ms ohne Bewegung
 }
 
 StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *parent)
@@ -66,7 +68,14 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     buttonRow->addWidget(buttons);
     layout->addLayout(buttonRow);
 
-    onParameterChanged();
+    // Debounce: parametersChanged erst nach kDebounceMs ohne Regler-Bewegung.
+    m_debounce = new QTimer(this);
+    m_debounce->setSingleShot(true);
+    m_debounce->setInterval(kDebounceMs);
+    connect(m_debounce, &QTimer::timeout, this, [this] {
+        const MtfStretch::Parameters p = parameters();
+        emit parametersChanged(p.s, p.m, p.h);
+    });
 }
 
 MtfStretch::Parameters StretchDialog::defaultParameters()
@@ -81,8 +90,7 @@ MtfStretch::Parameters StretchDialog::parameters() const
 
 void StretchDialog::onParameterChanged()
 {
-    const MtfStretch::Parameters p = parameters();
-    emit parametersChanged(p.s, p.m, p.h);
+    m_debounce->start(); // Timer neu starten; Emission erfolgt nach 300 ms Stillstand
 }
 
 void StretchDialog::onReset()

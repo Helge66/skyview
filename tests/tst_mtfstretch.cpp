@@ -41,6 +41,8 @@ private slots:
     void dialogApplyButtonResetsParameters();
     void zoomRetainedDuringStretch();
     void dialogWidthIsTwoPointFiveTimesView();
+    void pipelineIs16BitAndLiftsDarkBackground();
+    void debounceDelaysEmission();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -107,19 +109,22 @@ void TestMtfStretch::roundtripWithinTolerance()
 
 void TestMtfStretch::applyToImageMatchesMath()
 {
-    QImage img(2, 1, QImage::Format_Grayscale8);
-    img.scanLine(0)[0] = 0;
-    img.scanLine(0)[1] = 255;
+    // 16-Bit-Pipeline: Grayscale16, Werte 0..65535
+    QImage img(2, 1, QImage::Format_Grayscale16);
+    reinterpret_cast<quint16 *>(img.scanLine(0))[0] = 0;
+    reinterpret_cast<quint16 *>(img.scanLine(0))[1] = 65535;
     const MtfStretch::Parameters p{0.0, 0.5, 1.0}; // Identität
     const QImage out = MtfStretch::applyToImage(img, p);
-    QCOMPARE(int(out.constScanLine(0)[0]), 0);
-    QCOMPARE(int(out.constScanLine(0)[1]), 255);
+    const quint16 *outLine = reinterpret_cast<const quint16 *>(out.constScanLine(0));
+    QCOMPARE(int(outLine[0]), 0);
+    QCOMPARE(int(outLine[1]), 65535);
 
-    // MTF(0,5) = 0,5 (Fixpunkt, konzept §3): Grauwert 128 bleibt ~128
-    QImage mid(1, 1, QImage::Format_Grayscale8);
-    mid.scanLine(0)[0] = 128;
+    // MTF(0,5) = 0,5 (Fixpunkt, konzept §3): Grauwert 32768 bleibt ~32768
+    QImage mid(1, 1, QImage::Format_Grayscale16);
+    reinterpret_cast<quint16 *>(mid.scanLine(0))[0] = 32768;
     const QImage outMid = MtfStretch::applyToImage(mid, {0.0, 0.5, 1.0});
-    QVERIFY(qAbs(int(outMid.constScanLine(0)[0]) - 128) <= 1);
+    const quint16 *midLine = reinterpret_cast<const quint16 *>(outMid.constScanLine(0));
+    QVERIFY(qAbs(int(midLine[0]) - 32768) <= 1);
 }
 
 void TestMtfStretch::autoStretchParametersValid()
@@ -281,6 +286,36 @@ void TestMtfStretch::dialogWidthIsTwoPointFiveTimesView()
     QCOMPARE(init.m, 0.5);
     QCOMPARE(init.h, 1.0);
     dlg->close();
+}
+
+void TestMtfStretch::pipelineIs16BitAndLiftsDarkBackground()
+{
+    // 16-Bit-Pipeline: FITS lädt als RGBX64; MTF hebt auch dunklen Hintergrund
+    // an (Siril-Parität), weil Werte nahe 0 nicht auf 8-Bit-0 gecrusht werden.
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+    QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
+    // MTF mit m=0,02: selbst x=0,001 (dunkler Hintergrund) wird sichtbar angehoben
+    const MtfStretch::Parameters p{0.0, 0.02, 1.0};
+    QVERIFY(MtfStretch::apply(0.001, p) > 0.04); // ~0,047: sichtbar angehoben
+    QCOMPARE(MtfStretch::apply(0.0, p), 0.0);
+}
+
+void TestMtfStretch::debounceDelaysEmission()
+{
+    // Debounce (Roadmap Phase 4): parametersChanged erst nach ~300 ms Stillstand.
+    StretchDialog dlg({0.0, 0.5, 1.0});
+    QSignalSpy spy(&dlg, &StretchDialog::parametersChanged);
+    QDoubleSpinBox *mBox = dlg.findChildren<QDoubleSpinBox *>().at(1);
+    mBox->setValue(0.02);
+    QCOMPARE(spy.count(), 0); // sofort nach Änderung noch keine Emission
+    QTest::qWait(150);
+    mBox->setValue(0.03); // Bewegung vor Ablauf -> Timer neu gestartet
+    QTest::qWait(150);
+    QCOMPARE(spy.count(), 0); // noch immer nichts (150+150 < 300 seit letzter Bewegung? -> 150ms seit letzter)
+    QTest::qWait(250);        // jetzt > 300 ms seit letzter Bewegung
+    QVERIFY(spy.count() >= 1);
+    QCOMPARE(spy.last().at(1).toDouble(), 0.03);
 }
 
 QTEST_MAIN(TestMtfStretch)

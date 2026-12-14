@@ -38,8 +38,9 @@ Scrollbalken. `ImageDocument` besitzt die Dirty-Flag-Schnittstelle (inaktiv).
 - Parametereingabe mit **mindestens 6 Nachkommastellen** als **Schieberegler +
   Editierfeld** kombiniert (synchronisiert: QSlider 0..1e6 + QDoubleSpinBox
   mit 6 Dezimalstellen).
-- MTF-Fensterbreite: 2,5 × minimumSizeHint des Dialog-Inhalts (statt bisher
-  2,5 × Anzeigebreite).
+- Debounce gemäß Querschnitt (`../roadmap.md`): QTimer ~300 ms, Busy-Cursor
+  (setOverrideCursor) auch im Funktionsfenster.
+- MTF-Fensterbreite: 2,5 × minimumSizeHint des Dialog-Inhalts.
 - **„Anwenden"-Button:** MTF mit aktuellen Parametern kumulativ auf das
   Arbeitsbild anwenden, Parameter danach auf Default (0 / 0,5 / 1) resetten.
   „Abbrechen" verwirft alle iterativen Streckungen nach Rückfrage (Original);

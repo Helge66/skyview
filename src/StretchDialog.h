@@ -7,6 +7,7 @@
 class QDoubleSpinBox;
 class QLabel;
 class QSlider;
+class QTimer;
 
 // Funktionsfenster Manueller Stretch (Phase 4, AG2):
 // MTF-Parameter Schwarzwert (s), Mitteltöne (m), Weißwert (h) als Schieberegler
@@ -42,4 +43,5 @@ private:
     QSlider *m_sSlider = nullptr;
     QSlider *m_mSlider = nullptr;
     QSlider *m_hSlider = nullptr;
+    QTimer *m_debounce = nullptr; // Neuberechnung erst nach ~300 ms Stillstand
 };

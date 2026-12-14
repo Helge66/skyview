@@ -21,7 +21,7 @@ std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path)
         throw SkyviewError(QString::fromLatin1(kFunction), tr("ARW-Rohdaten nicht entpacken"));
     }
     raw.imgdata.params.use_camera_wb = 1;
-    raw.imgdata.params.output_bps = 8;
+    raw.imgdata.params.output_bps = 16; // 16-Bit-Pipeline: volle Sensor-Range, kein 8-Bit-Crush
     if (raw.dcraw_process() != LIBRAW_SUCCESS)
         throw SkyviewError(QString::fromLatin1(kFunction), tr("ARW-Entwicklung (dcraw) fehlgeschlagen"));
 
@@ -30,9 +30,26 @@ std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path)
     if (!processed)
         throw SkyviewError(QString::fromLatin1(kFunction), tr("ARW-Bild nicht erzeugbar"));
 
-    QImage image(processed->data, processed->width, processed->height,
-                 processed->colors == 3 ? QImage::Format_RGB888 : QImage::Format_Grayscale8);
-    image = image.copy(); // eigenen Speicher (unabhängig vom LibRaw-Puffer)
+    // 16-Bit-Pipeline: LibRaw liefert 16 Bit pro Kanal (2 Byte, Host-Byte-Order).
+    const bool color = processed->colors == 3;
+    const int w = processed->width;
+    const int h = processed->height;
+    QImage image(w, h, color ? QImage::Format_RGBX64 : QImage::Format_Grayscale16);
+    const quint16 *src = reinterpret_cast<const quint16 *>(processed->data);
+    for (int y = 0; y < h; ++y) {
+        quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(y));
+        const quint16 *srcLine = src + static_cast<qint64>(y) * w * processed->colors;
+        for (int x = 0; x < w; ++x) {
+            if (color) {
+                dst[4 * x + 0] = srcLine[3 * x + 0];
+                dst[4 * x + 1] = srcLine[3 * x + 1];
+                dst[4 * x + 2] = srcLine[3 * x + 2];
+                dst[4 * x + 3] = 65535; // X Kanal
+            } else {
+                dst[x] = srcLine[x];
+            }
+        }
+    }
     LibRaw::dcraw_clear_mem(processed);
 
     QMap<QString, QString> metadata;

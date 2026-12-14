@@ -45,9 +45,10 @@ Die Transformation ist auf $[s,h]$ exakt reversibel, wenn gilt:
 1. **Bijektivität auf $[s,h]$:** $0 < m < 1$ und $s < h$ garantieren strenge Monotonie des
    mittleren Zweigs, damit Existenz der Inversen auf $[s,h]$. Außerhalb von
    $[s,h]$ wird auf 0 bzw. 1 geclippt (Shadow-/Highlight-Clip, gewollt).
-2. **Gleitkommaarithmetik:** Rechnung in `double`; die MTF ist damit auf
-   $[s,h]$ exakt reversibel (Roundtrip-Bedingung in §4). Die Ausgabe erfolgt
-   in Float (BITPIX -32), solange das Zielformat Gleitkomma unterstützt.
+2. **Gleitkommaarithmetik:** Rechnung in `double` auf der 16-Bit-Pipeline
+   (Bilddaten als RGBX64/Grayscale16, FITS float); die MTF ist damit auf
+   $[s,h]$ exakt reversibel (Roundtrip-Bedingung in §4). Die Monitor-Ausgabe
+   quantisiert auf die Display-Bittiefe (erlaubte Ausnahme).
    **Formatbedingte Quantisierung:** Speichert das Zielformat nur
    Ganzzahl-Bittiefen (z. B. 8-Bit-PNG/JPG), entsteht ein formatinhärenter
    Quantisierungsverlust. Dieser liegt in der Verantwortung des Formats, nicht

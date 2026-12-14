@@ -114,6 +114,15 @@ std::unique_ptr<ImageDocument> ImageIO::load(const QString &path)
                                .arg(path));
     auto document = loader->load(path);
     document->setFormat(format); // Formatkennung am Dokument hinterlegen
+    // 16-Bit-Pipeline: Dokument hält 16 Bit pro Kanal (RGBX64/Grayscale16);
+    // 8-Bit-Quellen werden verlustfrei hochskaliert (x*257).
+    QImage img = document->image();
+    if (img.format() != QImage::Format_RGBX64 && img.format() != QImage::Format_Grayscale16) {
+        const bool gray = img.format() == QImage::Format_Grayscale8
+                          || img.format() == QImage::Format_Grayscale16;
+        img = img.convertToFormat(gray ? QImage::Format_Grayscale16 : QImage::Format_RGBX64);
+        document->setImage(img);
+    }
     return document;
 }
 

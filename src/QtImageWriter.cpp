@@ -22,7 +22,9 @@ void QtImageWriter::save(const ImageDocument &document, const QString &path)
     // Verlustfreiheit (mission.md Kernprinzip 5): maximale Qualität — bei JPG
     // Qualität 100, bei PNG/BMP verlustfrei (100 = geringste Dateigröße).
     writer.setQuality(100);
-    if (!writer.write(document.image()))
+    // 8-Bit-Zielformate: 16-Bit-Dokument formatbedingt auf 8 Bit quantisieren.
+    const QImage img = document.image().convertToFormat(QImage::Format_RGB888);
+    if (!writer.write(img))
         throw SkyviewError(QString::fromLatin1(kFunction),
                            tr("Schreiben fehlgeschlagen: %1").arg(writer.errorString()));
 }

@@ -249,6 +249,7 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p)
     // (mission.md Kernprinzip 1: temporär, erst OK setzt das Dirty-Flag).
     if (!m_document || m_stretchBase.isNull())
         return;
+    BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
         m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p));
     } catch (const SkyviewError &error) {
@@ -264,6 +265,7 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p)
     // anwenden — Basis für weitere iterative Runden und die Vorschau.
     if (!m_document || m_stretchBase.isNull())
         return;
+    BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
         m_stretchBase = MtfStretch::applyToImage(m_stretchBase, p);
         m_iterativeApplied = true;

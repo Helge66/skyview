@@ -2,6 +2,27 @@
 
 ## 2026-12-13
 
+- 16-Bit-Pipeline auf alle >8-Bit-Formate erweitert: XISF (UInt16 direkt,
+  Float32 clamp01×65535, UInt8 ×257), TIFF (bps 8 ×257, bps 16 direkt,
+  32-bit-float clamp01×65535), ARW (libraw output_bps=16 → RGBX64/Grayscale16);
+  XISF-/TIFF-Writer schreiben verlustfrei 16 Bit (UInt16 / TIFF bps=16);
+  Roundtrip-Test vergleicht TIFF/XISF auf 16-Bit-Ebene
+
+## 2026-12-13
+
+- Fix 16-Bit-Pipeline: float-FITS (BITPIX -32/-64) wird mit scale 65535 und
+  Clamp auf [0,1] geladen — gestreckte float-Bilder werden nicht mehr schwarz
+  (Regression-Test floatFitsRoundtripNotBlack)
+
+## 2026-12-13
+
+- 16-Bit-Pipeline: ImageDocument hält RGBX64/Grayscale16, FITS über volle
+  BITPIX-Range linear (kein 8-Bit-min-max-Crush), MTF in double auf 16 Bit —
+  Siril-Parität bei der MTF (dunkler Hintergrund anhebbar); nur Monitor und
+  8-Bit-Zielformate quantisieren (Kernprinzip 5)
+
+## 2026-12-13
+
 - Phase 4 (Release 0.4.0): Stretch-Funktionen — MTF-Histogrammtransformation
   (manuell via Funktionen → Transformation → Histogrammtransformation mit
   Live-Vorschau, OK/Abbrechen; Autostretch perzentil-basiert ohne Dirty-Flag),

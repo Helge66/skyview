@@ -17,10 +17,11 @@ constexpr qint64 kDataOffset = 16 + kHeaderSize;
 
 void XisfWriter::save(const ImageDocument &document, const QString &path)
 {
-    const QImage image = document.image().convertToFormat(QImage::Format_RGB888);
+    // 16-Bit-Pipeline: verlustfrei als UInt16 schreiben (kein 8-Bit-Crush).
+    const QImage image = document.image().convertToFormat(QImage::Format_RGBX64);
     const int w = image.width();
     const int h = image.height();
-    const qint64 dataSize = static_cast<qint64>(w) * h * 3;
+    const qint64 dataSize = static_cast<qint64>(w) * h * 3 * 2;
 
     QString xml;
     {
@@ -32,8 +33,8 @@ void XisfWriter::save(const ImageDocument &document, const QString &path)
         xw.writeAttribute(QStringLiteral("xmlns"), QStringLiteral("http://www.pixinsight.com/xisf"));
         xw.writeStartElement(QStringLiteral("Image"));
         xw.writeAttribute(QStringLiteral("geometry"), QStringLiteral("%1:%2:3").arg(w).arg(h));
-        xw.writeAttribute(QStringLiteral("sampleFormat"), QStringLiteral("UInt8"));
-        xw.writeAttribute(QStringLiteral("bounds"), QStringLiteral("0:255"));
+        xw.writeAttribute(QStringLiteral("sampleFormat"), QStringLiteral("UInt16"));
+        xw.writeAttribute(QStringLiteral("bounds"), QStringLiteral("0:65535"));
         xw.writeAttribute(QStringLiteral("colorSpace"), QStringLiteral("RGB"));
         xw.writeAttribute(QStringLiteral("location"),
                           QStringLiteral("attachment:%1:%2").arg(kDataOffset).arg(dataSize));
@@ -64,16 +65,19 @@ void XisfWriter::save(const ImageDocument &document, const QString &path)
     if (xmlBytes.size() < kHeaderSize)
         file.write(QByteArray(static_cast<int>(kHeaderSize - xmlBytes.size()), '\0'));
 
-    // Ebenen getrennt (R, G, B), wie im XISF-Standard.
+    // Ebenen getrennt (R, G, B), 16 Bit pro Sample (little-endian), wie im XISF-Standard.
     QByteArray data(static_cast<int>(dataSize), '\0');
     const qint64 planeSize = static_cast<qint64>(w) * h;
     for (int y = 0; y < h; ++y) {
-        const uchar *src = image.scanLine(y);
+        const quint16 *src = reinterpret_cast<const quint16 *>(image.constScanLine(y));
         for (int x = 0; x < w; ++x) {
             const qint64 base = static_cast<qint64>(y) * w + x;
-            data[base] = src[3 * x + 0];
-            data[base + planeSize] = src[3 * x + 1];
-            data[base + 2 * planeSize] = src[3 * x + 2];
+            const quint16 rgb[3] = {src[4 * x + 0], src[4 * x + 1], src[4 * x + 2]};
+            for (int c = 0; c < 3; ++c) {
+                const qint64 idx = base + c * planeSize;
+                data[2 * idx] = static_cast<char>(rgb[c] & 0xFF);
+                data[2 * idx + 1] = static_cast<char>((rgb[c] >> 8) & 0xFF);
+            }
         }
     }
     if (file.write(data) != dataSize) {

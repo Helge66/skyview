@@ -3,6 +3,17 @@
 Datum: 2026-12-13
 Branch: `feature/2026-12-13-phase4-stretch-mtf`
 
+## 16-Bit-Pipeline (2026-12-13)
+
+Damit die MTF wie Siril arbeitet (dunkler Hintergrund bleibt anhebbar, kein
+8-Bit-Crush), arbeitet die Pipeline ab Phase 4 in 16 Bit: `ImageDocument`
+hält `Format_RGBX64`/`Format_Grayscale16`, MTF rechnet in `double` auf 16 Bit.
+Gilt verbindlich für **FIT, XISF (UInt16/Float32), TIFF (16/32 Bit), ARW**
+(volle Quell-Range linear); reine 8-Bit-Formate (JPG/PNG/BMP/HEIF) werden
+verlustfrei ×257 hochskaliert. Nur Monitor-Ausgabe und 8-Bit-Zielformate
+quantisieren (Kernprinzip 5, Ausnahme — siehe
+`../../konzepte/MTF-Transformation.md` §2.4.2, `../tech-stack.md`).
+
 ## Kontext
 
 Dieses Feature setzt **Phase 4** aus `../roadmap.md` um und baut auf
@@ -52,6 +63,8 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
    - Startwerte des Funktionsfensters: **s=0, h=1 (voller Bereich, kein Clip),
      m=0,5** — wie Siril; erst der Anwender setzt Schwarz-/Weißwert. Der
      Autostretch nutzt weiterhin die perzentil-basierten Defaults (2026-12-13).
+   - Debounce der Schieberegler gemäß Querschnitt (`../roadmap.md`): ~300 ms
+     Stillstand, Busy-Cursor auch im Funktionsfenster.
    - **„Anwenden"-Button:** wendet die eingestellte Streckung temporär
      (iterativ, kumulativ) auf das Bild an und setzt die Parameter auf Default
      (s=0, m=0,5, h=1) zurück. „Abbrechen" verwirft alle iterativen Streckungen

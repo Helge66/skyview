@@ -33,7 +33,9 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
    als Schieberegler und Editierfeld kombiniert (synchronisiert).
    Zoom der Anzeige bleibt während der MTF-Bearbeitung erhalten; MTF-Fenster
    ist 2,5-mal so breit wie die minimal durch die enthaltenen Komponenten
-   vorgegebene Breite (2,5 × minimumSizeHint).
+   vorgegebene Breite (2,5 × minimumSizeHint). Schieberegler mit Debounce
+   gemäß Querschnitt: MTF erst nach ~300 ms Stillstand neu berechnet;
+   Busy-Cursor auch im MTF-Fenster während der Berechnung.
    „Anwenden"-Button: Streckung wird kumulativ temporär angewendet und die
    Parameter auf Default zurückgesetzt (iterative Anwendung möglich);
    „Abbrechen" verwirft alle iterativen Streckungen nach Rückfrage,

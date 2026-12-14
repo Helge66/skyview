@@ -66,6 +66,9 @@ void TestImageIO::loadAllFormats()
     QVERIFY(!doc->image().isNull());
     QVERIFY(doc->image().width() > 1000); // reales Testbild
     QCOMPARE(doc->format(), format);
+    // 16-Bit-Pipeline: alle Formate landen in 16 Bit pro Kanal (8-Bit-Quellen ×257 hochskaliert).
+    QVERIFY(doc->image().format() == QImage::Format_RGBX64
+            || doc->image().format() == QImage::Format_Grayscale16);
 }
 
 void TestImageIO::roundtrip_data()
@@ -106,8 +109,12 @@ void TestImageIO::roundtrip()
     static const QSet<QString> lossless = {QStringLiteral("png"), QStringLiteral("bmp"),
                                            QStringLiteral("tiff"), QStringLiteral("xisf")};
     if (lossless.contains(targetExt)) {
-        const QImage a = doc->image().convertToFormat(QImage::Format_RGB888);
-        const QImage b = reloaded->image().convertToFormat(QImage::Format_RGB888);
+        // TIFF/XISF schreiben 16 Bit verlustfrei — Vergleich auf 16-Bit-Ebene (RGBX64),
+        // damit ein 8-Bit-Crush auffällt; PNG/BMP sind 8-Bit-Formate (Vergleich RGB888).
+        const bool compare16 = targetExt == QLatin1String("tiff") || targetExt == QLatin1String("xisf");
+        const QImage a = doc->image().convertToFormat(compare16 ? QImage::Format_RGBX64
+                                                                : QImage::Format_RGB888);
+        const QImage b = reloaded->image().convertToFormat(a.format());
         QCOMPARE(a.size(), b.size());
         for (int y = 0; y < a.height(); y += 97)
             for (int x = 0; x < a.width(); x += 89)

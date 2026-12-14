@@ -77,16 +77,17 @@ QImage ImageView::extractChannel(const QImage &image, Channel channel)
 {
     if (image.isNull() || channel == Channel::RGB)
         return image;
-    QImage gray(image.size(), QImage::Format_Grayscale8);
-    const QImage src = image.convertToFormat(QImage::Format_RGB32);
+    // 16-Bit-Pipeline: Kanal als Grayscale16 extrahieren.
+    QImage gray(image.size(), QImage::Format_Grayscale16);
+    const QImage src = image.convertToFormat(QImage::Format_RGBX64);
     for (int y = 0; y < src.height(); ++y) {
-        const QRgb *line = reinterpret_cast<const QRgb *>(src.constScanLine(y));
-        uchar *out = gray.scanLine(y);
+        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
+        quint16 *out = reinterpret_cast<quint16 *>(gray.scanLine(y));
         for (int x = 0; x < src.width(); ++x) {
             switch (channel) {
-            case Channel::R: out[x] = qRed(line[x]); break;
-            case Channel::G: out[x] = qGreen(line[x]); break;
-            case Channel::B: out[x] = qBlue(line[x]); break;
+            case Channel::R: out[x] = line[x * 4 + 0]; break;
+            case Channel::G: out[x] = line[x * 4 + 1]; break;
+            case Channel::B: out[x] = line[x * 4 + 2]; break;
             default: out[x] = 0; break;
             }
         }

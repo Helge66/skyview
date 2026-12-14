@@ -74,24 +74,26 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p)
     if (image.isNull())
         return image;
 
-    const bool gray = image.format() == QImage::Format_Grayscale8;
-    const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGB888);
+    // 16-Bit-Pipeline: RGBX64 (4x quint16) oder Grayscale16; 8-Bit-Eingaben
+    // werden auf 16 Bit hochskaliert. Rechnung in double, Ausgabe 16 Bit.
+    const bool gray = image.format() == QImage::Format_Grayscale8
+                        || image.format() == QImage::Format_Grayscale16;
+    const QImage src = image.convertToFormat(gray ? QImage::Format_Grayscale16
+                                                 : QImage::Format_RGBX64);
     QImage out(src.size(), src.format());
-    const double maxVal = 255.0;
+    const double maxVal = 65535.0;
 
     for (int y = 0; y < src.height(); ++y) {
-        const uchar *inLine = src.constScanLine(y);
-        uchar *outLine = out.scanLine(y);
+        const quint16 *inLine = reinterpret_cast<const quint16 *>(src.constScanLine(y));
+        quint16 *outLine = reinterpret_cast<quint16 *>(out.scanLine(y));
+        const int step = gray ? 1 : 4;
         for (int x = 0; x < src.width(); ++x) {
-            if (gray) {
-                const double v = apply(inLine[x] / maxVal, p);
-                outLine[x] = static_cast<uchar>(qRound(clamp01(v) * maxVal));
-            } else {
-                for (int c = 0; c < 3; ++c) {
-                    const double v = apply(inLine[x * 3 + c] / maxVal, p);
-                    outLine[x * 3 + c] = static_cast<uchar>(qRound(clamp01(v) * maxVal));
-                }
+            for (int c = 0; c < (gray ? 1 : 3); ++c) {
+                const double v = apply(inLine[x * step + c] / maxVal, p);
+                outLine[x * step + c] = static_cast<quint16>(qRound(clamp01(v) * maxVal));
             }
+            if (!gray)
+                outLine[x * 4 + 3] = 65535; // X Kanal
         }
     }
     return out;
@@ -103,32 +105,34 @@ MtfStretch::Parameters MtfStretch::estimateAuto(const QImage &image)
     if (image.isNull())
         return p;
 
-    // Histogramm über alle Kanäle (Luminanz-nahe Betrachtung für RGB).
-    std::vector<quint32> hist(256, 0);
-    const QImage src = image.format() == QImage::Format_Grayscale8
-                           ? image
-                           : image.convertToFormat(QImage::Format_RGB888);
-    const bool gray = src.format() == QImage::Format_Grayscale8;
+    // Histogramm über alle Kanäle auf 16 Bit (65536 Bins).
+    std::vector<quint32> hist(65536, 0);
+    const QImage src = image.convertToFormat(
+        (image.format() == QImage::Format_Grayscale8 || image.format() == QImage::Format_Grayscale16)
+            ? QImage::Format_Grayscale16
+            : QImage::Format_RGBX64);
+    const bool gray = src.format() == QImage::Format_Grayscale16;
     const qint64 total = qint64(src.width()) * src.height() * (gray ? 1 : 3);
+    const int step = gray ? 1 : 4;
     for (int y = 0; y < src.height(); ++y) {
-        const uchar *line = src.constScanLine(y);
+        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
         for (int x = 0; x < src.width(); ++x) {
             if (gray) {
                 ++hist[line[x]];
             } else {
-                ++hist[line[x * 3]];
-                ++hist[line[x * 3 + 1]];
-                ++hist[line[x * 3 + 2]];
+                ++hist[line[x * 4]];
+                ++hist[line[x * 4 + 1]];
+                ++hist[line[x * 4 + 2]];
             }
         }
     }
     auto percentileValue = [&](double fraction) {
         const qint64 target = qint64(total * fraction);
         qint64 cum = 0;
-        for (int i = 0; i < 256; ++i) {
+        for (int i = 0; i < 65536; ++i) {
             cum += hist[i];
             if (cum >= target && target > 0)
-                return i / 255.0;
+                return i / 65535.0;
         }
         return 1.0;
     };

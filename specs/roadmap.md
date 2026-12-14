@@ -49,7 +49,14 @@ vorausgesetzt:
 - Busy-Cursor: Während automatischer Aktivitäten (Lesen, Schreiben,
   Prozessieren etc.), in denen der Anwender das Programm nicht bedienen kann,
   zeigt der Mauszeiger an, dass das Programm beschäftigt ist (z. B.
-  `Qt::WaitCursor` über `QGuiApplication::setOverrideCursor`).
+  `Qt::WaitCursor` über `QGuiApplication::setOverrideCursor`). Gilt für **alle**
+  Aktivitäten — auch in Unterfenstern/Funktionsfenstern (z. B. bei der
+  Einstellung der Histogrammtransformation in Phase 4).
+- Debounce bei Regler-/Eingabefeldern: Eine Neuberechnung aufgrund von
+  Schieberegler-Bewegungen erfolgt erst, wenn der Anwender den Regler eine
+  gewisse Zeit (z. B. 300 ms) nicht bewegt hat (QTimer-Debounce); während der
+  Warte-/Berechnungszeit wird der Busy-Cursor angezeigt (siehe oben). Gilt für
+  alle Phasen.
 - Klassen-/Strukturdiagramm: Im Projekt-Root wird `CLASS-DIAGRAM.md` geführt
   (Klassendiagramm der Anwendung mit kurzer Beschreibung der Klassen und
   Strukturen, z. B. Mermaid). Bei jeder Änderung der Klassen/Struktur
@@ -144,6 +151,8 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   Dialog-Inhalts, z. B. 2,5 × sizeHint des Layouts).
   Startwerte des Fensters: **s=0, h=1 (voller Bereich, kein Clip), m=0,5** —
   wie Siril; Autostretch nutzt separat perzentil-basierte Defaults.
+  Schieberegler mit Debounce gemäß Querschnitt (Neuberechnung erst nach
+  ~300 ms Stillstand, Busy-Cursor währenddessen).
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
   Manipulation gewertet, Parameter manuell änderbar.
 

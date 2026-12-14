@@ -67,11 +67,14 @@ void TestImageView::extractChannel()
     const QImage r = ImageView::extractChannel(img, ImageView::Channel::R);
     const QImage g = ImageView::extractChannel(img, ImageView::Channel::G);
     const QImage b = ImageView::extractChannel(img, ImageView::Channel::B);
-    QCOMPARE(r.format(), QImage::Format_Grayscale8);
-    // Graustufenbild: Kanalwert als Byte pro Pixel (pixelIndex braucht Palette).
-    QCOMPARE(int(r.constScanLine(0)[0]), 255);
-    QCOMPARE(int(g.constScanLine(0)[1]), 20);
-    QCOMPARE(int(b.constScanLine(0)[1]), 30);
+    QCOMPARE(r.format(), QImage::Format_Grayscale16); // 16-Bit-Pipeline
+    // Graustufenbild 16 Bit: Kanalwert als quint16 pro Pixel.
+    const quint16 *rLine = reinterpret_cast<const quint16 *>(r.constScanLine(0));
+    const quint16 *gLine = reinterpret_cast<const quint16 *>(g.constScanLine(0));
+    const quint16 *bLine = reinterpret_cast<const quint16 *>(b.constScanLine(0));
+    QCOMPARE(int(rLine[0]), 255 * 257);
+    QCOMPARE(int(gLine[1]), 20 * 257);
+    QCOMPARE(int(bLine[1]), 30 * 257);
     QCOMPARE(ImageView::extractChannel(img, ImageView::Channel::RGB), img);
 }
 

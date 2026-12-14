@@ -35,9 +35,10 @@ struct FitsFileGuard {
 
 void FitsWriter::save(const ImageDocument &document, const QString &path)
 {
+    // 16-Bit-Pipeline: Dokument hält RGBX64/Grayscale16; FITS schreibt float (BITPIX -32).
     QImage image = document.image();
-    const bool rgb = image.format() != QImage::Format_Grayscale8;
-    image = image.convertToFormat(rgb ? QImage::Format_RGB888 : QImage::Format_Grayscale8);
+    const bool rgb = image.format() != QImage::Format_Grayscale8 && image.format() != QImage::Format_Grayscale16;
+    image = image.convertToFormat(rgb ? QImage::Format_RGBX64 : QImage::Format_Grayscale16);
 
     const long width = image.width();
     const long height = image.height();
@@ -48,15 +49,15 @@ void FitsWriter::save(const ImageDocument &document, const QString &path)
     const long planeSize = width * height;
 
     for (long y = 0; y < height; ++y) {
-        const uchar *src = image.scanLine(static_cast<int>(y));
+        const quint16 *src = reinterpret_cast<const quint16 *>(image.constScanLine(static_cast<int>(y)));
         for (long x = 0; x < width; ++x) {
             const long base = y * width + x;
             if (rgb) {
-                data[base] = src[3 * x + 0] / 255.0f;
-                data[base + planeSize] = src[3 * x + 1] / 255.0f;
-                data[base + 2 * planeSize] = src[3 * x + 2] / 255.0f;
+                data[base] = src[4 * x + 0] / 65535.0f;
+                data[base + planeSize] = src[4 * x + 1] / 65535.0f;
+                data[base + 2 * planeSize] = src[4 * x + 2] / 65535.0f;
             } else {
-                data[base] = src[x] / 255.0f;
+                data[base] = src[x] / 65535.0f;
             }
         }
     }

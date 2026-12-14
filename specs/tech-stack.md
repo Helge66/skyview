@@ -106,6 +106,14 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - HEIF-Dekodierung bevorzugt das **ffmpeg-Decoder-Plugin** (`libheif-plugin-ffmpegdec`),
   fällt sonst auf libde265 zurück — deutlich schneller bei großen Bildern.
 - Bilddaten und **Metadaten** werden gemeinsam gespeichert.
+- **16-Bit-Pipeline (2026-12-13):** `ImageDocument` hält 16 Bit pro Kanal
+  (`Format_RGBX64`/`Format_Grayscale16`). Verbindlich für alle Formate mit
+  >8 Bit Quelldaten: **FIT, XISF (UInt16/Float32), TIFF (16/32 Bit), ARW**
+  (volle Quell-Range linear, kein Crush). Reine 8-Bit-Formate (**JPG, PNG,
+  BMP, HEIF**) genügen verlustfreie Hochskalierung ×257 — echte 16-Bit-
+  Verarbeitung dort nicht erforderlich. Nur Monitor-Anzeige und
+  8-Bit-Zielformate quantisieren (Ausnahme Kernprinzip 5, siehe
+  konzepte/MTF-Transformation.md §2.4.2).
 - **Verlustfreiheit (mission.md Kernprinzip 5):** Loader/Writer dürfen weder
   die Auflösung skalieren noch die Qualität reduzieren; losslose Formate
   (FIT, XISF, TIFF, PNG, BMP) verlustfrei schreiben. Nur die Monitor-Anzeige
