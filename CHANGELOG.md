@@ -2,6 +2,13 @@
 
 ## 2026-12-13
 
+- Bugfix: Histogramm im MTF-Fenster zeigte nach Checkbox-Wechsel kurz das alte
+  Bild unter der neuen Kanalauswahl — Kanalmaske und Histogramm-Bild werden jetzt
+  nur noch gemeinsam in setPreviewImage() aktualisiert (auch im Fehlerpfad);
+  Regression-Test histogramFollowsChannelSelection
+
+## 2026-12-13
+
 - MTF-Fenster: Farbbuttons R/G/B als unbeschriftete Checkboxen in jeweiliger
   Kanal-Farbe (rot/grün/blau) ausgeführt
 
