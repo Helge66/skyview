@@ -89,8 +89,8 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 
 **Out of Scope:**
 
-- Sättigung (Phase 8), Curves Transformation (Phase 9), GHS (Phase 10),
-  Arc-Sinus-Transformation (Phase 11) — eigene Phasen am Ende.
+- Sättigung (Phase 9), Curves Transformation (Phase 10), GHS (Phase 11),
+  Arc-Sinus-Transformation (Phase 12) — eigene Phasen am Ende.
 - Analyse-Overlays (Phase 5), Synchronbetrieb (Phase 6), finale
   Oberflächen-Verdrahtung (Phase 7 — das Menü Funktionen → Transformation
   wird in Phase 4 provisorisch direkt verdrahtet).
@@ -103,11 +103,13 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 - Manuelles Funktionsfenster als `QDialog` mit drei Reglern/Eingaben für
   s/m/h; Live-Vorschau auf das aktuelle Bild; OK/Abbrechen steuern
   Übernehmen/Verwerfen (Roadmap Phase 4, abgestimmt 2026-12-12).
-- Autostretch-Parameterbestimmung **perzentil-basiert** aus dem
-  Bildhistogramm (User-Entscheid 2026-12-13), Parameter manuell änderbar.
+- Autostretch-Parameterbestimmung **perzentil-basiert, ungerkettet pro Kanal**
+  (eigene Parameter aus dem jeweiligen Kanalhistogramm, siehe
+  `../../../konzepte/MTF-Transformation.md` §5; User-Entscheid 2026-12-13),
+  Parameter manuell änderbar.
 - Live-Vorschau des manuellen Stretch direkt am Hauptbild; „Abbrechen"
   stellt das Original wieder her (User-Entscheid 2026-12-13).
-- Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 8** (User-Entscheid
+- Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 9** (User-Entscheid
   2026-12-13: aus Phase 4 in eigene Phase verschoben).
 - Testbild für Stretch-Tests und manuelle Endprüfung:
   `testdata/test-stretch-rgb.fit` (siehe `../roadmap.md` Phase 4,
@@ -117,8 +119,9 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 
 - Phase-4-Umfang exakt wie Roadmap (MTF manuell + Autostretch +
   Dirty-Flag, keine Zusatz-Features).
-- Autostretch: perzentil-basierte Parameterbestimmung aus dem Histogramm.
+- Autostretch: perzentil-basierte Parameterbestimmung aus dem Histogramm,
+  ungerkettet pro Kanal (Korrektur 2026-12-13, siehe Konzept §5).
 - Manueller Stretch: Live-Vorschau am Hauptbild, „Abbrechen" stellt das
   Original wieder her.
-- Sättigung: Skalierungsfaktor 0–200 %, als eigene Phase 8 ausgelagert
+- Sättigung: Skalierungsfaktor 0–200 %, als eigene Phase 9 ausgelagert
   (2026-12-13).

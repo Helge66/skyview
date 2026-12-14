@@ -26,16 +26,19 @@ inkl. Overlay-fähigem Zeichenmodus.
   auch bei log10-Skala) der angezeigten Kanäle.
 - **Kanalwahl:** Farbbild als **RGB — jede Farbe (R, G, B) als eigener
   Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B
-  (Luminanz-Summendarstellung entfällt). **Bei Monobildern (Graustufen) keine
-  Kanalwahl** — das Auswahlfeld bleibt leer/deaktiviert.
+  (Luminanz-Summendarstellung entfällt). Die Kanalwahl erfolgt über die
+  **Farbbuttons R/G/B** im MTF-Fenster (eine Steuerung für Histogramm-Anzeige
+  und MTF-Anwendung — keine separate Combo). **Bei Monobildern (Graustufen)
+  keine Kanalwahl** — die Buttons bleiben leer/deaktiviert.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 - **Größe im MTF-Fenster:** Höhe des Histogramms = **1,5 × sizeHint**
   des Widgets (50 % größer als die automatische Komponentengröße).
 - **Kanalweise MTF (Farbbilder):** Drei Farbbuttons R/G/B im MTF-Fenster wählen,
   auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
-  s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Das Histogramm
-  zeigt die **ausgewählten Kanäle** (bei mehreren: deren Linien). Autostretch:
+  s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Die Buttons steuern
+  zugleich die Histogramm-Anzeige: das Histogramm zeigt die **ausgewählten
+  Kanäle** (bei mehreren: deren Linien). Autostretch:
   **ungekettet** — jeder Kanal einzeln mit eigenen perzentil-basierten Parametern
   (terminologisch korrigiert 2026-12-13: verkettet = alle gemeinsam, ungerkettet
   = einzeln; siehe `../../konzepte/MTF-Transformation.md` §5).
