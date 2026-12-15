@@ -57,8 +57,10 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
      (synchronisiert, z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
    - **Feinabstimmung „1/10" (ergänzt 2026-12-13, Phase 5):** Checkbox „1/10"
      links neben jedem Schieberegler verkleinert dessen Stellbereich auf 1/10 um
-     den aktuellen Wert (z. B. 0,45–0,55 bei 0,5); gilt für die aktuelle
-     Stretch-Sitzung.
+     den aktuellen Wert (z. B. 0,45–0,55 bei 0,5). Die Einstellung kann
+     während der aktuellen Stretch-Sitzung (solange der Stretch nicht auf das
+     Bild angewendet wurde) jederzeit umgeschaltet werden; beim Anwenden wird die
+     aktuelle Schieberegler-Einstellung angewendet.
    - Der während der Histogrammtransformation gewählte **Zoom bleibt erhalten**
      (Vorschau/Bildwechsel setzt Zoom nicht zurück).
    - **Kanalweise Anwendung (ergänzt 2026-12-13, Phase 5):** Drei Farbbuttons

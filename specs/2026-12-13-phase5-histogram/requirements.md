@@ -35,7 +35,9 @@ inkl. Overlay-fähigem Zeichenmodus.
   des Widgets (50 % größer als die automatische Komponentengröße).
 - **Feinabstimmung „1/10":** Checkbox „1/10" links neben jedem s/m/h-Schieberegler
   verkleinert dessen Stellbereich auf 1/10 um den aktuellen Wert (Fenster z. B.
-  0,45–0,55 bei 0,5); Editierfeld bleibt voll, gilt für die aktuelle Sitzung.
+  0,45–0,55 bei 0,5); Editierfeld bleibt voll. Umschaltbar während der aktuellen
+  Stretch-Sitzung (solange der Stretch nicht angewendet wurde); beim Anwenden
+  („Anwenden"/„OK") wird die aktuelle Schieberegler-Einstellung angewendet.
 - **Kanalweise MTF (Farbbilder):** Drei Farbbuttons R/G/B im MTF-Fenster wählen,
   auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
