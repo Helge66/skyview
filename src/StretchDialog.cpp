@@ -25,9 +25,17 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     setWindowTitle(tr("Histogrammtransformation (MTF)"));
     setModal(false); // nicht-modal: Anzeigefenster bleibt bedienbar (Zoom, Shortcutkeys)
 
-    auto makeRow = [this](const QString &label, double value, double min, double max,
-                          QDoubleSpinBox **box, QSlider **slider) {
+    int rowIdx = 0;
+    auto makeRow = [this, &rowIdx](const QString &label, double value, double min, double max,
+                                   QDoubleSpinBox **box, QSlider **slider) {
+        const int idx = rowIdx++;
+        m_windowMin[idx] = min;
+        m_windowMax[idx] = max;
         auto *row = new QHBoxLayout;
+        // Checkbox „1/10" links: Stellbereich des Schiebereglers auf 1/10 um den
+        // aktuellen Wert verkleinern (feinere Einstellung; Spec Phase 4/5).
+        m_scaleBox[idx] = new QCheckBox(QStringLiteral("1/10"), this);
+        m_scaleBox[idx]->setToolTip(tr("Stellbereich des Schiebereglers auf 1/10 um den aktuellen Wert verkleinern"));
         auto *name = new QLabel(label, this);
         name->setMinimumWidth(110);
         *box = new QDoubleSpinBox(this);
@@ -37,15 +45,42 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
         (*box)->setValue(value);
         *slider = new QSlider(Qt::Horizontal, this);
         (*slider)->setRange(0, kSliderSteps);
-        (*slider)->setValue(qRound(value * kSliderSteps));
+        auto mapToSlider = [this, idx](double v) {
+            const double span = m_windowMax[idx] - m_windowMin[idx];
+            return span > 0 ? qRound((v - m_windowMin[idx]) / span * kSliderSteps) : 0;
+        };
+        auto mapFromSlider = [this, idx](int s) {
+            return m_windowMin[idx] + s / double(kSliderSteps) * (m_windowMax[idx] - m_windowMin[idx]);
+        };
+        (*slider)->setValue(mapToSlider(value));
         // Schieberegler <-> Editierfeld synchronisieren (6 Nachkommastellen).
-        connect(*box, &QDoubleSpinBox::valueChanged, this, [this, sliderPtr = *slider](double v) {
-            sliderPtr->setValue(qRound(v * kSliderSteps));
+        connect(*box, &QDoubleSpinBox::valueChanged, this, [this, sliderPtr = *slider, mapToSlider](double v) {
+            sliderPtr->setValue(mapToSlider(v));
             onParameterChanged();
         });
-        connect(*slider, &QSlider::valueChanged, this, [this, boxPtr = *box](int v) {
-            boxPtr->setValue(v / double(kSliderSteps));
+        connect(*slider, &QSlider::valueChanged, this, [this, boxPtr = *box, mapFromSlider](int v) {
+            boxPtr->setValue(mapFromSlider(v));
         });
+        connect(m_scaleBox[idx], &QCheckBox::toggled, this, [this, idx, boxPtr = *box, sliderPtr = *slider, mapToSlider](bool on) {
+            if (!on) {
+                // abgewählt: voller Stellbereich wiederherstellen
+                m_windowMin[idx] = boxPtr->minimum();
+                m_windowMax[idx] = boxPtr->maximum();
+            } else {
+                // 1/10-Fenster um den aktuellen Wert (volle Range [min,max] des Reglers)
+                const double full = boxPtr->maximum() - boxPtr->minimum();
+                const double half = full / 20.0; // Fensterbreite = full/10
+                const double v = boxPtr->value();
+                m_windowMin[idx] = qMax(boxPtr->minimum(), v - half);
+                m_windowMax[idx] = qMin(boxPtr->maximum(), v + half);
+                if (m_windowMax[idx] - m_windowMin[idx] < 1e-12) {
+                    m_windowMin[idx] = boxPtr->minimum();
+                    m_windowMax[idx] = boxPtr->maximum();
+                }
+            }
+            sliderPtr->setValue(mapToSlider(boxPtr->value()));
+        });
+        row->addWidget(m_scaleBox[idx]);
         row->addWidget(name);
         row->addWidget(*slider, 1);
         row->addWidget(*box);

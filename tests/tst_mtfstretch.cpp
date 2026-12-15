@@ -57,6 +57,7 @@ private slots:
     void monoRealDataGrayscaleFallback();
     void channelMaskCrossCheckRealData();
     void histogramFollowsChannelSelection();
+    void scaleCheckboxShrinksSliderWindow();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -493,6 +494,36 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     qDebug() << "hover2:" << hover2 << "expected R:" << expected2.r[maxBin2] << "G:" << expected2.g[maxBin2];
     QVERIFY(hover2.contains(QStringLiteral("R: %1").arg(expected2.r[maxBin2])));
     QVERIFY(hover2.contains(QStringLiteral("G: %1").arg(expected2.g[maxBin2])));
+}
+
+void TestMtfStretch::scaleCheckboxShrinksSliderWindow()
+{
+    // „1/10"-Checkbox: Stellbereich des Schiebereglers = 1/10 um den aktuellen Wert.
+    StretchDialog dlg({0.0, 0.5, 1.0});
+    const auto sliders = dlg.findChildren<QSlider *>();
+    const auto boxes = dlg.findChildren<QDoubleSpinBox *>();
+    QList<QCheckBox *> scaleBoxes;
+    for (QCheckBox *b : dlg.findChildren<QCheckBox *>())
+        if (b->text() == QStringLiteral("1/10"))
+            scaleBoxes << b;
+    QCOMPARE(scaleBoxes.size(), 3);
+    // s-Schieberegler: Wert auf 0.5 setzen -> Fenster [0.45, 0.55]; voller Hub -> 0.55
+    boxes.first()->setValue(0.5);
+    scaleBoxes.first()->setChecked(true);
+    sliders.first()->setValue(1000000);
+    QVERIFY(qAbs(boxes.first()->value() - 0.55) < 1e-6);
+    sliders.first()->setValue(0);
+    QVERIFY(qAbs(boxes.first()->value() - 0.45) < 1e-6);
+    // abwählen -> voller Bereich wiederhergestellt
+    scaleBoxes.first()->setChecked(false);
+    sliders.first()->setValue(1000000);
+    QVERIFY(qAbs(boxes.first()->value() - 1.0) < 1e-6);
+    // m-Schieberegler: Wert 0.5 -> Fenster [0.45, 0.55]
+    scaleBoxes.at(1)->setChecked(true);
+    sliders.at(1)->setValue(1000000);
+    QVERIFY(qAbs(boxes.at(1)->value() - 0.55) < 1e-6);
+    sliders.at(1)->setValue(0);
+    QVERIFY(qAbs(boxes.at(1)->value() - 0.45) < 1e-6);
 }
 
 QTEST_MAIN(TestMtfStretch)

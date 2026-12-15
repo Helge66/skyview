@@ -67,5 +67,8 @@ private:
     QSlider *m_sSlider = nullptr;
     QSlider *m_mSlider = nullptr;
     QSlider *m_hSlider = nullptr;
+    QCheckBox *m_scaleBox[3] = {nullptr, nullptr, nullptr}; // „1/10"-Feinabstimmung pro Schieberegler
+    double m_windowMin[3] = {0.0, 0.0, 0.0}; // Stellbereich (1/10-Fenster) pro Schieberegler
+    double m_windowMax[3] = {1.0, 1.0, 1.0};
     QTimer *m_debounce = nullptr; // Neuberechnung erst nach ~300 ms Stillstand
 };

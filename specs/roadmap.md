@@ -153,6 +153,12 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   wie Siril; Autostretch nutzt separat perzentil-basierte Defaults.
   Schieberegler mit Debounce gemäß Querschnitt (Neuberechnung erst nach
   ~300 ms Stillstand, Busy-Cursor währenddessen).
+  **Feinabstimmung „1/10":** Zu jedem der drei Schieberegler (s/m/h) gibt es
+  links eine Checkbox **„1/10"**, die den Stellbereich des Schiebereglers auf
+  **1/10 um den aktuellen Wert** verkleinert (z. B. bei 0,5: 0,45–0,55) — bei
+  gleicher Schieberegler-Auflösung für feinere Einstellungen; das Editierfeld
+  bleibt im vollen Bereich. Gilt für die aktuelle Stretch-Sitzung (bis zum
+  Schließen des Fensters).
   **Kanalweise Anwendung bei Farbbildern:** Drei **Farb-Checkboxen** im
   MTF-Fenster wählen, auf welchen Kanal die aktuelle Histogrammtransformation
   angewendet wird (mehrere Kanäle gleichzeitig möglich; Voreinstellung alle

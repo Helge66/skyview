@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- MTF-Fenster: „1/10"-Checkbox links neben jedem s/m/h-Schieberegler verkleinert
+  dessen Stellbereich auf 1/10 um den aktuellen Wert (feinere Einstellung);
+  Test scaleCheckboxShrinksSliderWindow; Specs ergänzt
+
+## 2026-12-13
+
 - Histogramm: abgewählte Kanäle (Farb-Checkbox aus) werden dunkler dargestellt,
   nicht mehr ausgeblendet; Tooltip zeigt alle Kanäle; Specs ergänzt
 

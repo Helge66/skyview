@@ -55,6 +55,10 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
    - Die Parametereinstellung (s/m/h) muss **mindestens 6 Nachkommastellen**
      erlauben und als **Schieberegler und Editierfeld** kombiniert erfolgen
      (synchronisiert, z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
+   - **Feinabstimmung „1/10" (ergänzt 2026-12-13, Phase 5):** Checkbox „1/10"
+     links neben jedem Schieberegler verkleinert dessen Stellbereich auf 1/10 um
+     den aktuellen Wert (z. B. 0,45–0,55 bei 0,5); gilt für die aktuelle
+     Stretch-Sitzung.
    - Der während der Histogrammtransformation gewählte **Zoom bleibt erhalten**
      (Vorschau/Bildwechsel setzt Zoom nicht zurück).
    - **Kanalweise Anwendung (ergänzt 2026-12-13, Phase 5):** Drei Farbbuttons

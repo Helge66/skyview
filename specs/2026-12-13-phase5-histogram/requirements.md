@@ -33,6 +33,9 @@ inkl. Overlay-fähigem Zeichenmodus.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 - **Größe im MTF-Fenster:** Höhe des Histogramms = **1,5 × sizeHint**
   des Widgets (50 % größer als die automatische Komponentengröße).
+- **Feinabstimmung „1/10":** Checkbox „1/10" links neben jedem s/m/h-Schieberegler
+  verkleinert dessen Stellbereich auf 1/10 um den aktuellen Wert (Fenster z. B.
+  0,45–0,55 bei 0,5); Editierfeld bleibt voll, gilt für die aktuelle Sitzung.
 - **Kanalweise MTF (Farbbilder):** Drei Farbbuttons R/G/B im MTF-Fenster wählen,
   auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
