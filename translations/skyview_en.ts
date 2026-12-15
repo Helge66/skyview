@@ -4,6 +4,14 @@
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Autostretch</source>
+        <translation>Autostretch</translation>
+    </message>
+    <message>
+        <source>linked</source>
+        <translation>linked</translation>
+    </message>
+    <message>
         <source>Datei</source>
         <translation>File</translation>
     </message>

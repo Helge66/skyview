@@ -26,6 +26,8 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     setModal(false); // nicht-modal: Anzeigefenster bleibt bedienbar (Zoom, Shortcutkeys)
 
     int rowIdx = 0;
+    // Feste Feinabstimmungs-Fenster pro Regler (Spec 2026-12-13): s: 0–0,1, m: 0,4–0,6, h: 0,9–1,0
+    static const double kFineWindow[3][2] = {{0.0, 0.1}, {0.4, 0.6}, {0.9, 1.0}};
     auto makeRow = [this, &rowIdx](const QString &label, double value, double min, double max,
                                    QDoubleSpinBox **box, QSlider **slider) {
         const int idx = rowIdx++;
@@ -61,24 +63,24 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
         connect(*slider, &QSlider::valueChanged, this, [this, boxPtr = *box, mapFromSlider](int v) {
             boxPtr->setValue(mapFromSlider(v));
         });
-        connect(m_scaleBox[idx], &QCheckBox::toggled, this, [this, idx, boxPtr = *box, sliderPtr = *slider, mapToSlider](bool on) {
-            if (!on) {
-                // abgewählt: voller Stellbereich wiederherstellen
+        connect(m_scaleBox[idx], &QCheckBox::toggled, this, [this, idx, boxPtr = *box, sliderPtr = *slider, mapFromSlider](bool on) {
+            // Semantik (Spec 2026-12-13): Checkbox ändert NICHT die Schieberegler-Position,
+            // sondern die Interpretation: angehakt festes Fenster pro Regler
+            // (s: 0–0,1, m: 0,4–0,6, h: 0,9–1,0), abgehakt Basis 0–1 (volle Range).
+            // Der neue Wert erscheint im Editierfeld.
+            if (on) {
+                m_windowMin[idx] = kFineWindow[idx][0];
+                m_windowMax[idx] = kFineWindow[idx][1];
+            } else {
                 m_windowMin[idx] = boxPtr->minimum();
                 m_windowMax[idx] = boxPtr->maximum();
-            } else {
-                // 1/10-Fenster um den aktuellen Wert (volle Range [min,max] des Reglers)
-                const double full = boxPtr->maximum() - boxPtr->minimum();
-                const double half = full / 20.0; // Fensterbreite = full/10
-                const double v = boxPtr->value();
-                m_windowMin[idx] = qMax(boxPtr->minimum(), v - half);
-                m_windowMax[idx] = qMin(boxPtr->maximum(), v + half);
-                if (m_windowMax[idx] - m_windowMin[idx] < 1e-12) {
-                    m_windowMin[idx] = boxPtr->minimum();
-                    m_windowMax[idx] = boxPtr->maximum();
-                }
             }
-            sliderPtr->setValue(mapToSlider(boxPtr->value()));
+            // Schieberegler-Position bleibt stehen; nur der angezeigte Wert ändert sich.
+            {
+                QSignalBlocker blocker(boxPtr);
+                boxPtr->setValue(mapFromSlider(sliderPtr->value()));
+            }
+            onParameterChanged();
         });
         row->addWidget(m_scaleBox[idx]);
         row->addWidget(name);

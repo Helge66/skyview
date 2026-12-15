@@ -124,7 +124,7 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
 - **Manueller Stretch:** Histogramm-Transformation im Funktionsfenster
   über das Menü **Funktionen → Transformation → Histogrammtransformation**.
   Das Funktionsfenster erlaubt die Einstellung der MTF-Parameter
-  **Schwarzwert (s), Mitteltöne (m), Weißwert (h)** am aktuellen Bild
+  **Schwarzpunkt (s), Mitteltöne (m), Weißpunkt (h)** am aktuellen Bild
   (Parameter siehe `konzepte/MTF-Transformation.md` §1). Die Änderung der
   Parameter wird **direkt (live) auf das aktuelle Bild angewendet**.
   „OK“ übernimmt die Änderung, „Abbrechen“ verwirft sie; das Funktionsfenster
@@ -150,31 +150,42 @@ Endprüfung): `testdata/test-stretch-rgb.fit`.
   enthaltenen Komponenten vorgegeben ist** (d. h. 2,5 × minimumSizeHint des
   Dialog-Inhalts, z. B. 2,5 × sizeHint des Layouts).
   Startwerte des Fensters: **s=0, h=1 (voller Bereich, kein Clip), m=0,5** —
-  wie Siril; Autostretch nutzt separat perzentil-basierte Defaults.
+  wie Siril; Autostretch nutzt separat sigma-/zielhelligkeits-basierte Defaults
+  (siehe `konzepte/MTF-Transformation.md` §6).
   Schieberegler mit Debounce gemäß Querschnitt (Neuberechnung erst nach
   ~300 ms Stillstand, Busy-Cursor währenddessen).
-  **Feinabstimmung „1/10":** Zu jedem der drei Schieberegler (s/m/h) gibt es
-  links eine Checkbox **„1/10"**, die den Stellbereich des Schiebereglers auf
-  **1/10 um den aktuellen Wert** verkleinert (z. B. bei 0,5: 0,45–0,55) — bei
-  gleicher Schieberegler-Auflösung für feinere Einstellungen; das Editierfeld
-  bleibt im vollen Bereich. Die Einstellung kann **während der aktuellen
-  Stretch-Sitzung** (solange der Stretch noch nicht auf das Bild angewendet
-  wurde) jederzeit umgeschaltet werden; beim Anwenden („Anwenden"/„OK") wird
-  die **aktuelle Einstellung der Schieberegler** auf das Bild angewendet.
+  **Feinabstimmung pro Regler:** Zu jedem der drei Schieberegler (s/m/h) gibt
+  es links eine Checkbox. Ist sie gesetzt, **bleibt der Schieberegler an seiner
+  Position**, aber die Position wird auf Basis eines festen 1/10-Fensters
+  interpretiert (statt 0–1) — bei gleicher Schieberegler-Auflösung für feinere
+  Einstellungen:
+  - **Schwarzpunkt (s):** Basis **0–0,1**
+  - **Mitteltöne (m):** Basis **0,4–0,6**
+  - **Weißpunkt (h):** Basis **0,9–1,0**
+  Ist die Checkbox deaktiviert, wird die Position auf Basis **0–1** interpretiert.
+  Der so ermittelte Wert wird wie gehabt im Editierfeld angezeigt. Die Einstellung
+  kann **während der aktuellen Stretch-Sitzung** (solange der Stretch noch
+  nicht auf das Bild angewendet wurde) jederzeit umgeschaltet werden; beim
+  Anwenden („Anwenden"/„OK") wird die **aktuelle Einstellung der
+  Schieberegler** auf das Bild angewendet.
   **Kanalweise Anwendung bei Farbbildern:** Drei **Farb-Checkboxen** im
   MTF-Fenster wählen, auf welchen Kanal die aktuelle Histogrammtransformation
   angewendet wird (mehrere Kanäle gleichzeitig möglich; Voreinstellung alle
   drei = RGB). Die Checkboxen haben **keine Beschriftung** und sind in der
   **jeweiligen Kanal-Farbe** (R = rot, G = grün, B = blau) eingefärbt.
   Ein gemeinsamer Parametersatz (s/m/h) — siehe
-  `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farbbuttons.
+  `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farb-Checkboxen.
   Die Farb-Checkboxen steuern **zugleich die Histogramm-Anzeige** — es gibt keine
   separate Kanalwahl-Combo. **Ausgewählte Kanäle** werden als Linie in voller
   Kanal-Farbe gezeigt, **abgewählte Kanäle dunkler** (nicht ausgeblendet).
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
-  Manipulation gewertet, Parameter manuell änderbar; **ungekettet** — jeder
-  Farbkanal wird einzeln gestreckt (eigene perzentil-basierte Parameter pro
-  Kanal, siehe `konzepte/MTF-Transformation.md` §5).
+  Manipulation gewertet, Parameter manuell änderbar; sigma- und
+  zielhelligkeits-basiert nach `konzepte/MTF-Transformation.md` §6 (s = Peak −
+  2,8σ, h = 1,0, m so dass Hintergrund-Median auf 0,25 fällt). **Verkettet/
+  ungerkettet** über die Einstellung **„Linked"** im Menü Einstellungen (Default
+  **aus = ungerkettet**, jeder Kanal einzeln mit eigenen Parametern; an =
+  **verkettet**, alle Kanäle gemeinsam). Gilt nur für Autostretch, nicht für die
+  manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
 Sättigung (Phase 9), Curves Transformation (Phase 10), Generalised Hyperbolic
@@ -245,7 +256,11 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
   Tilt, Metadaten als Funktionsfenster), Funktionen (Submenü
   „Transformation" mit „Histogrammtransformation" sowie „Sättigung"),
-  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe
+  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle, **eine Zeile zur
+  Autostretch-Einstellung: „Autostretch <Checkbox an/aus> linked <Checkbox
+  gekettet>" — unbedingt in einer Zeile**; aus Funktionen hierher verschoben;
+  „linked" an = verkettet, aus = ungerkettet, Default aus; steuert nur den
+  Autostretch), Hilfe
   („Über skyview" mit Programminformation und Versionsnummer gemäß
   `tech-stack.md` „Versionierung").
 - Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im

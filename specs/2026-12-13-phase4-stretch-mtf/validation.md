@@ -24,7 +24,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
    außerhalb [s,h] gewolltes Clipping auf 0 bzw. 1.
 4. **Manueller Stretch:** Menü Funktionen → Transformation →
    Histogrammtransformation öffnet das Funktionsfenster; Parameter
-   Schwarzwert/Mitteltöne/Weißwert (s/m/h) werden live auf das aktuelle Bild
+   Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h) werden live auf das aktuelle Bild
    angewendet; „OK" übernimmt (Dirty-Flag gesetzt), „Abbrechen" verwirft
    (Original wiederhergestellt); Fenster schließt nach OK/Abbrechen.
    Das Funktionsfenster ist nicht-modal — Zoom/Shortcutkeys am Anzeigefenster
@@ -46,7 +46,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
    **Realdaten-Check ungerkettet (konzept §5):** Autostretch auf
    `testdata/test-stretch-rgb.fit` muss kanalweise dem Einzel-Stretch auf
    `testdata/test-stretch-r.fit` / `-g.fit` / `-b.fit` (mono) entsprechen —
-   eigene perzentil-basierte Parameter pro Kanal.
+   eigene sigma-/zielhelligkeits-basierte Parameter pro Kanal (konzept §6).
 6. **Rückfrage ungespeicherte Manipulationen:** nach einer übernommenen
    Manipulation (Dirty-Flag) erscheint vor dem Laden eines neuen Bildes die
    Rückfrage (Phase 2); nicht bei Autostretch.

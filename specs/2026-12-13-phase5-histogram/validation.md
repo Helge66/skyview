@@ -31,15 +31,15 @@ Verzeichnis.
    (Render-Ausgabe mit Alpha) prüfbar. Darstellung als Liniengraph; Hover
    über dem Anzeigefeld zeigt per Tooltip den Y-Wert (Rohwert) an der
    Maus-X-Position — per Test des Tooltip-Textes prüfbar.
-6. **MTF-Einbindung:** Farbbuttons R/G/B im MTF-Fenster (nicht bei Graustufen)
+6. **MTF-Einbindung:** Farb-Checkboxen R/G/B im MTF-Fenster (nicht bei Graustufen)
    wählen die Kanäle, auf die die aktuelle MTF angewendet wird; Histogramm zeigt
    die ausgewählten Kanäle. Per Unit-Test: MTF wirkt nur auf ausgewählte Kanäle,
    nicht ausgewählte bleiben bitgenau unverändert.
    **Realdaten-Kreuzcheck:** MTF nur auf Kanal R von `testdata/test-stretch-rgb.fit`
-   anwenden (Farbbutton R) muss dem Stretch von `testdata/test-stretch-r.fit`
+   anwenden (Farb-Checkbox R) muss dem Stretch von `testdata/test-stretch-r.fit`
    (mono) entsprechen — analog G/B mit `test-stretch-g.fit` / `test-stretch-b.fit`.
 6b. **Graustufen-Pfad:** Mit mono-Testbild `testdata/test-stretch-r.fit` prüfen:
-   Farbbuttons deaktiviert, Histogramm zeigt eine Mono-Linie (Maske 0),
+   Farb-Checkboxen deaktiviert, Histogramm zeigt eine Mono-Linie (Maske 0),
    `Histogram::computeAll` liefert r==g==b==mono.
 6a. Im Histogrammtransformationsfenster wird oberhalb der
    Schieberegler das Histogramm des aktuell dargestellten (Preview-)Bildes
@@ -55,3 +55,11 @@ Verzeichnis.
 8. **Doku aktuell:** `README.md`, `CLASS-DIAGRAM.md` (neue Klasse
    `HistogramWidget` + Histogramm-Modul) und `CHANGELOG.md` aktualisiert;
    Version 0.5.0.
+
+## Ergebnis (2026-12-13)
+
+- Build fehlerfrei; CTest 7/7 grün (tst_fitsloader, tst_mainwindow,
+  tst_errordialog, tst_imageio, tst_imageview, tst_mtfstretch, tst_histogram).
+- Manuelle Endprüfung mit `testdata/test-stretch-rgb.fit`: bestanden
+  (Product Owner, 2026-12-13).
+- Phase 5 abgeschlossen — Release 0.5.0.

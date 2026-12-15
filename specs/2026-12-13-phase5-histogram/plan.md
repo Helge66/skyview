@@ -31,7 +31,7 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
   - X-Achse = Helligkeit (256 Bins), Y-Achse = Anzahl Bildpunkte pro Stufe.
   - Umschaltbar linear / nichtlinear (Y-Achse log10-skaliert, 0-Werte als
     kleinster darstellbarer Wert).
-  - Kanalwahl über Farbbuttons RGB (drei Linien) / R / G / B (bei Farbbildern
+  - Kanalwahl über Farb-Checkboxen RGB (drei Linien) / R / G / B (bei Farbbildern
     umschaltbar; eine Steuerung für Histogramm-Anzeige und MTF-Anwendung);
     bei Monobildern keine Kanalwahl (Buttons leer/deaktiviert).
   - Optionaler halbtransparenter Zeichenmodus (Overlay-Nutzung in Phase 6).

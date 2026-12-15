@@ -38,14 +38,14 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 1. **MTF-Kern:** Implementierung der MTF-Transformation
    (`konzepte/MTF-Transformation.md` §3 Forward, §4 Inverse) auf
    normalisierten Pixelwerten `x ∈ [0,1]` in `double`, Parameter
-   `s` (Schwarzwert/shadows/lo), `m` (Mitteltöne/midtones), `h` (Weißwert/
-   highlights/hi) — absolute Werte in [0,1], parametr semantics wie in Siril
+   `s` (Schwarzpunkt/shadows/lo), `m` (Mitteltöne/midtones), `h` (Weißpunkt/
+   highlights/hi) — absolute Werte in [0,1], Parametersemantik wie in Siril
    (`src/filters/mtf.c`), Randbedingungen aus §2.1–2.3 (u. a. `0 ≤ s < h ≤ 1`,
    `0 < m < 1`; ungültige Parameter abweisen). Identität bei m=0,5 auf [s,h],
    Fixpunkt MTF(s+m(h−s))=0,5.
 2. **Manueller Stretch:** Funktionsfenster über das Menü **Funktionen →
    Transformation → Histogrammtransformation** mit Einstellung der Parameter
-   Schwarzwert/Mitteltöne/Weißwert (s/m/h). Parameteränderungen werden live
+   Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h). Parameteränderungen werden live
    auf das aktuelle Bild angewendet; **„OK" übernimmt, „Abbrechen" verwirft**
    die Änderung; das Fenster schließt nach OK/Abbrechen.
    - Das Funktionsfenster ist **nicht-modal**: Während der Bearbeitung muss
@@ -55,15 +55,16 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
    - Die Parametereinstellung (s/m/h) muss **mindestens 6 Nachkommastellen**
      erlauben und als **Schieberegler und Editierfeld** kombiniert erfolgen
      (synchronisiert, z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
-   - **Feinabstimmung „1/10" (ergänzt 2026-12-13, Phase 5):** Checkbox „1/10"
-     links neben jedem Schieberegler verkleinert dessen Stellbereich auf 1/10 um
-     den aktuellen Wert (z. B. 0,45–0,55 bei 0,5). Die Einstellung kann
-     während der aktuellen Stretch-Sitzung (solange der Stretch nicht auf das
-     Bild angewendet wurde) jederzeit umgeschaltet werden; beim Anwenden wird die
-     aktuelle Schieberegler-Einstellung angewendet.
+   - **Feinabstimmung pro Regler (ergänzt 2026-12-13, Phase 5; Semantik korrigiert
+     2026-12-13):** Checkbox links neben jedem Schieberegler. Angehakt: Schieberegler
+     bleibt an seiner Position, wird aber auf Basis eines festen Fensters
+     interpretiert — **s: 0–0,1, m: 0,4–0,6, h: 0,9–1,0**; abgehakt: Basis **0–1**.
+     Der ermittelte Wert erscheint wie gehabt im Editierfeld. Umschaltbar während der
+     aktuellen Stretch-Sitzung (solange nicht angewendet); beim Anwenden gilt
+     die aktuelle Schieberegler-Einstellung.
    - Der während der Histogrammtransformation gewählte **Zoom bleibt erhalten**
      (Vorschau/Bildwechsel setzt Zoom nicht zurück).
-   - **Kanalweise Anwendung (ergänzt 2026-12-13, Phase 5):** Drei Farbbuttons
+   - **Kanalweise Anwendung (ergänzt 2026-12-13, Phase 5):** Drei Farb-Checkboxen
      R/G/B wählen, auf welchen Kanal die aktuelle MTF angewendet wird (mehrere
      gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz s/m/h —
      siehe `../../../konzepte/MTF-Transformation.md` §5 und
@@ -72,8 +73,9 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
      enthaltenen Komponenten vorgegeben ist** (2,5 × minimumSizeHint des
      Dialog-Inhalts).
    - Startwerte des Funktionsfensters: **s=0, h=1 (voller Bereich, kein Clip),
-     m=0,5** — wie Siril; erst der Anwender setzt Schwarz-/Weißwert. Der
-     Autostretch nutzt weiterhin die perzentil-basierten Defaults (2026-12-13).
+     m=0,5** — wie Siril; erst der Anwender setzt Schwarz-/Weißpunkt. Der
+     Autostretch nutzt sigma-/zielhelligkeits-basierte Defaults nach Konzept §6
+     (2026-12-13).
    - Debounce der Schieberegler gemäß Querschnitt (`../roadmap.md`): ~300 ms
      Stillstand, Busy-Cursor auch im Funktionsfenster.
    - **„Anwenden"-Button:** wendet die eingestellte Streckung temporär
@@ -109,10 +111,11 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 - Manuelles Funktionsfenster als `QDialog` mit drei Reglern/Eingaben für
   s/m/h; Live-Vorschau auf das aktuelle Bild; OK/Abbrechen steuern
   Übernehmen/Verwerfen (Roadmap Phase 4, abgestimmt 2026-12-12).
-- Autostretch-Parameterbestimmung **perzentil-basiert, ungerkettet pro Kanal**
-  (eigene Parameter aus dem jeweiligen Kanalhistogramm, siehe
-  `../../../konzepte/MTF-Transformation.md` §5; User-Entscheid 2026-12-13),
-  Parameter manuell änderbar.
+- Autostretch-Parameterbestimmung **histogrammbasiert** nach
+  `../../../konzepte/MTF-Transformation.md` §6 (s = Peak − 2,8σ, h = 1,0,
+  m aus Zielhelligkeit 0,25; abgelöst: Perzentil-Ansatz). **Verkettet/
+  ungerkettet** über „Linked" im Menü Einstellungen (Default **aus = ungerkettet**;
+  gilt nur für Autostretch), Parameter manuell änderbar.
 - Live-Vorschau des manuellen Stretch direkt am Hauptbild; „Abbrechen"
   stellt das Original wieder her (User-Entscheid 2026-12-13).
 - Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 9** (User-Entscheid
@@ -125,8 +128,8 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 
 - Phase-4-Umfang exakt wie Roadmap (MTF manuell + Autostretch +
   Dirty-Flag, keine Zusatz-Features).
-- Autostretch: perzentil-basierte Parameterbestimmung aus dem Histogramm,
-  ungerkettet pro Kanal (Korrektur 2026-12-13, siehe Konzept §5).
+- Autostretch: histogrammbasierte Parameterbestimmung (sigma-clip + Zielhelligkeit,
+  Konzept §6), ungerkettet pro Kanal (Korrektur 2026-12-13, siehe Konzept §5/§6).
 - Manueller Stretch: Live-Vorschau am Hauptbild, „Abbrechen" stellt das
   Original wieder her.
 - Sättigung: Skalierungsfaktor 0–200 %, als eigene Phase 9 ausgelagert

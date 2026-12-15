@@ -2,6 +2,8 @@
 // Randbedingungen, Roundtrip, Autostretch-Parameter, Dirty-Flag-Verhalten, Menü.
 #include <QtTest>
 #include <QCheckBox>
+#include <QLabel>
+#include <QWidgetAction>
 #include <QDoubleSpinBox>
 #include <QMenu>
 #include <QMenuBar>
@@ -58,6 +60,7 @@ private slots:
     void channelMaskCrossCheckRealData();
     void histogramFollowsChannelSelection();
     void scaleCheckboxShrinksSliderWindow();
+    void autoStretchSigmaTarget();
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -206,11 +209,43 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
             hasHisto = true;
     }
     QVERIFY2(hasHisto, "Eintrag Histogrammtransformation fehlt");
-    bool hasAuto = false;
-    for (QAction *a : functions->actions())
-        if (a->text().contains(QStringLiteral("Autostretch")))
-            hasAuto = true;
-    QVERIFY2(hasAuto, "Eintrag Autostretch fehlt");
+    // Autostretch-Zeile „Autostretch <✓> linked <✓>" liegt als EINE Zeile im Menü
+    // Einstellungen (QWidgetAction), nicht in Funktionen.
+    QMenu *settings = nullptr;
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>()) {
+        if (menu->title() == QStringLiteral("Einstellungen") || menu->title() == QStringLiteral("Settings"))
+            settings = menu;
+    }
+    QVERIFY2(settings != nullptr, "Menü Einstellungen fehlt");
+    QWidgetAction *rowAction = nullptr;
+    for (QAction *a : settings->actions())
+        if (auto *wa = qobject_cast<QWidgetAction *>(a))
+            rowAction = wa;
+    QVERIFY2(rowAction != nullptr, "Autostretch-Zeile (QWidgetAction) fehlt im Menü Einstellungen");
+    QWidget *row = rowAction->defaultWidget();
+    QVERIFY(row != nullptr);
+    const auto checks = row->findChildren<QCheckBox *>();
+    QCOMPARE(checks.size(), 2); // an/aus + gekettet in einer Zeile
+    const auto labels = row->findChildren<QLabel *>();
+    bool hasAutoLabel = false, hasLinkedLabel = false;
+    for (QLabel *l : labels) {
+        if (l->text().contains(QStringLiteral("Autostretch")))
+            hasAutoLabel = true;
+        if (l->text().contains(QStringLiteral("linked")))
+            hasLinkedLabel = true;
+    }
+    QVERIFY2(hasAutoLabel && hasLinkedLabel, "Zeile muss Autostretch + linked enthalten");
+    QVERIFY(!w.linkedAutoStretch()); // Default aus = ungerkettet
+    // Autostretch verkettet: ein Parametersatz aus kombiniertem Histogramm
+    QImage img(4, 1, QImage::Format_RGBX64);
+    quint16 *px = reinterpret_cast<quint16 *>(img.scanLine(0));
+    px[0] = 1000; px[1] = 2000; px[2] = 3000; px[3] = 65535;
+    px[4] = 1010; px[5] = 2010; px[6] = 3010; px[7] = 65535;
+    px[8] = 1020; px[9] = 2020; px[10] = 3020; px[11] = 65535;
+    px[12] = 1030; px[13] = 2030; px[14] = 3030; px[15] = 65535;
+    const MtfStretch::Parameters linked = MtfStretch::estimateAutoLinked(img);
+    QVERIFY(MtfStretch::isValid(linked));
+    QCOMPARE(linked.h, 1.0);
 }
 
 void TestMtfStretch::dialogSixDecimalsAndReset()
@@ -507,23 +542,55 @@ void TestMtfStretch::scaleCheckboxShrinksSliderWindow()
         if (b->text() == QStringLiteral("1/10"))
             scaleBoxes << b;
     QCOMPARE(scaleBoxes.size(), 3);
-    // s-Schieberegler: Wert auf 0.5 setzen -> Fenster [0.45, 0.55]; voller Hub -> 0.55
-    boxes.first()->setValue(0.5);
+    // Semantik: Checkbox „1/10" ändert NICHT die Schieberegler-Position, sondern die
+    // Interpretation der Position (Basis 0–0,1 statt 0–1).
+    boxes.first()->setValue(0.5); // s-Schieberegler auf Position 0.5
+    const int pos = sliders.first()->value();
+    QCOMPARE(pos, 500000);
+    scaleBoxes.first()->setChecked(true); // angehakt: Position 0.5 -> Basis 0–0,1 -> Wert 0.05
+    QCOMPARE(sliders.first()->value(), pos); // Position unverändert
+    QVERIFY(qAbs(boxes.first()->value() - 0.05) < 1e-6);
+    scaleBoxes.first()->setChecked(false); // abgehakt: Basis 0–1 -> Wert 0.5
+    QCOMPARE(sliders.first()->value(), pos);
+    QVERIFY(qAbs(boxes.first()->value() - 0.5) < 1e-6);
+    // voller Sliderhub bei angehakter Checkbox -> 0.1 (s-Basis 0–0,1)
     scaleBoxes.first()->setChecked(true);
     sliders.first()->setValue(1000000);
-    QVERIFY(qAbs(boxes.first()->value() - 0.55) < 1e-6);
+    QVERIFY(qAbs(boxes.first()->value() - 0.1) < 1e-6);
     sliders.first()->setValue(0);
-    QVERIFY(qAbs(boxes.first()->value() - 0.45) < 1e-6);
-    // abwählen -> voller Bereich wiederhergestellt
-    scaleBoxes.first()->setChecked(false);
-    sliders.first()->setValue(1000000);
-    QVERIFY(qAbs(boxes.first()->value() - 1.0) < 1e-6);
-    // m-Schieberegler: Wert 0.5 -> Fenster [0.45, 0.55]
-    scaleBoxes.at(1)->setChecked(true);
+    QVERIFY(qAbs(boxes.first()->value()) < 1e-6);
+    // feste Fenster pro Regler: m -> 0,4–0,6 ; h -> 0,9–1,0
+    scaleBoxes.at(1)->setChecked(true); // Mitteltöne
     sliders.at(1)->setValue(1000000);
-    QVERIFY(qAbs(boxes.at(1)->value() - 0.55) < 1e-6);
+    QVERIFY(qAbs(boxes.at(1)->value() - 0.6) < 1e-6);
     sliders.at(1)->setValue(0);
-    QVERIFY(qAbs(boxes.at(1)->value() - 0.45) < 1e-6);
+    QVERIFY(qAbs(boxes.at(1)->value() - 0.4) < 1e-6);
+    scaleBoxes.at(1)->setChecked(false);
+    scaleBoxes.at(2)->setChecked(true); // Weißpunkt
+    sliders.at(2)->setValue(1000000);
+    QVERIFY(qAbs(boxes.at(2)->value() - 1.0) < 1e-6);
+    sliders.at(2)->setValue(0);
+    QVERIFY(qAbs(boxes.at(2)->value() - 0.9) < 1e-6);
+}
+
+void TestMtfStretch::autoStretchSigmaTarget()
+{
+    // Konzept §6: h fix 1,0; s = Peak - 2,8 sigma; m so, dass MTF(Hintergrund-Median) = 0,25.
+    QImage img(100, 100, QImage::Format_Grayscale16);
+    for (int y = 0; y < 100; ++y) {
+        quint16 *line = reinterpret_cast<quint16 *>(img.scanLine(y));
+        for (int x = 0; x < 100; ++x)
+            line[x] = quint16(1000 + (x * 7 + y * 13) % 50); // Hintergrund-Cluster um 1000
+    }
+    const MtfStretch::AutoParameters a = MtfStretch::estimateAuto(img);
+    const MtfStretch::Parameters &p = a.mono;
+    QVERIFY(MtfStretch::isValid(p));
+    QCOMPARE(p.h, 1.0); // fix, Sättigung
+    QVERIFY(p.s < p.h);
+    // Hintergrund-Median ~ 1000..1049 -> x_p ~ 0,016; MTF(x_p) muss ~0,25 sein
+    const double xp = 1024.0 / 65535.0;
+    const double y = MtfStretch::apply(xp, p);
+    QVERIFY(qAbs(y - 0.25) < 0.05); // Zielhelligkeit 0,25 (Toleranz wegen Median-Schätzung)
 }
 
 QTEST_MAIN(TestMtfStretch)

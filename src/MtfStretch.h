@@ -36,8 +36,8 @@ constexpr int kChannelAll = kChannelR | kChannelG | kChannelB;
 // auf den einen Kanal. Wirft SkyviewError bei ungültigen Parametern.
 QImage applyToImage(const QImage &image, const Parameters &p, int channelMask = kChannelAll);
 
-// Autostretch-Parameter, ungerkettet pro Kanal (konzept §5): jeder Kanal einzeln
-// perzentil-basiert (s = 1 %-Perzentil, h = 99 %-Perzentil, m = 0,5).
+// Autostretch-Parameter, ungerkettet pro Kanal (konzept §5/§6): jeder Kanal einzeln
+// sigma-/zielhelligkeits-basiert (s = Peak − 2,8σ, h = 1,0, m aus Zielhelligkeit 0,25).
 struct AutoParameters {
     Parameters mono; // Graustufen
     Parameters r;
@@ -45,5 +45,9 @@ struct AutoParameters {
     Parameters b;
 };
 AutoParameters estimateAuto(const QImage &image);
+
+// Autostretch verkettet (Linked an): ein Parametersatz aus dem kombinierten
+// Histogramm aller Kanäle (Luminanz-nahe) für alle Kanäle gemeinsam (konzept §6).
+Parameters estimateAutoLinked(const QImage &image);
 
 } // namespace MtfStretch

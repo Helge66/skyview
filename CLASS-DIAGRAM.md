@@ -148,7 +148,7 @@ classDiagram
   (Phase 4) nach `konzepte/MTF-Transformation.md`: Forward/Inverse in
   `double`, Parameter-Validierung, Auto-Parameter (perzentil-basiert).
 - **`StretchDialog`** (`src/StretchDialog.*`) — Funktionsfenster Manueller
-  Stretch (Schwarzwert/Mitteltöne/Weißwert, Live-Vorschau, OK/Abbrechen).
+  Stretch (Schwarzpunkt/Mitteltöne/Weißpunkt, Live-Vorschau, OK/Abbrechen).
 - **`Histogram`** (`src/Histogram.*`) — Histogramm-Berechnung (Phase 5):
   256 Bins (16-Bit per >>8), Kanäle Mono/RGB/R/G/B, log10-Skalierung.
 - **`HistogramWidget`** (`src/HistogramWidget.*`) — wiederverwendbares

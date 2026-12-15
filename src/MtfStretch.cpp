@@ -11,8 +11,7 @@ namespace {
 constexpr const char *kFunction = "MtfStretch";
 QString tr(const char *s) { return QCoreApplication::translate("MtfStretch", s); }
 
-constexpr double kAutoLowPercentile = 0.01;  // s: 1 %-Perzentil (Autostretch)
-constexpr double kAutoHighPercentile = 0.99; // h: 99 %-Perzentil (Autostretch)
+
 
 double clamp01(double v)
 {
@@ -106,25 +105,74 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int ch
 }
 
 namespace {
-// Ein Kanal perzentil-basiert bestimmen (16 Bit, 65536 Bins): s = 1 %-Perzentil,
-// h = 99 %-Perzentil, m = 0,5; degeneriertes Histogramm -> Identität.
+constexpr double kAutoSigma = 2.8;   // Siril-Standard: s = Peak - 2,8 sigma (konzept §6)
+constexpr double kAutoTargetBg = 0.25; // Zielhelligkeit des Hintergrund-Medians (konzept §6)
+
+// Autostretch-Parameter eines Kanals aus seinem 16-Bit-Histogramm (65536 Bins),
+// sigma-/zielhelligkeits-basiert nach konzept §6:
+//   s = Peak - 2,8*sigma (Sigma-Clipping am Hintergrundpeak, Rauschfuß wird geclippt)
+//   h = 1,0 fix (Sättigung)
+//   m so geloest, dass MTF(x_p) = 0,25 mit x_p = Hintergrund-Median
+// Degeneriertes Histogramm -> Identitaet.
 MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint64 total)
 {
-    MtfStretch::Parameters p;
-    auto percentileValue = [&](double fraction) {
-        const qint64 target = qint64(total * fraction);
-        qint64 cum = 0;
-        for (int i = 0; i < 65536; ++i) {
-            cum += hist[i];
-            if (cum >= target && target > 0)
-                return i / 65535.0;
+    MtfStretch::Parameters p; // Default: Identität
+    if (total <= 0)
+        return p;
+
+    // 1. Hauptpeak des Histogramms (Himmelshintergrund)
+    int peak = 0;
+    for (int i = 0; i < 65536; ++i)
+        if (hist[i] > hist[peak])
+            peak = i;
+
+    // 2. Sigma des Hintergrundpeaks: gewichtete Standardabweichung der Bins <= Peak
+    double sum = 0.0, sumSq = 0.0;
+    qint64 nBg = 0;
+    for (int i = 0; i <= peak; ++i) {
+        const double w = hist[i];
+        sum += w * i;
+        sumSq += w * double(i) * i;
+        nBg += hist[i];
+    }
+    double sigma = 0.0;
+    if (nBg > 1) {
+        const double mean = sum / nBg;
+        sigma = std::sqrt(qMax(0.0, sumSq / nBg - mean * mean));
+    }
+
+    // 3. Schwarzpunkt: Peak - 2,8 sigma, auf [0,1] klammern
+    p.s = qBound(0.0, (peak - kAutoSigma * sigma) / 65535.0, 1.0);
+
+    // 4. Weißpunkt fix 1,0 (Sättigung)
+    p.h = 1.0;
+
+    // 5. Hintergrund-Median x_p: Median des gesamten Kanalhistogramms
+    //    (bei hintergrunddominierten Bildern = Hintergrund-Median)
+    const qint64 half = total / 2;
+    qint64 cum = 0;
+    int median = 0;
+    for (int i = 0; i < 65536; ++i) {
+        cum += hist[i];
+        if (cum > half) {
+            median = i;
+            break;
         }
-        return 1.0;
-    };
-    p.s = percentileValue(kAutoLowPercentile);
-    p.h = percentileValue(kAutoHighPercentile);
-    p.m = 0.5;
-    if (!(p.s < p.h)) { // degeneriertes Histogramm -> Identität
+    }
+    const double xp = median / 65535.0;
+
+    // 6. Mittelton m aus der Zielhelligkeitsbedingung MTF(x_p) = y loesen (y = 0,25).
+    //    Mit t = (x_p - s)/(h - s) und y = (1-m)t/(m+(1-2m)t) nach m aufgeloest:
+    //    m = t*(1-y) / (t + y*(1-2t))
+    const double y = kAutoTargetBg;
+    const double t = qBound(0.0, (xp - p.s) / (p.h - p.s), 1.0);
+    const double denom = t + y * (1.0 - 2.0 * t);
+    double m = 0.5;
+    if (std::fabs(denom) > 1e-12)
+        m = t * (1.0 - y) / denom;
+    p.m = qBound(1e-6, m, 1.0 - 1e-6); // §2.1: 0 < m < 1 exklusiv
+
+    if (!(p.s < p.h)) { // degeneriert -> Identität
         p.s = 0.0;
         p.m = 0.5;
         p.h = 1.0;
@@ -132,6 +180,33 @@ MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint6
     return p;
 }
 } // namespace
+
+MtfStretch::Parameters MtfStretch::estimateAutoLinked(const QImage &image)
+{
+    // Verkettet: gemeinsames Histogramm aller Kanäle (Luminanz-nahe), ein Satz Parameter.
+    if (image.isNull())
+        return Parameters{};
+    const QImage src = image.convertToFormat(
+        (image.format() == QImage::Format_Grayscale8 || image.format() == QImage::Format_Grayscale16)
+            ? QImage::Format_Grayscale16
+            : QImage::Format_RGBX64);
+    const bool gray = src.format() == QImage::Format_Grayscale16;
+    const qint64 total = qint64(src.width()) * src.height() * (gray ? 1 : 3);
+    std::vector<quint32> hist(65536, 0);
+    for (int y = 0; y < src.height(); ++y) {
+        const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
+        for (int x = 0; x < src.width(); ++x) {
+            if (gray) {
+                ++hist[line[x]];
+            } else {
+                ++hist[line[x * 4]];
+                ++hist[line[x * 4 + 1]];
+                ++hist[line[x * 4 + 2]];
+            }
+        }
+    }
+    return autoFromHistogram(hist, total);
+}
 
 MtfStretch::AutoParameters MtfStretch::estimateAuto(const QImage &image)
 {

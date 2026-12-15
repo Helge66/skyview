@@ -27,26 +27,29 @@ inkl. Overlay-fähigem Zeichenmodus.
 - **Kanalwahl:** Farbbild als **RGB — jede Farbe (R, G, B) als eigener
   Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B
   (Luminanz-Summendarstellung entfällt). Die Kanalwahl erfolgt über die
-  **Farbbuttons R/G/B** im MTF-Fenster (eine Steuerung für Histogramm-Anzeige
+  **Farb-Checkboxen R/G/B** im MTF-Fenster (eine Steuerung für Histogramm-Anzeige
   und MTF-Anwendung — keine separate Combo). **Bei Monobildern (Graustufen)
   keine Kanalwahl** — die Buttons bleiben leer/deaktiviert.
 - **Skalierung im MTF-Fenster:** linear/log10 umschaltbar, **Default linear**.
 - **Größe im MTF-Fenster:** Höhe des Histogramms = **1,5 × sizeHint**
   des Widgets (50 % größer als die automatische Komponentengröße).
-- **Feinabstimmung „1/10":** Checkbox „1/10" links neben jedem s/m/h-Schieberegler
-  verkleinert dessen Stellbereich auf 1/10 um den aktuellen Wert (Fenster z. B.
-  0,45–0,55 bei 0,5); Editierfeld bleibt voll. Umschaltbar während der aktuellen
-  Stretch-Sitzung (solange der Stretch nicht angewendet wurde); beim Anwenden
-  („Anwenden"/„OK") wird die aktuelle Schieberegler-Einstellung angewendet.
-- **Kanalweise MTF (Farbbilder):** Drei Farbbuttons R/G/B im MTF-Fenster wählen,
+- **Feinabstimmung pro Regler (Semantik 2026-12-13):** Checkbox links neben jedem
+  s/m/h-Schieberegler. Angehakt: Schieberegler bleibt an seiner Position, wird
+  aber auf Basis eines festen Fensters interpretiert — **s: 0–0,1, m: 0,4–0,6,
+  h: 0,9–1,0**; abgehakt: Basis **0–1**. Der Wert erscheint wie gehabt im
+  Editierfeld. Umschaltbar während der aktuellen Stretch-Sitzung (solange nicht
+  angewendet); beim Anwenden („Anwenden"/„OK") wird die aktuelle
+  Schieberegler-Einstellung angewendet.
+- **Kanalweise MTF (Farbbilder):** Drei Farb-Checkboxen R/G/B im MTF-Fenster wählen,
   auf welchen Kanal die aktuelle Histogrammtransformation angewendet wird
   (mehrere gleichzeitig, Voreinstellung alle drei); gemeinsamer Parametersatz
   s/m/h (konzept `../../konzepte/MTF-Transformation.md` §5). Die Buttons steuern
   zugleich die Histogramm-Anzeige: **ausgewählte Kanäle** als Linie in voller
   Kanal-Farbe, **abgewählte Kanäle dunkler** (nicht ausgeblendet). Autostretch:
-  **ungekettet** — jeder Kanal einzeln mit eigenen perzentil-basierten Parametern
-  (terminologisch korrigiert 2026-12-13: verkettet = alle gemeinsam, ungerkettet
-  = einzeln; siehe `../../konzepte/MTF-Transformation.md` §5).
+  **verkettet/ungekettet** über „Linked" im Menü Einstellungen (Default **aus =
+  ungerkettet** pro Kanal mit eigenen
+  sigma-/zielhelligkeits-basierten Parametern; siehe
+  `../../konzepte/MTF-Transformation.md` §6). Gilt nur für Autostretch.
 
 ## Kontext
 

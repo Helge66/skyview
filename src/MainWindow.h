@@ -52,6 +52,8 @@ public:
     void applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask); // „Anwenden": kumulativ
     void setAutoStretch(bool on);
     bool autoStretch() const { return m_autoStretch; }
+    void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
+    bool linkedAutoStretch() const { return m_linkedAutoStretch; }
     const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
@@ -71,5 +73,6 @@ private:
     QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
     bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
+    bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet
     StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
 };

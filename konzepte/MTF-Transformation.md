@@ -74,7 +74,7 @@ Eigenschaften (identisch zu Siril):
 - **Stetigkeit und monotone Steigerung** auf $[0,1]$; Wertebereich $[0,1]$ (§2.2).
 - **Fixpunkt:** $t=m$ liefert $y=0{,}5$, d. h. $\mathrm{MTF}(s + m\,(h-s)) = 0{,}5$.
 - **Identität:** $m=0{,}5$ ergibt $y=t$ auf $[s,h]$ (unabhängig von $s,h$); außerhalb $[s,h]$ Clip.
-- $s$ (Schwarzwert/lo), $h$ (Weißwert/hi), $m$ (Mitteltöne) absolut in $[0,1]$ wie in Siril.
+- $s$ (Schwarzpunkt/shadows/lo), $h$ (Weißpunkt/highlights/hi), $m$ (Mitteltöne) absolut in $[0,1]$ wie in Siril. UI-Beschriftung im MTF-Fenster: „Schwarzpunkt", „Mitteltöne", „Weißpunkt".
 - Der mittlere Zweig ist eine gebrochenrationale Funktion (Möbius-Transformation in $t$).
 - Außerhalb $[s,h]$ wird geclippt (Shadow-/Highlight-Clip).
 
@@ -102,14 +102,51 @@ Die MTF ist eine **skalare Funktion** (§1–§4, kanal-agnostisch). Bei Farbbil
 $c \in \{R, G, B\}$ gilt $y_c = \mathrm{MTF}(x_c; s, m, h)$ mit **einem
 gemeinsamen Parametersatz** $(s, m, h)$ — die Parameter werden nicht pro Kanal
 getrennt geführt. Welche Kanäle die aktuelle Transformation erhalten, wird im
-MTF-Funktionsfenster über die **Farbbuttons R/G/B** ausgewählt (mehrere Kanäle
+MTF-Funktionsfenster über die **Farb-Checkboxen R/G/B** ausgewählt
+(unbeschriftet, in Kanal-Farbe eingefärbt; mehrere Kanäle
  können gleichzeitig ausgewählt sein; Voreinstellung: alle drei, d. h.
  bisheriges RGB-Verhalten). Nicht ausgewählte Kanäle bleiben unverändert.
 
 - **Mathematik:** identisch zu §3, angewendet auf den jeweiligen Kanal;
   Randbedingungen (§2) gelten unverändert für den gemeinsamen Parametersatz.
-- **Autostretch: ungerkettet** (User-Entscheid 2026-12-13, terminologisch
-  korrigiert): jeder Kanal wird **einzeln** gestreckt — pro Kanal $c$ eigene
-  perzentil-basierte Parameter $(s_c, h_c)$ aus dem Kanalhistogramm, $m_c = 0{,}5$.
+- **Autostretch: ungerkettet** (User-Entscheid 2026-12-13): jeder Kanal wird
+  **einzeln** gestreckt — pro Kanal $c$ eigene Parameter $(s_c, m_c, h_c)$,
+  bestimmt nach §6 (sigma-/zielhelligkeits-basiert, Siril-kompatibel; der
+  frühere perzentil-basierte Ansatz 1 %/99 % mit $m=0{,}5$ ist damit abgelöst).
   *Verkettet* (alle Kanäle gemeinsam mit einem Parametersatz) ist dagegen die
   manuelle MTF im Funktionsfenster.
+
+## 6. Autostretch: Bestimmung der Parameter (2026-12-13)
+
+Rein **histogrammbasiert** — es werden keine Pixelinhalte analysiert, sondern
+statistische Kennzahlen des Histogramms (Quelle: Siril Docs, Image Stretching;
+Anhang „auto-stretch-bei-mtf-bestimmung-der-parameter.md"). Ablösung des
+bisherigen perzentil-basierten Ansatzes (1 %/99 %, $m=0{,}5$).
+
+- **Schwarzpunkt $s$ (Shadows):** Sigma-Clipping am Hintergrundpeak — Hauptpeak
+  des Histogramms (Himmelshintergrund) finden, $\sigma$ des Peaks schätzen,
+  $s = \text{Peak} - 2{,}8\,\sigma$ (Siril-Standard). Pixel darunter werden auf 0
+  geclippt (entfernt den Rauschfuß).
+- **Weißpunkt $h$ (Highlights):** fix $h = 1{,}0$ (Sättigung — ein Verschieben
+  brennt Sterne aus); nur bei signifikant unterbelichteten Bildern echtes
+  Maximum bzw. hohes Perzentil (z. B. 99,9 %).
+- **Mittelton $m$:** so gewählt, dass der Hintergrund-Median $x_p$ auf die
+  Zielhelligkeit $y = 0{,}25$ abgebildet wird, d. h. $\mathrm{MTF}(x_p) = 0{,}25$.
+  Aus der MTF-Gleichung (§3) nach $m$ aufgelöst, mit $t = \frac{x_p - s}{h - s}$:
+  $$m = \frac{t\,(1-y)}{t + y\,(1-2t)}, \qquad y = 0{,}25 \text{ (fix, Siril-Default)}$$
+  (Korrektur 2026-12-13: die ursprüngliche Anhang-Formel
+  $m = \frac{x_p(1-2y)}{y(1-2x_p)+x_p-y}$ liefert fälschlich $m=1$; die korrekte
+  Inversion steht oben und ist per Unit-Test gegen $\mathrm{MTF}(x_p)=0{,}25$ geprüft.)
+- **Farbbilder:** über die Einstellung **„Linked"** im Menü Einstellungen
+  (**Default aus = ungerkettet**): abgewählt = jeder Kanal $c$ einzeln mit eigenen
+  Parametern $(s_c, m_c, h_c)$ aus dem jeweiligen Kanalhistogramm; an =
+  **verkettet** (ein gemeinsamer Parametersatz aus der Luminanz für alle Kanäle).
+  User-Entscheid 2026-12-13 (Default bleibt ungerkettet, per Linked-Checkbox
+  auf verkettet umschaltbar). Gilt nur für Autostretch — die manuelle MTF bleibt
+  verkettet (§5).
+- **Graustufen:** ein Parametersatz aus dem Mono-Histogramm.
+
+**Ablauf pro Kanal:** Histogramm berechnen → Peak finden → $\sigma$ schätzen →
+$s$ setzen (Peak − 2,8σ) → Hintergrund-Median $x_p$ ermitteln → $m$ aus der
+Zielhelligkeitsbedingung lösen → $h = 1{,}0$. Randbedingungen aus §2.1 gelten
+unverändert; bei degeneriertem Histogramm Identität ($s=0$, $m=0{,}5$, $h=1$).

@@ -70,7 +70,7 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
 - **Farbkanäle:** `1` = RGB, `2` = Rot, `3` = Grün, `4` = Blau.
 - **Stretch (Phase 4):** Funktionen → Transformation → Histogrammtransformation
   öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
-  Parameter Schwarzwert/Mitteltöne/Weißwert mit 6 Nachkommastellen, Live-Vorschau,
+  Parameter Schwarzpunkt/Mitteltöne/Weißpunkt mit 6 Nachkommastellen, Live-Vorschau,
   Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Funktionen →
   Autostretch schaltet die automatische Histogramm-Transformation an/aus (keine
   Manipulation, wird nicht gespeichert).
@@ -79,7 +79,7 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   (256 Bins, Kanal wählbar RGB oder einzeln R/G/B — bei Monobildern keine
   Kanalwahl; linear oder log10-Skala, Hover-Tooltip mit Y-Wert an der
   Maus-X-Position) plus
-  die MTF-Streckkurve mit Markierungen bei Schwarzwert/Weißwert; aktualisiert
+  die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
 
 ## CI

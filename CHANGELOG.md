@@ -2,6 +2,12 @@
 
 ## 2026-12-13
 
+- Phase 5 abgeschlossen (Release 0.5.0): alle Muss-Kriterien erfüllt, CTest
+  7/7 grün, manuelle Endprüfung mit testdata/test-stretch-rgb.fit bestanden
+  (feature/2026-12-13-phase5-histogram)
+
+## 2026-12-13
+
 - MTF-Fenster: „1/10"-Checkbox links neben jedem s/m/h-Schieberegler verkleinert
   dessen Stellbereich auf 1/10 um den aktuellen Wert (feinere Einstellung);
   Test scaleCheckboxShrinksSliderWindow; Specs ergänzt

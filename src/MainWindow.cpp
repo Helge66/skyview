@@ -5,8 +5,12 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QCheckBox>
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QWidgetAction>
 #include <QMessageBox>
 #include <QScrollArea>
 #include <QScreen>
@@ -88,18 +92,38 @@ void MainWindow::setupMenuBar()
     QMenu *transformationMenu = functionsMenu->addMenu(tr("Transformation"));
     QAction *histoAction = transformationMenu->addAction(tr("Histogrammtransformation…"));
     connect(histoAction, &QAction::triggered, this, &MainWindow::openStretchDialog);
-    QAction *autoStretchAction = functionsMenu->addAction(tr("Autostretch"));
-    autoStretchAction->setCheckable(true);
-    autoStretchAction->setChecked(m_autoStretch);
-    connect(autoStretchAction, &QAction::toggled, this, &MainWindow::setAutoStretch);
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
-    const char *placeholderMenus[] = {"Information", "Einstellungen"};
+    const char *placeholderMenus[] = {"Information"};
     for (const char *name : placeholderMenus) {
         QMenu *menu = menuBar()->addMenu(tr(name));
         QAction *placeholder = menu->addAction(tr("(Platzhalter)"));
         placeholder->setEnabled(false);
     }
+
+    // Einstellungen: eine Zeile „Autostretch <Checkbox an/aus> linked <Checkbox
+    // gekettet>" (Spec Phase 8 — unbedingt in einer Zeile, aus Funktionen hierher
+    // verschoben). Default: Autostretch aus, linked aus = ungerkettet.
+    QMenu *settingsMenu = menuBar()->addMenu(tr("Einstellungen"));
+    auto *autoStretchRow = new QWidget(settingsMenu);
+    auto *rowLayout = new QHBoxLayout(autoStretchRow);
+    rowLayout->setContentsMargins(6, 2, 6, 2);
+    auto *autoLabel = new QLabel(tr("Autostretch"), autoStretchRow);
+    auto *autoCheck = new QCheckBox(autoStretchRow);
+    autoCheck->setChecked(m_autoStretch);
+    auto *linkedLabel = new QLabel(tr("linked"), autoStretchRow);
+    auto *linkedCheck = new QCheckBox(autoStretchRow);
+    linkedCheck->setChecked(m_linkedAutoStretch);
+    rowLayout->addWidget(autoLabel);
+    rowLayout->addWidget(autoCheck);
+    rowLayout->addWidget(linkedLabel);
+    rowLayout->addWidget(linkedCheck);
+    rowLayout->addStretch(1);
+    auto *autoStretchAction = new QWidgetAction(settingsMenu);
+    autoStretchAction->setDefaultWidget(autoStretchRow);
+    settingsMenu->addAction(autoStretchAction);
+    connect(autoCheck, &QCheckBox::toggled, this, &MainWindow::setAutoStretch);
+    connect(linkedCheck, &QCheckBox::toggled, this, &MainWindow::setLinkedAutoStretch);
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
@@ -225,18 +249,23 @@ bool MainWindow::openFile(const QString &path)
     // Autostretch ggf. anwenden (keine Manipulation, kein Dirty-Flag).
     m_pristine = m_document->image();
     if (m_autoStretch) {
-        // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln mit eigenen
-        // perzentil-basierten Parametern strecken.
-        const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
-        const bool gray = m_pristine.format() == QImage::Format_Grayscale16
-                          || m_pristine.format() == QImage::Format_Grayscale8;
+        // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
+        // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
         QImage stretched = m_pristine;
-        if (gray) {
-            stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+        if (m_linkedAutoStretch) {
+            stretched = MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
+                                                   MtfStretch::kChannelAll);
         } else {
-            stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
-            stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
-            stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+            const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
+            const bool gray = m_pristine.format() == QImage::Format_Grayscale16
+                              || m_pristine.format() == QImage::Format_Grayscale8;
+            if (gray) {
+                stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+            } else {
+                stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+                stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
+                stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+            }
         }
         m_document->setImage(stretched);
     }
@@ -365,23 +394,38 @@ void MainWindow::setAutoStretch(bool on)
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
     BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
     if (on) {
-        // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln strecken.
-        const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
-        const bool gray = m_pristine.format() == QImage::Format_Grayscale16
-                          || m_pristine.format() == QImage::Format_Grayscale8;
+        // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
+        // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
         QImage stretched = m_pristine;
-        if (gray) {
-            stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+        if (m_linkedAutoStretch) {
+            stretched = MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
+                                                   MtfStretch::kChannelAll);
         } else {
-            stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
-            stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
-            stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+            const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
+            const bool gray = m_pristine.format() == QImage::Format_Grayscale16
+                              || m_pristine.format() == QImage::Format_Grayscale8;
+            if (gray) {
+                stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
+            } else {
+                stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+                stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
+                stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+            }
         }
         m_document->setImage(stretched);
     } else {
         m_document->setImage(m_pristine);
     }
     refreshView();
+}
+
+void MainWindow::setLinkedAutoStretch(bool on)
+{
+    // „Linked" wirkt nur auf den Autostretch (konzept §6); bei aktivem
+    // Autostretch wird sofort neu gestreckt.
+    m_linkedAutoStretch = on;
+    if (m_autoStretch && m_document)
+        setAutoStretch(true);
 }
 
 bool MainWindow::save()
