@@ -33,3 +33,13 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
   Rand des Hauptfensters; an/aus schaltbar.
 - **Kataloge (Messier, NGC, IC, LDN, SH2):** als eingebettete Katalogdatei im
   Repo (Ressource) — offline, versioniert, testbar.
+- **Pan (2026-12-13):** Bildausschnitt per **linker Maustaste + Strg** an den
+  Mauszeiger heften und verschieben; Strg loslassen → aktuell sichtbarer
+  Ausschnitt bleibt. Ohne Strg: linke Maustaste = Zoom-Auswahl (Phase 3).
+- **Zoom-Prozentanzeige (2026-12-13):** Nach Zoom (Debounce) wird die
+  Zoomstufe in **% zentral im Anzeigefenster für 1 s** als Overlay-Label
+  angezeigt.
+- **Clipping-Overlay (2026-12-13):** an/aus schaltbar; Menü
+  **Einstellungen → Clipping** mit persistierten Parametern (QSettings).
+  Schwellen absolut bezogen auf 16-Bit-Max (65535); Defaults Schwarzpunkt
+  < 0,05 %, Weißpunkt > 99 %.

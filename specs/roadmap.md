@@ -227,6 +227,21 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 ## Phase 6 — Analyse-Overlays
 
+- **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
+  angezeigt, ist das Bild mit der Maus verschiebbar: **Steuerungstaste (Strg)
+  halten heftet das Bild an den Mauszeiger** (linke Maustaste) — der Ausschnitt
+  folgt der Maus; **beim Loslassen der Strg-Taste bleibt der aktuell sichtbare
+  Ausschnitt** im Anzeigefenster. Ohne Strg bleibt die linke Maustaste die
+  Zoom-Auswahl (Phase 3).
+- **Zoom-Prozentanzeige:** Beim Zoomen (rein/raus, Mausrad oder Auswahl) wird
+  nach dem Debounce die **Zoomstufe in Prozent zentral im Anzeigefenster für
+  1 Sekunde** als Overlay-Label angezeigt (plattformübliche Textfarbe).
+- **Clipping-Overlay ( Über-/Unterbelichtung):** einschaltbares Overlay, das
+  Pixel am unteren/oberen Helligkeitsrand markiert. Parameter über das Menü
+  **Einstellungen → Clipping**, dort **persistiert** (QSettings, plattformüblich).
+  Schwellen sind absolute Werte bezogen auf die maximale 16-Bit-Auflösung
+  (65535); Defaults: **Schwarzpunkt-Clipping < 0,05 %** (Wert < 0,0005 × 65535),
+  **Weißpunkt-Clipping > 99 %** (Wert > 0,99 × 65535).
 - Histogramm des aktuell angezeigten Bildes als halbtransparentes Overlay mit
   geringer Höhe zwischen Werkzeugleiste und unterem Rand — eingebunden über
   die Histogramm-Komponente aus Phase 5 (dort: RGB oder umschaltbar einzelner

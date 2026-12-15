@@ -28,7 +28,12 @@ Verzeichnis.
    Overlay anzeigen; per Unit-Test der Geometrie (synthetische Sternpositionen).
 5. **Overlays sind reine Anzeige:** kein Dirty-Flag, keine Manipulation
    (mission.md Kernprinzip 1) — per Unit-Test.
-6. **Querschnitt:** de/en für alle neuen UI-Texte; Fehler als Klartext-Dialog
+6. **Pan/Zoom-Anzeige/Clipping (2026-12-13):** Pan per linker Maustaste + Strg
+   (Ausschnitt folgt Maus, bleibt nach Loslassen); Zoom-%-Label zentral 1 s nach
+   Debounce; Clipping-Overlay an/aus, Parameter in Einstellungen → Clipping
+   persistiert (QSettings), Defaults < 0,05 % / > 99 % (16-Bit-Max) — per
+   Unit-Test (Pan-Logik, Zoom-Label-Timer, Clipping-Schwellen, Persistenz).
+6b. **Querschnitt:** de/en für alle neuen UI-Texte; Fehler als Klartext-Dialog
    mit Funktionsangabe; Busy-Cursor bei Berechnungen.
 7. **Doku aktuell:** `README.md`, `CLASS-DIAGRAM.md`, `CHANGELOG.md`;
    Version 0.6.0.
