@@ -119,6 +119,7 @@ void ImageView::setChannel(Channel channel)
     if (m_channel == channel)
         return;
     m_channel = channel;
+    emit channelChanged(channel); // Phase 6 AG2: Histogramm-Overlay aktualisieren
     update(); // reine Anzeigeoperation: kein Dirty-Flag (mission.md Kernprinzipien 1–2)
 }
 

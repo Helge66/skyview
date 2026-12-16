@@ -1,4 +1,4 @@
-# Validation — Phase 3: Anzeige
+# Validation — Phase 3 (Release 0.3.0): Anzeige
 
 Datum: 2026-12-12
 Branch: `feature/2026-12-12-phase3-display`
@@ -36,7 +36,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 3 + Querschnitt),
 6. **Letterbox/Pillarbox:** Default ist Letterbox; die Umschaltung auf
    Pillarbox ist in Phase 3 provisorisch per Tastaturkurzbefehl erreichbar
    und zeichnet die freien Flächen seitlich statt oben/unten (dauerhafte
-   Menü-Einstellung folgt in Phase 7).
+   Menü-Einstellung folgt in Phase 8).
 7. **Zoom Mausrad:** Stufenloses Zoomen über das Mausrad.
 7a. **Scrollbalken beim Zoomen:** Passt das gezoomte Bild nicht mehr in
    das Anzeigefenster, werden an den Achsen, in denen es nicht hineinpasst,

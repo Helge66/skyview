@@ -1,4 +1,4 @@
-# Plan — Phase 3: Anzeige
+# Plan — Phase 3 (Release 0.3.0): Anzeige
 
 Datum: 2026-12-12
 Branch: `feature/2026-12-12-phase3-display`
@@ -47,7 +47,7 @@ skalierende Anzeige.
 
 - Einpassen wahlweise als Letterbox (Default) oder Pillarbox; in Phase 3
   provisorisch per Tastaturkurzbefehl umschaltbar (Menü-Einstellung folgt
-  in Phase 7). Letterbox: freie Flächen oben/unten; Pillarbox: freie
+  in Phase 8). Letterbox: freie Flächen oben/unten; Pillarbox: freie
   Flächen links/rechts.
 
 ## AG5 — Zoom
@@ -66,7 +66,7 @@ skalierende Anzeige.
 
 - Anzeige-Modus RGB (Default) plus wahlweise Anzeige der Einzelkanäle Rot,
   Grün, Blau; in Phase 3 provisorisch per Tastaturkurzbefehl umschaltbar
-  (Menü/Werkzeugleiste folgen in Phase 7).
+  (Menü/Werkzeugleiste folgen in Phase 8).
 - Umsetzung als reine Anzeigeoperation in `ImageView` (Kanalextraktion aus
   dem `ImageDocument`); verändert das Dokument nicht, setzt kein
   Dirty-Flag (mission.md Kernprinzipien 1–2: nur explizites Speichern macht

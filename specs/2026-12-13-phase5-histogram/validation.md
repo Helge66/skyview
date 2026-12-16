@@ -1,4 +1,4 @@
-# Validation — Phase 5: Histogramm-Komponente
+# Validation — Phase 5 (Release 0.5.0): Histogramm-Komponente
 
 Datum: 2026-12-13
 Branch: `feature/2026-12-13-phase5-histogram`

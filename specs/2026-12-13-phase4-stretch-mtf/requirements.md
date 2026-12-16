@@ -1,4 +1,4 @@
-# Requirements — Phase 4: Stretch-Funktionen: Histogramm-Transformation (MTF)
+# Requirements — Phase 4 (Release 0.4.0): Stretch-Funktionen: Histogramm-Transformation (MTF)
 
 Datum: 2026-12-13
 Branch: `feature/2026-12-13-phase4-stretch-mtf`
@@ -99,8 +99,8 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 
 - Sättigung (Phase 9), Curves Transformation (Phase 10), GHS (Phase 11),
   Arc-Sinus-Transformation (Phase 12) — eigene Phasen am Ende.
-- Analyse-Overlays (Phase 5), Synchronbetrieb (Phase 6), finale
-  Oberflächen-Verdrahtung (Phase 7 — das Menü Funktionen → Transformation
+- Analyse-Overlays (Phase 6), Synchronbetrieb (Phase 7), finale
+  Oberflächen-Verdrahtung (Phase 8 — das Menü Funktionen → Transformation
   wird in Phase 4 provisorisch direkt verdrahtet).
 
 ## Entscheidungen

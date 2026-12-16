@@ -32,8 +32,17 @@ void HistogramWidget::setLogScale(bool on)
 void HistogramWidget::setOverlayMode(bool on)
 {
     m_overlay = on;
+    // Phase 6 AG2: Overlay-Hintergrund transparent — die Bilddaten des
+    // aktuellen Bildes bleiben durch das Histogramm durchgehend sichtbar.
+    // Overlay ist Child des bildmalenden ImageView (damit blendet die
+    // Transluzenz zuverlässig über dem Bild); Mouse-Events gehen durch.
+    setAttribute(Qt::WA_TranslucentBackground, on);
+    setAttribute(Qt::WA_NoSystemBackground, on);
+    setAttribute(Qt::WA_TransparentForMouseEvents, on);
     update();
 }
+
+
 
 void HistogramWidget::setCurve(const QVector<QPointF> &curve, double sMarker, double hMarker)
 {
@@ -79,10 +88,11 @@ void HistogramWidget::paintEvent(QPaintEvent *)
 
     if (m_overlay) {
         // Halbtransparenter Overlay-Modus (Phase 6: Anzeige im Hauptfenster).
-        // CompositionMode_Source: ersetzt auch den Alpha-Kanal (sonst bliebe
-        // der deckende Widget-Hintergrund erhalten).
+        // User-Entscheid: WA_TranslucentBackground — Widget-Hintergrund
+        // transparent, halbtransparentes Schwarz als Abdunklung.
+        // CompositionMode_Source: ersetzt auch den Alpha-Kanal.
         p.setCompositionMode(QPainter::CompositionMode_Source);
-        p.fillRect(rect(), QColor(0, 0, 0, 128));
+        p.fillRect(rect(), QColor(0, 0, 0, 100));
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     } else {
         p.fillRect(rect(), palette().color(QPalette::Window));

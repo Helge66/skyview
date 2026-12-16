@@ -32,6 +32,10 @@ public:
     enum class Channel { RGB, R, G, B };
     Q_ENUM(Channel)
 
+signals:
+    void channelChanged(Channel channel); // Phase 6 AG2: Histogramm-Overlay folgt der Anzeige
+
+public:
     explicit ImageView(QWidget *parent = nullptr);
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich

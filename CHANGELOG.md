@@ -3,7 +3,7 @@
 ## 2026-12-13
 
 - Phase 5 abgeschlossen (Release 0.5.0): alle Muss-Kriterien erfüllt, CTest
-  7/7 grün, manuelle Endprüfung mit testdata/test-stretch-rgb.fit bestanden
+  7/7 grün, manuelle Endprüfung mit testdata/linear-rgb.fit bestanden
   (feature/2026-12-13-phase5-histogram)
 
 ## 2026-12-13
@@ -37,9 +37,9 @@
 
 ## 2026-12-13
 
-- Realdaten-Tests (plan Phase 5 AG4): test-stretch-r.fit als Mono (Graustufen-
-  Fallback r==g==b==mono) und Kreuzcheck Kanalmaske R von test-stretch-rgb.fit
-  == test-stretch-r.fit (tst_mtfstretch)
+- Realdaten-Tests (plan Phase 5 AG4): linear-r.fit als Mono (Graustufen-
+  Fallback r==g==b==mono) und Kreuzcheck Kanalmaske R von linear-rgb.fit
+  == linear-r.fit (tst_mtfstretch)
 
 ## 2026-12-13
 
@@ -77,7 +77,7 @@
 ## 2026-12-13
 
 - Phase 4 abgeschlossen (Release 0.4.0): alle Muss-Kriterien erfüllt, CTest
-  6/6 grün, manuelle Endprüfung mit testdata/test-stretch-rgb.fit bestanden
+  6/6 grün, manuelle Endprüfung mit testdata/linear-rgb.fit bestanden
   (feature/2026-12-13-phase4-stretch-mtf)
 
 ## 2026-12-13
@@ -193,7 +193,7 @@
 
 - Phase 2 validation.md: Testdaten-Details korrigieren (PNG 6093x4096 RGBA, ARW Sony ILCE-6100) (94a6e8f)
 - Phase-2-Abhängigkeiten in Phase-0-Umgebung aufnehmen (libtiff, libheif, libraw) (12231dc)
-- Phase 2: HEIF-Testbild ergänzen (testdata/test-linear-rgb.heif) (f0c0b2a)
+- Phase 2: HEIF-Testbild ergänzen (testdata/streched-rgb.heif) (f0c0b2a)
 - Spec-Konsistenz Phase 0-2: BMP in allen Formatlisten ergänzen (7fda8ee)
 - BMP als 8. Format in die Specs aufnehmen (c5ba477)
 - Specs: Dateimodus wieder auf 644 setzen (Artefakt des Umgebungs-Resets) (37838d8)

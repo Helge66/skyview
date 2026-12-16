@@ -10,6 +10,11 @@ class IImageLoader;
 class ImageDocument;
 class ImageView;
 class StretchDialog;
+class QAction;
+class QCheckBox;
+class QScrollArea;
+class QTimer;
+class HistogramWidget;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
 // Bildanzeigebereich zentral (AG2, plan.md).
@@ -58,13 +63,20 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override; // Phase 6 AG2: Overlay unten verankern
 
 private:
     void setupMenuBar();
     void setupToolBar();
-    void setupViewShortcuts(); // Phase 3: provisorische Kurzbefehle (Kanalwahl, Letterbox/Pillarbox)
+    void setupViewShortcuts(); // Phase 6 AG1: Kurzbefehle regelkonform Strg+1–4/Strg+P/Strg+A
+    void setupHistogramOverlay(); // Phase 6 AG2: Histogramm-Overlay im Hauptfenster
     void applyInitialGeometry();
     void refreshView();
+    void scheduleHistogramUpdate(); // Phase 6 AG2: Debounce 300 ms (Querschnitt)
+    void updateHistogramOverlay();   // Phase 6 AG2: Histogramm des angezeigten Bildes
+    void setHistogramOverlayVisible(bool on);
+    void setHistogramLogScale(bool on);
+    void repositionHistogramOverlay();
 
     ImageView *m_view = nullptr;
     std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
@@ -73,6 +85,17 @@ private:
     QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
     bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
+    QCheckBox *m_autoStretchCheck = nullptr;      // Phase 6 AG1: Checkbox Einstellungen → Autostretch (Sync mit Strg+A)
     bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet
     StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
+
+    // Phase 6 AG2: Histogramm-Overlay im Hauptfenster (Einstellungen → Overlay → Histogramm)
+    QScrollArea *m_scrollArea = nullptr;
+    HistogramWidget *m_histogramOverlay = nullptr;
+    QAction *m_histogramToggleAction = nullptr;    // Information → Histogramm (an/aus)
+    QCheckBox *m_histogramVisibleCheck = nullptr;  // Einstellungen → Overlay → Histogramm
+    QCheckBox *m_histogramLogCheck = nullptr;
+    QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
+    bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
+    bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
 };

@@ -30,6 +30,7 @@ public:
     void setOverlayMode(bool on); // halbtransparentes Overlay-Zeichnen
     bool overlayMode() const { return m_overlay; }
 
+
     // Streckkurve als Punkte in [0,1]x[0,1] plus Markierungen bei s und h
     // (vertikale Linien); leerer Vektor blendet Kurve/Markierungen aus.
     void setCurve(const QVector<QPointF> &curve, double sMarker, double hMarker);

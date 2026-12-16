@@ -16,9 +16,12 @@
 #include <QScreen>
 #include <functional>
 #include <QSettings>
+#include <QTimer>
 #include <QToolBar>
 
 #include "ErrorDialog.h"
+#include "Histogram.h"
+#include "HistogramWidget.h"
 #include "IImageLoader.h"
 #include "ImageDocument.h"
 #include "ImageIO.h"
@@ -58,11 +61,21 @@ MainWindow::MainWindow(QWidget *parent)
     scrollArea->setBackgroundRole(QPalette::Dark);
     scrollArea->setWidget(m_view);
     setCentralWidget(scrollArea);
+    m_scrollArea = scrollArea;
+
+    // Phase 6 AG2: persistierte Overlay-Einstellungen laden (Defaults: aus / linear)
+    {
+        QSettings settings;
+        m_histogramVisible = settings.value(QStringLiteral("overlay/histogramVisible"), false).toBool();
+        m_histogramLog = settings.value(QStringLiteral("overlay/histogramLog10"), false).toBool();
+    }
 
     setupMenuBar();
     setupToolBar();
     setupViewShortcuts();
+    setupHistogramOverlay();
     applyInitialGeometry();
+    updateHistogramOverlay();
 }
 
 MainWindow::~MainWindow() = default;
@@ -94,12 +107,14 @@ void MainWindow::setupMenuBar()
     connect(histoAction, &QAction::triggered, this, &MainWindow::openStretchDialog);
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
-    const char *placeholderMenus[] = {"Information"};
-    for (const char *name : placeholderMenus) {
-        QMenu *menu = menuBar()->addMenu(tr(name));
-        QAction *placeholder = menu->addAction(tr("(Platzhalter)"));
-        placeholder->setEnabled(false);
-    }
+    QMenu *infoMenu = menuBar()->addMenu(tr("Information"));
+    // Phase 6 AG2: an/aus-Schalter für das Histogramm-Overlay (Menü Information → Histogramm)
+    m_histogramToggleAction = infoMenu->addAction(tr("Histogramm"));
+    m_histogramToggleAction->setCheckable(true);
+    m_histogramToggleAction->setChecked(m_histogramVisible);
+    connect(m_histogramToggleAction, &QAction::toggled, this, &MainWindow::setHistogramOverlayVisible);
+    QAction *placeholder = infoMenu->addAction(tr("(Platzhalter)"));
+    placeholder->setEnabled(false);
 
     // Einstellungen: eine Zeile „Autostretch <Checkbox an/aus> linked <Checkbox
     // gekettet>" (Spec Phase 8 — unbedingt in einer Zeile, aus Funktionen hierher
@@ -111,6 +126,7 @@ void MainWindow::setupMenuBar()
     auto *autoLabel = new QLabel(tr("Autostretch"), autoStretchRow);
     auto *autoCheck = new QCheckBox(autoStretchRow);
     autoCheck->setChecked(m_autoStretch);
+    m_autoStretchCheck = autoCheck;
     auto *linkedLabel = new QLabel(tr("linked"), autoStretchRow);
     auto *linkedCheck = new QCheckBox(autoStretchRow);
     linkedCheck->setChecked(m_linkedAutoStretch);
@@ -124,6 +140,27 @@ void MainWindow::setupMenuBar()
     settingsMenu->addAction(autoStretchAction);
     connect(autoCheck, &QCheckBox::toggled, this, &MainWindow::setAutoStretch);
     connect(linkedCheck, &QCheckBox::toggled, this, &MainWindow::setLinkedAutoStretch);
+
+    // Phase 6 AG2: Einstellungen → Overlay → Sektion „Histogramm" (globale
+    // Default-Einstellungen der Overlays, persistiert via QSettings;
+    // roadmap.md Querschnitt „Einstellungen → Overlay").
+    QMenu *overlayMenu = settingsMenu->addMenu(tr("Overlay"));
+    auto *histRow = new QWidget(overlayMenu);
+    auto *histRowLayout = new QHBoxLayout(histRow);
+    histRowLayout->setContentsMargins(6, 2, 6, 2);
+    histRowLayout->addWidget(new QLabel(tr("Histogramm"), histRow));
+    m_histogramVisibleCheck = new QCheckBox(tr("an/aus"), histRow);
+    m_histogramVisibleCheck->setChecked(m_histogramVisible); // Default aus
+    m_histogramLogCheck = new QCheckBox(tr("log10"), histRow);
+    m_histogramLogCheck->setChecked(m_histogramLog); // Default linear
+    histRowLayout->addWidget(m_histogramVisibleCheck);
+    histRowLayout->addWidget(m_histogramLogCheck);
+    histRowLayout->addStretch(1);
+    auto *histAction = new QWidgetAction(overlayMenu);
+    histAction->setDefaultWidget(histRow);
+    overlayMenu->addAction(histAction);
+    connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramOverlayVisible);
+    connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
@@ -168,23 +205,25 @@ bool MainWindow::hasUnsavedChanges(const ImageDocument *document)
 
 void MainWindow::setupViewShortcuts()
 {
-    // Phase 3: provisorische Tastaturkurzbefehle für Anzeige-Einstellungen;
-    // die dauerhafte Verdrahtung in Menü/Werkzeugleiste folgt in Phase 7.
+    // Phase 6 AG1: Shortcut-Migration auf regelkonforme Tasten gemäß globaler
+    // Shortcut-Regel (roadmap.md Querschnitt: nur Strg/Alt/Shift + Buchstabe/Zahl
+    // oder F1–F12). Dauerhafte Verdrahtung in Menü/Werkzeugleiste folgt in Phase 8.
     auto addShortcut = [this](const QKeySequence &key, const std::function<void()> &fn) {
         QAction *action = new QAction(this);
         action->setShortcut(key);
         connect(action, &QAction::triggered, this, fn);
         addAction(action); // fensterweit wirksam, ohne Menü-Eintrag
     };
-    addShortcut(QKeySequence(Qt::Key_1), [this] { m_view->setChannel(ImageView::Channel::RGB); });
-    addShortcut(QKeySequence(Qt::Key_2), [this] { m_view->setChannel(ImageView::Channel::R); });
-    addShortcut(QKeySequence(Qt::Key_3), [this] { m_view->setChannel(ImageView::Channel::G); });
-    addShortcut(QKeySequence(Qt::Key_4), [this] { m_view->setChannel(ImageView::Channel::B); });
-    addShortcut(QKeySequence(Qt::Key_P), [this] {
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_1), [this] { m_view->setChannel(ImageView::Channel::RGB); });
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_2), [this] { m_view->setChannel(ImageView::Channel::R); });
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_3), [this] { m_view->setChannel(ImageView::Channel::G); });
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_4), [this] { m_view->setChannel(ImageView::Channel::B); });
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_P), [this] {
         m_view->setFitMode(m_view->fitMode() == ImageView::FitMode::Letterbox
                                ? ImageView::FitMode::Pillarbox
                                : ImageView::FitMode::Letterbox);
     });
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { setAutoStretch(!m_autoStretch); });
 }
 
 void MainWindow::setupToolBar()
@@ -194,6 +233,108 @@ void MainWindow::setupToolBar()
     addToolBar(Qt::BottomToolBarArea, toolBar); // Werkzeugleiste unten (AG2)
     QAction *placeholder = toolBar->addAction(tr("(Platzhalter)"));
     placeholder->setEnabled(false);
+}
+
+void MainWindow::setupHistogramOverlay()
+{
+    // Phase 6 AG2: halbtransparentes Histogramm-Overlay mit geringer Höhe zwischen
+    // Werkzeugleiste und unterem Rand des Hauptfensters (Kind der ScrollArea,
+    // unten verankert — siehe resizeEvent). User-Entscheid: WA_TranslucentBackground.
+    m_histogramOverlay = new HistogramWidget(m_scrollArea);
+    m_histogramOverlay->setObjectName(QStringLiteral("histogramOverlay"));
+    m_histogramOverlay->setOverlayMode(true);
+    m_histogramOverlay->setLogScale(m_histogramLog);
+    m_histogramOverlay->setFixedHeight(80);
+    m_histogramOverlay->hide(); // Default an/aus = aus
+
+    // Debounce 300 ms (Querschnitt): Neuberechnung erst nach Stillstand.
+    m_histogramTimer = new QTimer(this);
+    m_histogramTimer->setSingleShot(true);
+    m_histogramTimer->setInterval(300);
+    connect(m_histogramTimer, &QTimer::timeout, this, &MainWindow::updateHistogramOverlay);
+
+    // Overlay folgt der Anzeige-Umschaltung (Strg+1–4) und dem Bildwechsel.
+    connect(m_view, &ImageView::channelChanged, this, [this](ImageView::Channel) { scheduleHistogramUpdate(); });
+    repositionHistogramOverlay();
+}
+
+void MainWindow::repositionHistogramOverlay()
+{
+    if (m_histogramOverlay && m_scrollArea)
+        m_histogramOverlay->setGeometry(0, m_scrollArea->height() - m_histogramOverlay->height(),
+                                         m_scrollArea->width(), m_histogramOverlay->height());
+}
+
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    QMainWindow::resizeEvent(event);
+    repositionHistogramOverlay(); // Phase 6 AG2: Overlay bleibt unten verankert
+}
+
+void MainWindow::scheduleHistogramUpdate()
+{
+    if (m_histogramTimer)
+        m_histogramTimer->start(); // Debounce 300 ms (Querschnitt)
+}
+
+void MainWindow::updateHistogramOverlay()
+{
+    // Phase 6 AG2: Histogramm des aktuell angezeigten Bildes (gesamtes Bild,
+    // unabhängig vom Zoom). Keine Kanalauswahl im Overlay: je nach angezeigtem
+    // Bild (RGB/Mono) bzw. Anzeige-Kanal (Strg+1–4) die jeweilige Darstellung.
+    if (!m_histogramOverlay)
+        return;
+    if (!m_document || !m_histogramVisible) {
+        m_histogramOverlay->hide();
+        return;
+    }
+    const QImage &img = m_document->image();
+    const bool gray = img.format() == QImage::Format_Grayscale16
+                      || img.format() == QImage::Format_Grayscale8;
+    int mask = 0; // 0 = Mono (eine Linie)
+    if (!gray) {
+        switch (m_view->channel()) {
+        case ImageView::Channel::RGB: mask = 0x7; break;
+        case ImageView::Channel::R:   mask = 0x1; break;
+        case ImageView::Channel::G:   mask = 0x2; break;
+        case ImageView::Channel::B:   mask = 0x4; break;
+        }
+    }
+    m_histogramOverlay->setChannelMask(mask);
+    m_histogramOverlay->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
+    m_histogramOverlay->setHistogram(Histogram::computeAll(img));
+    m_histogramOverlay->show();
+}
+
+void MainWindow::setHistogramOverlayVisible(bool on)
+{
+    m_histogramVisible = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramVisible"), on); // persistiert (Querschnitt)
+    // Beide Schalter synchronisieren (signals blockiert gegen Rekursion).
+    if (m_histogramToggleAction && m_histogramToggleAction->isChecked() != on) {
+        const QSignalBlocker b(m_histogramToggleAction);
+        m_histogramToggleAction->setChecked(on);
+    }
+    if (m_histogramVisibleCheck && m_histogramVisibleCheck->isChecked() != on) {
+        const QSignalBlocker b(m_histogramVisibleCheck);
+        m_histogramVisibleCheck->setChecked(on);
+    }
+    updateHistogramOverlay(); // Sichtbarkeitswechsel sofort, Inhalt ggf. per Debounce
+}
+
+void MainWindow::setHistogramLogScale(bool on)
+{
+    m_histogramLog = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramLog10"), on); // persistiert (Querschnitt)
+    if (m_histogramLogCheck && m_histogramLogCheck->isChecked() != on) {
+        const QSignalBlocker b(m_histogramLogCheck);
+        m_histogramLogCheck->setChecked(on);
+    }
+    if (m_histogramOverlay)
+        m_histogramOverlay->setLogScale(on);
+    scheduleHistogramUpdate();
 }
 
 void MainWindow::applyInitialGeometry()
@@ -273,6 +414,7 @@ bool MainWindow::openFile(const QString &path)
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     m_workingDir = QFileInfo(path).absolutePath();
+    scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Bildwechsel
     return true;
 }
 
@@ -284,6 +426,7 @@ void MainWindow::refreshView()
         m_view->refreshContent(); // gleiche Bildgröße: nur neu zeichnen, Zoom bleibt
     else
         m_view->setDocument(m_document.get());
+    scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Stretch-Vorschau
 }
 
 void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channelMask)
@@ -388,6 +531,12 @@ void MainWindow::openStretchDialog()
 void MainWindow::setAutoStretch(bool on)
 {
     m_autoStretch = on;
+    // Phase 6 AG1: Checkbox in Einstellungen → Autostretch synchronisieren
+    // (signals blockiert, damit setChecked nicht erneut setAutoStretch feuert).
+    if (m_autoStretchCheck && m_autoStretchCheck->isChecked() != on) {
+        const QSignalBlocker blocker(m_autoStretchCheck);
+        m_autoStretchCheck->setChecked(on);
+    }
     if (!m_document)
         return;
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):

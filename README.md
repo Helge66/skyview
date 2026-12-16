@@ -82,6 +82,9 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Maus-X-Position) plus
   die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
+- **Einstellungen → Overlay → Histogramm:** Default-Einstellungen des
+  Histogramm-Overlays im Hauptfenster — **Histogramm an/aus** (Default **aus**)
+  und **linear / log10** (Default **linear**); werden persistiert (QSettings).
 
 ### Shortcut-Tabelle
 

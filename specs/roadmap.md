@@ -29,7 +29,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–12 verdrahtet.
+  Phasen 2–14 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -42,12 +42,25 @@ vorausgesetzt:
   **Strg, Alt oder Shift mit einem Buchstaben oder einer Zahl** sowie die
   **Funktionstasten F1–F12**, solange diese nicht anderweitig belegt sind.
   Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
-  zustimmen. Belegung und Änderungen werden in der README dokumentiert;
-  individuelle Belegung über Einstellungen → Tastaturkurzbefehle (Phase 8).
+  zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle in
+  `README.md` (Abschnitt Kurzanleitung)** gepflegt; individuelle Belegung über
+  Einstellungen → Tastaturkurzbefehle (Phase 8).
   Hat ein Menüpunkt einen Shortcut, wird die Tastenkombination **als Hinweis im
   Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
   `QAction::setShortcut`, kein eigenes Painting); Änderungen der Belegung
   aktualisieren den Hinweis automatisch über die `QAction`.
+- **Rückfrage-Regel (alle Phasen, 2026-12-15):** Konstruktive Entscheidungen
+  von Tragweite werden **vor der Umsetzung** dem User als Vorschlag mit
+  Alternativen zur Zustimmung vorgelegt. Das betrifft insbesondere:
+  (a) Abweichungen von oder Änderungen an Constitution/Specs,
+  (b) technische Kompromisse/Workarounds statt der spezifizierten Lösung
+  (z. B. simulierte statt echter Transparenz im Overlay),
+  (c) sichtbare Änderungen des UI-Verhaltens (Position, Darstellung, Defaults),
+  (d) Namenskonventionen und Testdaten.
+  Der Entscheid wird mit Datum im betroffenen Spec festgehalten (Muster:
+  „User-Entscheid 2026-12-15 …"). Reine Umsetzungsdetails innerhalb eines
+  bereits freigegebenen Specs (Variablennamen, Code-Struktur) brauchen keine
+  Rückfrage.
 - Plattform-Theme & Color Scheme: Die Anwendung übernimmt die eingestellten
   Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
   Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
@@ -69,6 +82,13 @@ vorausgesetzt:
   gewisse Zeit (z. B. 300 ms) nicht bewegt hat (QTimer-Debounce); während der
   Warte-/Berechnungszeit wird der Busy-Cursor angezeigt (siehe oben). Gilt für
   alle Phasen.
+- **Einstellungen (global, User-Entscheid 2026-12-16):** Alle Einstellungen
+  im Menü „Einstellungen" werden via QSettings persistiert (plattformüblich) —
+  unabhängig davon, ob die Änderung über das Menü oder über einen Shortcut
+  erfolgt. **Untermenü Einstellungen → Overlay:** zentrales Menü für änderbare
+  Default-Einstellungen der Overlays. Eine Sektion pro Overlay; zukünftige
+  Overlays ergänzen dort ihre Parameter (z. B. Histogramm: an/aus,
+  linear/log10; Clipping: Schwarzpunkt-/Weißpunkt-Schwellen — Phase 6).
 - Klassen-/Strukturdiagramm: Im Projekt-Root wird `CLASS-DIAGRAM.md` geführt
   (Klassendiagramm der Anwendung mit kurzer Beschreibung der Klassen und
   Strukturen, z. B. Mermaid). Bei jeder Änderung der Klassen/Struktur
@@ -102,7 +122,7 @@ vorausgesetzt:
 - Alle Manipulationen werden vor dem Speichern destruktiv angewendet, außer
   Autostretch.
 
-## Phase 3 — Anzeige
+## Phase 3 (Release 0.3.0) — Anzeige
 
 - Skalierung an die Bildschirm-Fenstergröße, gleichachsig (keine Verzerrung).
 - Passt ein Bild nicht in das Anzeigefenster, wird es in der Achse, in der
@@ -122,7 +142,7 @@ vorausgesetzt:
   in denen es nicht hineinpasst, Scrollbalken im Anzeigefenster angezeigt.
 - RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
 
-## Phase 4 — Stretch-Funktionen: Histogramm-Transformation
+## Phase 4 (Release 0.4.0) — Stretch-Funktionen: Histogramm-Transformation
 
 Die Histogramm-Transformation wird als **MTF (Midtone Transfer Function)**
 umgesetzt, beschrieben in `konzepte/MTF-Transformation.md`. Alle
@@ -237,12 +257,12 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Die **Höhe des Histogramms** im MTF-Fenster ist **50 % größer als die
   automatische Komponentengröße** (1,5 × sizeHint des Widgets).
 
-## Phase 6 — Analyse-Overlays
+## Phase 6 (Release 0.6.0) — Analyse-Overlays
 
 - **Shortcut-Migration (globale Shortcut-Regel, Querschnitt):** erste AG der
   Phase — die provisorischen Tasten `1`–`4`/`P` aus Phase 3 werden auf
-  Strg+1–4/Strg+P migriert (Default-Tabelle in `tech-stack.md` § Bedienung und
-  Shortcuts; README-Kurzanleitung aktualisieren).
+  Strg+1–4/Strg+P migriert, zusätzlich **Strg+A für Autostretch an/aus**
+  (Belegung gemäß Shortcut-Tabelle in `README.md`, Abschnitt Kurzanleitung).
 - **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
   angezeigt, ist das Bild mit der Maus verschiebbar: **Steuerungstaste (Strg)
   halten heftet das Bild an den Mauszeiger** (linke Maustaste) — der Ausschnitt
@@ -252,16 +272,24 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - **Zoom-Prozentanzeige:** Beim Zoomen (rein/raus, Mausrad oder Auswahl) wird
   nach dem Debounce die **Zoomstufe in Prozent zentral im Anzeigefenster für
   1 Sekunde** als Overlay-Label angezeigt (plattformübliche Textfarbe).
-- **Clipping-Overlay ( Über-/Unterbelichtung):** einschaltbares Overlay, das
+- **Clipping-Overlay (Über-/Unterbelichtung):** einschaltbares Overlay, das
   Pixel am unteren/oberen Helligkeitsrand markiert. Parameter über das Menü
-  **Einstellungen → Clipping**, dort **persistiert** (QSettings, plattformüblich).
+  **Einstellungen → Overlay → Sektion „Clipping"** (User-Entscheid 2026-12-16),
+  dort **persistiert** (QSettings, plattformüblich).
   Schwellen sind absolute Werte bezogen auf die maximale 16-Bit-Auflösung
   (65535); Defaults: **Schwarzpunkt-Clipping < 0,05 %** (Wert < 0,0005 × 65535),
   **Weißpunkt-Clipping > 99 %** (Wert > 0,99 × 65535).
-- Histogramm des aktuell angezeigten Bildes als halbtransparentes Overlay mit
-  geringer Höhe zwischen Werkzeugleiste und unterem Rand — eingebunden über
-  die Histogramm-Komponente aus Phase 5 (dort: RGB oder umschaltbar einzelner
-  R-, G-, B-Kanal; bei Monobildern keine Kanalwahl).
+- **Overlay Histogramm:** Histogramm des aktuell angezeigten Bildes als
+  halbtransparentes Overlay mit geringer Höhe zwischen Werkzeugleiste und
+  unterem Rand — eingebunden über die Histogramm-Komponente aus Phase 5. **Der Overlay-Hintergrund ist
+  transparent: Die Bilddaten des aktuellen Bildes bleiben durch das Histogramm
+  durchgehend sichtbar.** **Keine Kanalauswahl im Overlay:** Je
+  nach angezeigtem Bild (RGB oder Mono) wird das jeweilige Histogramm gezeigt,
+  auch bei Umschaltung der Anzeige per Strg+1–4. **Keine linear/log10-Umschaltung
+  im Overlay-Widget:** Die Histogramm-Einstellungen erfolgen im Menü
+  **Einstellungen → Overlay → Sektion „Histogramm"** (Histogramm an/aus,
+  Default **aus**; linear / log10, Default **linear**), persistiert via
+  QSettings (siehe Querschnitt).
 - (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 13 Tilt,
   Phase 14 Platesolve — siehe unten.)
 
@@ -281,8 +309,10 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
   Werkzeugleiste (unten).
 - Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
-  Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
-  Tilt, Metadaten als Funktionsfenster), Funktionen (Submenü
+  Browser-Auswahlfenster, Speichern), Information (Histogramm = An/aus-Schalter
+  für das Overlay-Histogramm aus Phase 6, kein Funktionsfenster —
+  User-Entscheid 2026-12-16; Platesolve, Tilt, Metadaten als Funktionsfenster),
+  Funktionen (Submenü
   „Transformation" mit „Histogrammtransformation" sowie „Sättigung"),
   Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle, **eine Zeile zur
   Autostretch-Einstellung: „Autostretch <Checkbox an/aus> linked <Checkbox
@@ -293,15 +323,19 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   `tech-stack.md` „Versionierung").
 - Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen
   Hinweis rechts im Menü (Qt-Standard, `QAction::setShortcut`) — Belegung aus
-  der Default-Tabelle in `tech-stack.md` § Bedienung und Shortcuts.
+  der Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
 - Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
-  Arbeitsverzeichnis), Autostretch an/aus, Histogramm-Parameter, Histogramm
-  an/aus, ViewSync, ProcSync, Platesolve, Tilt.
+  Arbeitsverzeichnis), Autostretch an/aus, Histogramm an/aus (nur Overlay-Toggle;
+  Histogramm-Parameter ausschließlich im Menü Einstellungen → Overlay →
+  Sektion „Histogramm“, User-Entscheid 2026-12-16), ViewSync, ProcSync, Platesolve,
+  Tilt.
 - Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
   (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
   ausgegeben), Werkzeugleiste, Tastaturkurzbefehle (globale Shortcut-Regel
   gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar, neue Shortcutkeys
-  nur mit User-Zustimmung).
+  nur mit User-Zustimmung) sowie das Untermenü **Overlay** (zentrale
+  Default-Einstellungen der Overlays, QSettings-persistiert — siehe
+  Querschnitt).
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
 

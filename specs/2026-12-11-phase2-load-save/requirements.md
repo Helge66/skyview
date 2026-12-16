@@ -46,7 +46,7 @@ plattformübergreifend, modulare Architektur, schlanker Stack) siehe
 
 - Anzeige-Optimierungen (Zoom, Kanalansicht, Letterbox/Pillarbox-Umschaltung).
 - Stretch-Funktionen (Phase 4) — das Dirty-Flag wird erst dort gesetzt.
-- Histogramm, Platesolve, Tilt (Phase 5), Synchronbetrieb (Phase 6).
+- Histogramm (Phase 5), Platesolve/Tilt (Phase 14/13), Synchronbetrieb (Phase 7).
 
 ## Entscheidungen
 

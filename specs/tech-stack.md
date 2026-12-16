@@ -57,6 +57,22 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   oder Zahl, oder F1–F12 (falls frei). Neue Shortcutkeys nur mit Zustimmung des
   Users. Individuelle Belegung: Einstellungen → Tastaturkurzbefehle.
 
+### Belegung
+
+Die gepflegte Belegung aller Shortcutkeys steht in der **Shortcut-Tabelle in
+`README.md` (Abschnitt Kurzanleitung)** — dort werden Belegung und Änderungen
+eingetragen. Änderungen nur mit User-Zustimmung (globale Shortcut-Regel).
+
+Menü-Hinweise: Jeder Menüpunkt mit Shortcut zeigt diesen grau rechts im Menü
+(Qt-Standard via `QAction::setShortcut`); Toolbar-Buttons zeigen ihn zusätzlich
+im Tooltip. Gilt ab Phase 8 (Menü-Verdrahtung); Quelle der Belegung ist die
+Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
+
+Entscheidungsregeln (Rückfrage-Regel, Globale Shortcut-Regel) siehe
+`roadmap.md` Querschnitt — konstruktive Entscheidungen von Tragweite
+(Spec-Abweichungen, Workarounds, sichtbares UI-Verhalten, Namen/Testdaten)
+werden vor Umsetzung dem User zur Zustimmung vorgelegt.
+
 ## Architektur
 
 - **Modular und übersichtlich** aufgebaut.
@@ -74,7 +90,11 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   (Checkboxen deaktiviert), Hover-Tooltip mit
   Y-Wert an der Maus-X-Position, linear oder Y-Achse log10-skaliert, optional
   halbtransparent für Overlays), einbindbar in Funktionsfenster und Overlays
-  (ab Phase 5, siehe roadmap.md).
+  (ab Phase 5, siehe roadmap.md). **Im Phase-6-Hauptfenster-Overlay** wird die
+  Komponente ohne Kanalauswahl (Histogramm folgt der Anzeige inkl. Strg+1–4)
+  und ohne eigene linear/log10-Umschaltung verwendet — Skalierung gemäß
+  Einstellung in **Einstellungen → Overlay → Sektion „Histogramm“** (Default **linear**),
+  siehe roadmap.md Phase 6.
 
 ### Interne Schnittstellen (Verträge)
 
@@ -145,7 +165,10 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - **Hochzähl-Regeln:**
   - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
   - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
-    Umsetzung einer neuen Phase.
+    Umsetzung einer neuen Phase. Releases (Minor) werden für die
+    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 7–14 bündeln
+    erst mit Phase 8 (Abschluss) in einem gemeinsamen Release
+    (User-Entscheid 2026-12-16).
   - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
     neuem Git-Commit.
 - **Anzeige der Versionsnummer:** Die aktuelle SemVer-Version wird in der GUI

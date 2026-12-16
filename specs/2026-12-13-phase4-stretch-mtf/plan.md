@@ -1,4 +1,4 @@
-# Plan — Phase 4: Stretch-Funktionen: Histogramm-Transformation (MTF)
+# Plan — Phase 4 (Release 0.4.0): Stretch-Funktionen: Histogramm-Transformation (MTF)
 
 Datum: 2026-12-13
 Branch: `feature/2026-12-13-phase4-stretch-mtf`
