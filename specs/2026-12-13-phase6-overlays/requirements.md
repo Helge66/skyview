@@ -6,8 +6,9 @@ Branch: `feature/2026-12-13-phase6-overlays`
 ## Scope
 
 Umsetzung der **Phase 6** aus `../roadmap.md`: Histogramm-Overlay im
-Hauptfenster, Platesolve (Kreis-Overlays mit Katalogbeschriftung) und Tilt
-(Rechteck-Overlay). Baut auf Phase 5 auf (`../2026-12-13-phase5-histogram/`):
+Hauptfenster sowie Pan, Zoom-Prozentanzeige und Clipping-Overlay.
+**Platesolve und Tilt sind in eigene Phasen ausgelagert** (Phase 14 /
+Phase 13). Baut auf Phase 5 auf (`../2026-12-13-phase5-histogram/`):
 die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
 
 ## Kontext
@@ -25,14 +26,11 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
 
 ## Entscheidungen (festgelegt 2026-12-13, Product Owner)
 
-- **Platesolve:** Online über astrometry.net (lokale Sternerkennung +
-  Upload); manuelle Koordinateneingabe (RA/Dec + Bildfeld) als Fallback.
-- **Tilt:** lokale Peak-Detection (helle Pixel-Cluster), Verkippung aus deren
-  Geometrie.
 - **Histogramm-Overlay:** feste Position zwischen Werkzeugleiste und unterem
   Rand des Hauptfensters; an/aus schaltbar.
-- **Kataloge (Messier, NGC, IC, LDN, SH2):** als eingebettete Katalogdatei im
-  Repo (Ressource) — offline, versioniert, testbar.
+- Platesolve (Phase 14) und Tilt (Phase 13) sind ausgelagert: Platesolve online
+  via astrometry.net + manueller RA/Dec-Fallback, Kataloge als eingebettete
+  Datei im Repo; Tilt per lokaler Peak-Detection.
 - **Pan (2026-12-13):** Bildausschnitt per **linker Maustaste + Strg** an den
   Mauszeiger heften und verschieben; Strg loslassen → aktuell sichtbarer
   Ausschnitt bleibt. Ohne Strg: linke Maustaste = Zoom-Auswahl (Phase 3).

@@ -25,8 +25,8 @@
 
 static QString testImagePath()
 {
-    const QString viaFind = QFINDTESTDATA("../testdata/test-linear-rgb.fit");
-    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/test-linear-rgb.fit");
+    const QString viaFind = QFINDTESTDATA("../testdata/streched-rgb.fit");
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/streched-rgb.fit");
 }
 
 static QString stretchDataPath(const QString &name)
@@ -408,9 +408,9 @@ void TestMtfStretch::channelMaskAppliesOnlySelected()
 
 void TestMtfStretch::monoRealDataGrayscaleFallback()
 {
-    // Realdaten (plan Phase 5 AG4): mono test-stretch-r.fit -> Graustufen-Fallback
+    // Realdaten (plan Phase 5 AG4): mono linear-r.fit -> Graustufen-Fallback
     // computeAll liefert r==g==b==mono.
-    auto doc = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-r.fit")));
+    auto doc = ImageIO::load(stretchDataPath(QStringLiteral("linear-r.fit")));
     QVERIFY(doc != nullptr);
     const QImage img = doc->image();
     QVERIFY(img.format() == QImage::Format_Grayscale16);
@@ -429,9 +429,9 @@ void TestMtfStretch::monoRealDataGrayscaleFallback()
 void TestMtfStretch::channelMaskCrossCheckRealData()
 {
     // Realdaten-Kreuzcheck (validation Phase 5): MTF nur auf Kanal R von
-    // test-stretch-rgb.fit == MTF auf mono test-stretch-r.fit.
-    auto docRgb = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-rgb.fit")));
-    auto docR = ImageIO::load(stretchDataPath(QStringLiteral("test-stretch-r.fit")));
+    // linear-rgb.fit == MTF auf mono linear-r.fit.
+    auto docRgb = ImageIO::load(stretchDataPath(QStringLiteral("linear-rgb.fit")));
+    auto docR = ImageIO::load(stretchDataPath(QStringLiteral("linear-r.fit")));
     QVERIFY(docRgb != nullptr && docR != nullptr);
     const QImage rgb = docRgb->image();
     const QImage mono = docR->image();

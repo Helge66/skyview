@@ -15,8 +15,8 @@
 
 static QString testImagePath()
 {
-    const QString viaFind = QFINDTESTDATA("../testdata/test-linear-rgb.fit");
-    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/test-linear-rgb.fit");
+    const QString viaFind = QFINDTESTDATA("../testdata/streched-rgb.fit");
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/streched-rgb.fit");
 }
 
 class TestMainWindow : public QObject

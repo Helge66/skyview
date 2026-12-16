@@ -26,19 +26,32 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
 - Aktualisierung bei Bildwechsel, Stretch-Vorschau und Kanalwechsel (Debounce
   + Busy-Cursor gemäß Querschnitt).
 
-## AG2 — Platesolve
+## AG2 — Pan (Verschieben des Bildausschnitts)
 
-- Himmelskoordinaten des Bildes ermitteln, Objekte über die Kataloge
-  (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
-  und beschriften (Overlay auf dem Anzeigebereich).
+- Linke Maustaste + **Strg**: Bild heftet am Mauszeiger, Ausschnitt folgt der
+  Maus; Strg loslassen → aktuell sichtbarer Ausschnitt bleibt. Ohne Strg:
+  linke Maustaste bleibt Zoom-Auswahl (Phase 3). Nur bei gezoomtem Bild
+  (Ausschnitt sichtbar); Scrollbalken-Achsen beachten.
 
-## AG3 — Tilt
+## AG3 — Zoom-Prozentanzeige
 
-- Verkippung aus der Geometrie der Sterne berechnen und als Rechteck-Overlay
-  anzeigen.
+- Nach Zoom (Mausrad/Auswahl, nach Debounce) Zoomstufe in **% zentral im
+  Anzeigefenster für 1 Sekunde** als Overlay-Label (plattformübliche
+  Textfarbe, z. B. „125 %“).
 
-## AG4 — Tests und Doku
+## AG4 — Clipping-Overlay
 
-- Unit-Tests (Overlay-Rendering, Katalog-Matching, Tilt-Geometrie).
+- An/aus schaltbares Overlay, markiert Pixel am unteren/oberen Helligkeitsrand
+  (Schwarzpunkt-Clipping < 0,05 %, Weißpunkt-Clipping > 99 % von 65535 als
+  Default). Menü **Einstellungen → Clipping** mit persistierten Parametern
+  (QSettings). Reine Anzeige — kein Dirty-Flag.
+
+## AG5 — Tests und Doku
+
+- Unit-Tests (Overlay-Rendering, Pan-Logik, Zoom-Label-Timer, Clipping-
+  Schwellen + Persistenz).
 - `CLASS-DIAGRAM.md` (neue Klassen), `README.md`, `CHANGELOG.md`.
 - Version auf 0.6.0 (CMakeLists.txt).
+
+Platesolve und Tilt sind in eigene Phasen ausgelagert (Phase 14 / Phase 13,
+siehe `../roadmap.md`).

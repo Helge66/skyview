@@ -35,10 +35,10 @@ Verzeichnis.
    wählen die Kanäle, auf die die aktuelle MTF angewendet wird; Histogramm zeigt
    die ausgewählten Kanäle. Per Unit-Test: MTF wirkt nur auf ausgewählte Kanäle,
    nicht ausgewählte bleiben bitgenau unverändert.
-   **Realdaten-Kreuzcheck:** MTF nur auf Kanal R von `testdata/test-stretch-rgb.fit`
-   anwenden (Farb-Checkbox R) muss dem Stretch von `testdata/test-stretch-r.fit`
-   (mono) entsprechen — analog G/B mit `test-stretch-g.fit` / `test-stretch-b.fit`.
-6b. **Graustufen-Pfad:** Mit mono-Testbild `testdata/test-stretch-r.fit` prüfen:
+   **Realdaten-Kreuzcheck:** MTF nur auf Kanal R von `testdata/linear-rgb.fit`
+   anwenden (Farb-Checkbox R) muss dem Stretch von `testdata/linear-r.fit`
+   (mono) entsprechen — analog G/B mit `linear-g.fit` / `linear-b.fit`.
+6b. **Graustufen-Pfad:** Mit mono-Testbild `testdata/linear-r.fit` prüfen:
    Farb-Checkboxen deaktiviert, Histogramm zeigt eine Mono-Linie (Maske 0),
    `Histogram::computeAll` liefert r==g==b==mono.
 6a. Im Histogrammtransformationsfenster wird oberhalb der
@@ -48,7 +48,7 @@ Verzeichnis.
    angezeigt, plus die MTF-Streckkurve der eingestellten s/m/h-Parameter;
    Kurve und Histogramm aktualisieren sich live mit den Schiebereglern
    (Debounce ~300 ms gemäß Querschnitt, Busy-Cursor währenddessen).
-   Manuelle Prüfung mit `testdata/test-stretch-rgb.fit`.
+   Manuelle Prüfung mit `testdata/linear-rgb.fit`.
 7. **Querschnitt:** Debounce + Busy-Cursor auch bei der Histogrammberechnung
    im MTF-Fenster; alle neuen UI-Texte deutsch/englisch; Fehler als
    bestätigungspflichtiger Klartext-Dialog mit Funktionsangabe.
@@ -60,6 +60,6 @@ Verzeichnis.
 
 - Build fehlerfrei; CTest 7/7 grün (tst_fitsloader, tst_mainwindow,
   tst_errordialog, tst_imageio, tst_imageview, tst_mtfstretch, tst_histogram).
-- Manuelle Endprüfung mit `testdata/test-stretch-rgb.fit`: bestanden
+- Manuelle Endprüfung mit `testdata/linear-rgb.fit`: bestanden
   (Product Owner, 2026-12-13).
 - Phase 5 abgeschlossen — Release 0.5.0.

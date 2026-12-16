@@ -36,6 +36,14 @@ vorausgesetzt:
 - Kurzanleitung in der README des Projekts: verständlich kurz gehaltene
   Bedienungsanleitung (Wie zu bedienen, Shortcutkeys etc.) — wird bei jeder
   Änderung der Bedienung (neue Features, Shortcuts) immer aktuell gehalten.
+- **Globale Shortcut-Regel (alle Phasen, 2026-12-13):** Jede Funktion
+  (Menüpunkt) und jedes Ein-/Ausschalten soll über einen **Shortcutkey**
+  aufrufbar sein. Zulässige Shortcutkeys: Tastenkombinationen aus
+  **Strg, Alt oder Shift mit einem Buchstaben oder einer Zahl** sowie die
+  **Funktionstasten F1–F12**, solange diese nicht anderweitig belegt sind.
+  Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
+  zustimmen. Belegung und Änderungen werden in der README dokumentiert;
+  individuelle Belegung über Einstellungen → Tastaturkurzbefehle (Phase 8).
 - Plattform-Theme & Color Scheme: Die Anwendung übernimmt die eingestellten
   Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
   Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
@@ -119,7 +127,7 @@ Konzeptänderungen (mathematisch) werden in diesem Dokument gepflegt.
 Phase 4 umfasst die Histogramm-Transformation, unterteilt in:
 
 **Testbild:** Reales Testbild für Phase 4 (Stretch-Tests, manuelle
-Endprüfung): `testdata/test-stretch-rgb.fit`.
+Endprüfung): `testdata/linear-rgb.fit`.
 
 - **Manueller Stretch:** Histogramm-Transformation im Funktionsfenster
   über das Menü **Funktionen → Transformation → Histogrammtransformation**.
@@ -246,11 +254,8 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   geringer Höhe zwischen Werkzeugleiste und unterem Rand — eingebunden über
   die Histogramm-Komponente aus Phase 5 (dort: RGB oder umschaltbar einzelner
   R-, G-, B-Kanal; bei Monobildern keine Kanalwahl).
-- Platesolve: Himmelskoordinaten ermitteln, Objekte über die Kataloge
-  (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
-  und beschriften.
-- Tilt: Verkippung aus der Geometrie der Sterne berechnen und als
-  Rechteck-Overlay anzeigen.
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 13 Tilt,
+  Phase 14 Platesolve — siehe unten.)
 
 ## Phase 7 — Synchronbetrieb mehrerer Instanzen
 
@@ -283,7 +288,9 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   an/aus, ViewSync, ProcSync, Platesolve, Tilt.
 - Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
   (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
-  ausgegeben), Werkzeugleiste, Tastaturkurzbefehle.
+  ausgegeben), Werkzeugleiste, Tastaturkurzbefehle (globale Shortcut-Regel
+  gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar, neue Shortcutkeys
+  nur mit User-Zustimmung).
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
 
@@ -307,3 +314,15 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 13 — Tilt
+
+- Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection)
+  und als Rechteck-Overlay anzeigen.
+
+## Phase 14 — Platesolve
+
+- Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
+  manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
+  SH2 — eingebettete Katalogdatei im Repo) identifizieren und per Kreis-Overlay
+  markieren und beschriften.

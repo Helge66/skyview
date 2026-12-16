@@ -20,20 +20,15 @@ Verzeichnis.
    Kanalwahl über Farb-Checkboxen (ausgewählt volle Farbe, abgewählt dunkler);
    linear/log10 umschaltbar; an/aus schaltbar; Aktualisierung bei Bildwechsel
    und Stretch (Debounce + Busy-Cursor gemäß Querschnitt). Per Unit-Test +
-   manuelle Prüfung mit `testdata/test-stretch-rgb.fit`.
-3. **Platesolve:** Himmelskoordinaten ermitteln, Katalogobjekte (Messier,
-   NGC, IC, LDN, SH2) als Kreis-Overlay markieren und beschriften; per Unit-Test
-   des Katalog-Matchings (synthetische Koordinaten) + manuelle Prüfung.
-4. **Tilt:** Verkippung aus der Stern-Geometrie berechnen und als Rechteck-
-   Overlay anzeigen; per Unit-Test der Geometrie (synthetische Sternpositionen).
-5. **Overlays sind reine Anzeige:** kein Dirty-Flag, keine Manipulation
+   manuelle Prüfung mit `testdata/linear-rgb.fit`.
+3. **Overlays sind reine Anzeige:** kein Dirty-Flag, keine Manipulation
    (mission.md Kernprinzip 1) — per Unit-Test.
-6. **Pan/Zoom-Anzeige/Clipping (2026-12-13):** Pan per linker Maustaste + Strg
+4. **Pan/Zoom-Anzeige/Clipping (2026-12-13):** Pan per linker Maustaste + Strg
    (Ausschnitt folgt Maus, bleibt nach Loslassen); Zoom-%-Label zentral 1 s nach
    Debounce; Clipping-Overlay an/aus, Parameter in Einstellungen → Clipping
    persistiert (QSettings), Defaults < 0,05 % / > 99 % (16-Bit-Max) — per
    Unit-Test (Pan-Logik, Zoom-Label-Timer, Clipping-Schwellen, Persistenz).
-6b. **Querschnitt:** de/en für alle neuen UI-Texte; Fehler als Klartext-Dialog
+5. **Querschnitt:** de/en für alle neuen UI-Texte; Fehler als Klartext-Dialog
    mit Funktionsangabe; Busy-Cursor bei Berechnungen.
-7. **Doku aktuell:** `README.md`, `CLASS-DIAGRAM.md`, `CHANGELOG.md`;
+6. **Doku aktuell:** `README.md`, `CLASS-DIAGRAM.md`, `CHANGELOG.md`;
    Version 0.6.0.

@@ -50,8 +50,8 @@ Architektur, SemVer, GitHub) siehe `../tech-stack.md`.
 | GUI-Toolkit | **Qt** | De-facto-Standard für native C/C++-GUIs; plattformübergreifend (Linux/Windows/macOS); erfüllt „native GUI, kein Web-Service“ aus `../tech-stack.md`. |
 | FITS-Bibliothek | **cfitsio** (NASA) | Standardbibliothek für FITS; liest Bilddaten und Metadaten (Header). |
 | Build-System | **CMake** | Plattformübergreifend kompilierbar; VS Code startet/debuggt via CMake Tools; Projektstruktur für GitHub vorbereitet. |
-| Umfang GUI-Grundgerüst | Fenster + Menü-Platzhalter + Werkzeugleiste + Bildbereich | Entspricht dem Querschnitt in `../roadmap.md`; Menüs werden in Phasen 2–7 verdrahtet. |
-| Anzeige | Linear, gleichachsig skaliert, Letterbox-Default | Vorgabe aus `../roadmap.md` Phase 3 / Release 0.1.0. |
+| Umfang GUI-Grundgerüst | Fenster + Menü-Platzhalter + Werkzeugleiste + Bildbereich | Entspricht dem Querschnitt in `../roadmap.md`; Menüs werden in Phasen 2–12 verdrahtet. |
+| Anzeige | Linear, gleichachsig skaliert, Letterbox-Default | Vorgabe aus `../roadmap.md` Phase 3 / Release 0.3.0. |
 
 ## Referenzen
 

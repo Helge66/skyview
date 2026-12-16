@@ -26,7 +26,7 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   automatisiert testbar geprüft; die manuelle Endprüfung pro Phase bleibt
   über die jeweilige `validation.md` dokumentiert.
 - Reales Testbild für die Stretch-Phase 4 (manuelle Endprüfung und große
-  Stretch-Tests): `testdata/test-stretch-rgb.fit`.
+  Stretch-Tests): `testdata/linear-rgb.fit`.
 
 ## Grafische Oberfläche
 
@@ -49,6 +49,13 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   Qt-Standard-Buttons (OK, Abbrechen, Ja, Nein …) werden über die
   Qt-eigenen Übersetzungen (`qtbase_de.qm` / `qtbase_en.qm`) lokalisiert,
   nicht hartkodiert.
+
+## Bedienung und Shortcuts
+
+- Jede Funktion (Menüpunkt) und jedes Ein-/Ausschalten ist über einen
+  Shortcutkey aufrufbar (roadmap.md Querschnitt): Strg/Alt/Shift + Buchstabe
+  oder Zahl, oder F1–F12 (falls frei). Neue Shortcutkeys nur mit Zustimmung des
+  Users. Individuelle Belegung: Einstellungen → Tastaturkurzbefehle.
 
 ## Architektur
 
@@ -98,12 +105,12 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 | Loader/Writer XISF (eigener Parser/Serializer) | `src/XisfLoader.*`, `src/XisfWriter.*` | 2 |
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 8 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 9 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 10 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 11 |
-| Histogramm, Platesolve, Tilt | Analyse-Overlays auf `ImageDocument` | 5 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 6 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 9 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 10 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 11 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 12 |
+| Histogramm / Tilt / Platesolve | Analyse-Overlays auf `ImageDocument` | 5 / 13 / 14 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 7 |
 
 ## Datenformate und Persistenz
 

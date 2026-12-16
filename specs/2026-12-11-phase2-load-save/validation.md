@@ -59,21 +59,21 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 2 + Querschnitt),
 ## Testdaten
 
 Reale Testbilder liegen unter `testdata/` — alles dasselbe Motiv
-(`test-linear-rgb`, 5863×3926), damit Formate direkt vergleichbar sind.
+(`streched-rgb`, 5863×3926), damit Formate direkt vergleichbar sind.
 Zuordnung anhand der Dateiendung bzw. des Dateiinhalts:
 
 | Datei | Format | Bemerkung |
 |---|---|---|
-| `testdata/test-linear-rgb.fit` | FIT | 5863×3926×3, BITPIX=-32 (Siril) |
-| `testdata/test-linear-rgb.fits` | FIT | Symlink auf `.fit` — Endungsvariante |
-| `testdata/test-linear-rgb.fit-ending` | FIT | Symlink auf `.fit` — Einlesen unabhängig von der Endung |
-| `testdata/test-linear-rgb.xisf` | XISF | XISF-Magic („Chiasmus key“) |
-| `testdata/test-linear-rgb.tiff` | TIFF | 5863×3926 |
-| `testdata/test-linear-rgb.jpg` | JPG | 5863×3926 |
-| `testdata/test-linear-rgb.png` | PNG | 6093×4096, 8-bit RGBA |
-| `testdata/test-linear-rgb.ARW` | ARW | Sony ILCE-6100, TIFF-basiertes Rohformat (großgeschriebene Endung) |
-| `testdata/test-linear-rgb.bmp` | BMP | 5863×3926×24, ab Phase 2 unterstütztes Format (Qt `QImage`) |
-| `testdata/test-linear-rgb.heif` | HEIF | ISO Media, HEVC Main Still Picture, 5863×3926 |
+| `testdata/streched-rgb.fit` | FIT | 5863×3926×3, BITPIX=-32 (Siril) |
+| `testdata/streched-rgb.fits` | FIT | Symlink auf `.fit` — Endungsvariante |
+| `testdata/streched-rgb.fit-ending` | FIT | Symlink auf `.fit` — Einlesen unabhängig von der Endung |
+| `testdata/streched-rgb.xisf` | XISF | XISF-Magic („Chiasmus key“) |
+| `testdata/streched-rgb.tiff` | TIFF | 5863×3926 |
+| `testdata/streched-rgb.jpg` | JPG | 5863×3926 |
+| `testdata/streched-rgb.png` | PNG | 6093×4096, 8-bit RGBA |
+| `testdata/streched-rgb.ARW` | ARW | Sony ILCE-6100, TIFF-basiertes Rohformat (großgeschriebene Endung) |
+| `testdata/streched-rgb.bmp` | BMP | 5863×3926×24, ab Phase 2 unterstütztes Format (Qt `QImage`) |
+| `testdata/streched-rgb.heif` | HEIF | ISO Media, HEVC Main Still Picture, 5863×3926 |
 
 - Negativbeispiele: je eine ungültige Datei pro Format (z. B. Textdatei mit
   entsprechender Endung; Phase 1 nutzte dafür eine Textdatei mit `.fit-Endung`).

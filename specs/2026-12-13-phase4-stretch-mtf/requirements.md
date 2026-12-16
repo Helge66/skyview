@@ -121,7 +121,7 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 - Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 9** (User-Entscheid
   2026-12-13: aus Phase 4 in eigene Phase verschoben).
 - Testbild für Stretch-Tests und manuelle Endprüfung:
-  `testdata/test-stretch-rgb.fit` (siehe `../roadmap.md` Phase 4,
+  `testdata/linear-rgb.fit` (siehe `../roadmap.md` Phase 4,
   `../tech-stack.md` „Test und Validierung").
 
 ## Mit dem User abgestimmt (2026-12-13)

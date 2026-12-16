@@ -26,7 +26,7 @@ Scrollbalken. `ImageDocument` besitzt die Dirty-Flag-Schnittstelle (inaktiv).
 ## AG2 — Manueller Stretch (Funktionsfenster)
 
 - Menü **Funktionen → Transformation → Histogrammtransformation** verdrahten
-  (provisorisch direkt in Phase 4; Phase 7 verdrahtet die Menüs final).
+  (provisorisch direkt in Phase 4; Phase 8 verdrahtet die Menüs final).
 - Funktionsfenster (`QDialog`, **nicht-modal**) mit Parametern Schwarzpunkt (s),
   Mitteltöne (m), Weißpunkt (h); Änderungen live auf das aktuelle Bild anwenden
   (Vorschau). Währenddessen bleibt das Anzeigefenster bedienbar (Zoom,
@@ -66,7 +66,7 @@ Scrollbalken. `ImageDocument` besitzt die Dirty-Flag-Schnittstelle (inaktiv).
 - Unit-Tests (Qt Test, `tests/`, CTest): MTF-Randbedingungen, Identität
   (s=0, m=0.5, h=1), Monotonie, Roundtrip MTF⁻¹(MTF(x)) ≤ 1e-6 (double),
   ungültige Parameter abgewiesen; Stretch auf Testbild
-  `testdata/test-stretch-rgb.fit`; Dirty-Flag-Verhalten; Autostretch setzt
+  `testdata/linear-rgb.fit`; Dirty-Flag-Verhalten; Autostretch setzt
   kein Dirty-Flag.
 - Doku: Kurzanleitung `README.md` und `CLASS-DIAGRAM.md` aktualisieren
   (Querschnitt, `../roadmap.md`).
