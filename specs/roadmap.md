@@ -44,6 +44,10 @@ vorausgesetzt:
   Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
   zustimmen. Belegung und Änderungen werden in der README dokumentiert;
   individuelle Belegung über Einstellungen → Tastaturkurzbefehle (Phase 8).
+  Hat ein Menüpunkt einen Shortcut, wird die Tastenkombination **als Hinweis im
+  Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
+  `QAction::setShortcut`, kein eigenes Painting); Änderungen der Belegung
+  aktualisieren den Hinweis automatisch über die `QAction`.
 - Plattform-Theme & Color Scheme: Die Anwendung übernimmt die eingestellten
   Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
   Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
@@ -235,6 +239,10 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 ## Phase 6 — Analyse-Overlays
 
+- **Shortcut-Migration (globale Shortcut-Regel, Querschnitt):** erste AG der
+  Phase — die provisorischen Tasten `1`–`4`/`P` aus Phase 3 werden auf
+  Strg+1–4/Strg+P migriert (Default-Tabelle in `tech-stack.md` § Bedienung und
+  Shortcuts; README-Kurzanleitung aktualisieren).
 - **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
   angezeigt, ist das Bild mit der Maus verschiebbar: **Steuerungstaste (Strg)
   halten heftet das Bild an den Mauszeiger** (linke Maustaste) — der Ausschnitt
@@ -283,6 +291,9 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Autostretch), Hilfe
   („Über skyview" mit Programminformation und Versionsnummer gemäß
   `tech-stack.md` „Versionierung").
+- Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen
+  Hinweis rechts im Menü (Qt-Standard, `QAction::setShortcut`) — Belegung aus
+  der Default-Tabelle in `tech-stack.md` § Bedienung und Shortcuts.
 - Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
   Arbeitsverzeichnis), Autostretch an/aus, Histogramm-Parameter, Histogramm
   an/aus, ViewSync, ProcSync, Platesolve, Tilt.
