@@ -66,8 +66,9 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
 - **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
   Auswahlfensters mit der **linken Maustaste** (links nach rechts); Reset
   durch Ziehen mit der **linken Maustaste** von rechts nach links.
-- **Einpassen:** Letterbox (Default) / Pillarbox umschalten mit `P`.
-- **Farbkanäle:** `1` = RGB, `2` = Rot, `3` = Grün, `4` = Blau.
+- **Einpassen:** Letterbox (Default) / Pillarbox umschalten — siehe
+  Shortcut-Tabelle unten.
+- **Farbkanäle:** RGB / Rot / Grün / Blau — siehe Shortcut-Tabelle unten.
 - **Stretch (Phase 4):** Funktionen → Transformation → Histogrammtransformation
   öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
   Parameter Schwarzpunkt/Mitteltöne/Weißpunkt mit 6 Nachkommastellen, Live-Vorschau,
@@ -81,6 +82,25 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Maus-X-Position) plus
   die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
+
+### Shortcut-Tabelle
+
+Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
+`specs/roadmap.md` Querschnitt — Änderungen nur mit User-Zustimmung):
+
+| Funktion | Taste | Aktiv ab |
+|---|---|---|
+| Farbkanal RGB | Strg+1 | Phase 6 (zuvor `1`) |
+| Farbkanal Rot | Strg+2 | Phase 6 (zuvor `2`) |
+| Farbkanal Grün | Strg+3 | Phase 6 (zuvor `3`) |
+| Farbkanal Blau | Strg+4 | Phase 6 (zuvor `4`) |
+| Letterbox/Pillarbox umschalten | Strg+P | Phase 6 (zuvor `P`) |
+| Datei → Öffnen | Strg+O | Phase 8 |
+| Datei → Speichern | Strg+S | Phase 8 |
+| Datei → Speichern unter | Strg+Shift+S | Phase 8 |
+| Autostretch an/aus | Strg+A | Phase 6 (AG1) |
+| Histogramm an/aus | F2 | Phase 6/8 |
+| Clipping-Overlay an/aus | F3 | Phase 6/8 |
 
 ## CI
 
@@ -97,3 +117,7 @@ Linux, Windows und macOS.
 - `specs/2026-12-03-phase0-dev-env/` — Feature-Doku Phase 0
 - `specs/2026-12-03-phase1-fits-gui/` — Feature-Doku Phase 1
 - `specs/2026-12-11-phase2-load-save/` — Feature-Doku Phase 2
+- `specs/2026-12-12-phase3-display/` — Feature-Doku Phase 3
+- `specs/2026-12-13-phase4-stretch-mtf/` — Feature-Doku Phase 4
+- `specs/2026-12-13-phase5-histogram/` — Feature-Doku Phase 5
+- `specs/2026-12-13-phase6-overlays/` — Feature-Doku Phase 6
