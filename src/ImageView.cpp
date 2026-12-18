@@ -147,21 +147,18 @@ void ImageView::setClipping(bool on, double blackFrac, double whiteFrac)
     update();
 }
 
-QImage ImageView::applyClipping(const QImage &display, const QImage &reference,
-                                double blackFrac, double whiteFrac)
+QImage ImageView::applyClipping(const QImage &src, double blackFrac, double whiteFrac)
 {
     // Schwellen absolut bezogen auf 16-Bit-Max (65535), Defaults < 0,05 % / > 99 %.
-    // Auswertung am Referenzbild (Original, 2026-12-17), Färbung des Anzeigebilds:
-    // ein Pixel wird markiert, wenn der Originalwert clippt — unabhängig vom Stretch.
+    // Auswertung am angezeigten Bild (Revidierung 2026-12-18): Clipping soll das
+    // manuelle und automatische Strecken unterstützen, nicht nur das Original.
     const double blackThr = blackFrac * 65535.0;
     const double whiteThr = whiteFrac * 65535.0;
-    QImage img = display.convertToFormat(QImage::Format_RGBX64);
-    const QImage ref = reference.convertToFormat(QImage::Format_RGBX64);
+    QImage img = src.convertToFormat(QImage::Format_RGBX64);
     for (int y = 0; y < img.height(); ++y) {
         QRgba64 *line = reinterpret_cast<QRgba64 *>(img.scanLine(y));
-        const QRgba64 *refLine = reinterpret_cast<const QRgba64 *>(ref.constScanLine(y));
         for (int x = 0; x < img.width(); ++x) {
-            const double r = refLine[x].red(), g = refLine[x].green(), b = refLine[x].blue();
+            const double r = line[x].red(), g = line[x].green(), b = line[x].blue();
             const double mx = qMax(r, qMax(g, b));
             const double mn = qMin(r, qMin(g, b));
             if (mx > whiteThr)
@@ -264,14 +261,12 @@ void ImageView::paintEvent(QPaintEvent *)
         return;
 
     const QImage display = extractChannel(m_document->image(), m_channel);
-    // Clipping-Auswertung am Originalbild (2026-12-17); ohne Original = Anzeigebild.
-    const QImage reference = extractChannel(m_pristine.isNull() ? m_document->image() : m_pristine,
-                                            m_channel);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     if (m_clippingOn) {
-        // Phase 6 AG5: Clipping-Overlay (gecachter Markierungs-Layer)
+        // Phase 6 AG5: Clipping-Overlay (gecachter Markierungs-Layer), Auswertung
+        // am angezeigten Bild (2026-12-18)
         if (m_clipDirty) {
-            m_clipCache = applyClipping(display, reference, m_blackFrac, m_whiteFrac);
+            m_clipCache = applyClipping(display, m_blackFrac, m_whiteFrac);
             m_clipDirty = false;
         }
         painter.drawImage(rect(), m_clipCache);

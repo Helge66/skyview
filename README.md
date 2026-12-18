@@ -90,8 +90,9 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Werkzeugleiste (Hintergrund = Viewport-Balkenfarbe, flach/nahtlos) —
   **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
   **Log10** (Default **linear**), Höhe 40–480 px (Default **120 px**).
-- **Clipping-Overlay (Phase 6):** markiert Pixel am Helligkeitsrand (blau =
-  Schwarzpunkt, rot = Weißpunkt) — **Einstellungen → Overlay → Sektion
+- **Clipping-Overlay (Phase 6):** markiert Pixel am Helligkeitsrand des
+  **angezeigten (ggf. gestreckten) Bilds** (blau = Schwarzpunkt, rot =
+  Weißpunkt; User-Entscheid 2026-12-18) — **Einstellungen → Overlay → Sektion
   „Clipping"**: an/aus (Default **aus**), Schwarzpunkt < 0,05 %, Weißpunkt >
   99 % (bezogen auf 16-Bit-Max 65535). Reine Anzeige, kein Dirty-Flag.
 - Alle Einstellungen (inkl. Autostretch unter Einstellungen → Stretch) werden

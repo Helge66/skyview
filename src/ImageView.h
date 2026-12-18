@@ -41,8 +41,9 @@ public:
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
     const ImageDocument *document() const { return m_document; } // für Tests
-    // Unverändertes Originalbild (2026-12-17): das Clipping-Overlay wird am
-    // Original ausgewertet, nicht am angezeigten (ggf. gestreckten) Bild.
+    // Unverändertes Originalbild (optional, 2026-12-17/18): bleibt verfügbar,
+    // wird aber seit Revidierung 2026-12-18 NICHT mehr vom Clipping-Overlay
+    // verwendet — Clipping wertet das angezeigte Bild aus.
     void setPristineImage(const QImage &image);
     const QImage &pristineImage() const { return m_pristine; } // für Tests
     // Nur Inhalt neu zeichnen (z. B. MTF-Vorschau): Zoom/Ansicht bleiben erhalten.
@@ -72,11 +73,11 @@ public:
     // Phase 6 AG5: Clipping-Overlay (reine Anzeige, kein Dirty-Flag).
     // Schwellen als Anteil der 16-Bit-Max (65535): Schwarzpunkt < blackFrac,
     // Weißpunkt > whiteFrac. Markierung: blau = Schwarzpunkt, rot = Weißpunkt.
-    // Auswertung am Referenzbild (Original), Färbung des Anzeigebilds.
+    // Auswertung am ANGEZEIGTEN Bild (Revidierung 2026-12-18: unterstützt
+    // manuelles MTF-Stretching und Autostretch gleichermaßen).
     void setClipping(bool on, double blackFrac, double whiteFrac);
     bool clipping() const { return m_clippingOn; }
-    static QImage applyClipping(const QImage &display, const QImage &reference,
-                                double blackFrac, double whiteFrac);
+    static QImage applyClipping(const QImage &src, double blackFrac, double whiteFrac);
 
     QSize viewportSize() const; // Größe des Anzeigefensters (ScrollArea-Viewport)
 

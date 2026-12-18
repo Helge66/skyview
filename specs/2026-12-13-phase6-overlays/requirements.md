@@ -59,6 +59,6 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
   **Einstellungen → Overlay → Sektion „Clipping"** mit persistierten
   Parametern (QSettings).
   Schwellen absolut bezogen auf 16-Bit-Max (65535); Defaults Schwarzpunkt
-  < 0,05 %, Weißpunkt > 99 %. **Auswertung am unveränderten Originalbild**
-  (Korrektur 2026-12-17), nicht am angezeigten (ggf. gestreckten) Bild —
-  Markierung blau = Schwarzpunkt, rot = Weißpunkt am Original.
+  < 0,05 %, Weißpunkt > 99 %. **Auswertung am angezeigten (ggf. gestreckten)
+  Bild** (User-Entscheid 2026-12-18, revidiert die Original-Auswertung vom
+  2026-12-17): Markierung blau = Schwarzpunkt, rot = Weißpunkt.

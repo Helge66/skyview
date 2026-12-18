@@ -80,9 +80,12 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   (Schwarzpunkt-Clipping < 0,05 %, Weißpunkt-Clipping > 99 % von 65535 als
   Default). Menü **Einstellungen → Overlay → Sektion „Clipping"** mit
   persistierten Parametern (QSettings). Reine Anzeige — kein Dirty-Flag.
-  **Korrektur 2026-12-17:** Auswertung am unveränderten Originalbild
-  (`m_pristine`), nicht am angezeigten (ggf. gestreckten) Bild — sonst
-  meldet das Overlay nach Autostretch fälschlich massenhaftes Clipping.
+  **Revidierung 2026-12-18 (User-Entscheid):** Auswertung am **angezeigten**
+  (ggf. gestreckten) Bild — das Clipping soll das manuelle MTF-Stretching
+  unterstützen, und die Anzeige beim Autostretch ist ebenfalls sinnvoll.
+  (Die zwischenzeitliche Auswertung am Original `m_pristine` vom 2026-12-17
+  wurde damit abgelöst; `setPristineImage` bleibt als optionale Schnittstelle
+  ohne Clipping-Nutzung stehen.)
 
 ## AG6 — Tests und Doku
 

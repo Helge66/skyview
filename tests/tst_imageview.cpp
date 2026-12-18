@@ -36,7 +36,7 @@ private slots:
     void panWithLeftMouseButton(); // Phase 6 AG3
     void zoomPercentLabel();        // Phase 6 AG4
     void clippingMarksThresholdPixels(); // Phase 6 AG5
-    void clippingEvaluatedOnPristineImage(); // 2026-12-17: Clipping am Original auswerten
+    void clippingEvaluatedOnDisplayedImage(); // 2026-12-18: Clipping am angezeigten Bild auswerten
     void resetZoomRestoresFit();
     void channelSwitchDoesNotTouchDocument();
     void scrollbarsOnlyOnOverflowAxes();
@@ -274,7 +274,7 @@ void TestImageView::clippingMarksThresholdPixels()
     px[2] = 64000;  // < 64879,65 -> unverändert
     px[3] = 65535;  // > 64879,65 -> Weißpunkt-Clipping (rot)
 
-    const QImage out = ImageView::applyClipping(img, img, 0.0005, 0.99);
+    const QImage out = ImageView::applyClipping(img, 0.0005, 0.99);
     QCOMPARE(out.format(), QImage::Format_RGBX64);
     const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
     QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));       // blau
@@ -283,30 +283,25 @@ void TestImageView::clippingMarksThresholdPixels()
     QCOMPARE(line[3], QRgba64::fromRgba64(65535, 0, 0, 65535));       // rot
 
     // Schwellen anpassbar: z. B. 50 % Schwarzpunkt -> Wert 100 auch blau
-    const QImage out2 = ImageView::applyClipping(img, img, 0.5, 0.99);
+    const QImage out2 = ImageView::applyClipping(img, 0.5, 0.99);
     const QRgba64 *line2 = reinterpret_cast<const QRgba64 *>(out2.scanLine(0));
     QCOMPARE(line2[1], QRgba64::fromRgba64(0, 0, 65535, 65535)); // 100 < 32767,5 -> blau
 }
 
-void TestImageView::clippingEvaluatedOnPristineImage()
+void TestImageView::clippingEvaluatedOnDisplayedImage()
 {
-    // 2026-12-17: Clipping wird am Original (reference) ausgewertet, nicht am
-    // gestreckten Anzeigebild. Original-Pixel 0 -> blau, auch wenn das
-    // Anzeigebild dort hell gestreckt ist; gestreckter Wert 0 ohne Clipping im
-    // Original -> keine Markierung.
-    QImage pristine(2, 1, QImage::Format_Grayscale16);
-    quint16 *pp = reinterpret_cast<quint16 *>(pristine.scanLine(0));
-    pp[0] = 0;      // Original clippt (Schwarzpunkt)
-    pp[1] = 40000;  // Original nicht geclippt
+    // 2026-12-18 (Revidierung): Clipping wird am ANGEZEIGTEN (ggf. gestreckten)
+    // Bild ausgewertet — manuelle MTF-Streckung und Autostretch sollen blaues
+    // Clipping anzeigen. Anzeige-Pixel 0 -> blau, auch wenn das Original hell ist.
     QImage display(2, 1, QImage::Format_Grayscale16);
     quint16 *dp = reinterpret_cast<quint16 *>(display.scanLine(0));
-    dp[0] = 50000;  // gestreckt hell
-    dp[1] = 0;      // gestreckt dunkel, Original hell -> KEIN Clipping
+    dp[0] = 0;      // Anzeige clippt (z. B. durch Stretch-Schwarzpunkt)
+    dp[1] = 50000;  // Anzeige hell -> keine Markierung
 
-    const QImage out = ImageView::applyClipping(display, pristine, 0.0005, 0.99);
+    const QImage out = ImageView::applyClipping(display, 0.0005, 0.99);
     const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
-    QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));        // blau (Original 0)
-    QCOMPARE(line[1], QRgba64::fromRgba64(0, 0, 0, 65535));            // Anzeige dunkel, unmarkiert
+    QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));        // blau (Anzeige 0)
+    QCOMPARE(line[1], QRgba64::fromRgba64(50000, 50000, 50000, 65535)); // unmarkiert
 }
 
 void TestImageView::resetZoomRestoresFit()

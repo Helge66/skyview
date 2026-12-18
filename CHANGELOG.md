@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18
+
+- Phase 6 abgeschlossen (Release 0.6.0): alle AGs umgesetzt — Shortcut-Migration
+  (Strg+1–4/P/A/H), Histogramm-Leiste, Pan, Zoom-Prozentanzeige, Clipping-Overlay
+  (Auswertung am angezeigten Bild, Revidierung 2026-12-18); CTest 7/7 grün
+  (feature/2026-12-13-phase6-overlays)
+
 ## 2026-12-17
 
 - Autostretch: Schwarzpunkt Siril-kompatibel geändert — s = max(0, Median − 2,8·MADn)
@@ -8,9 +15,10 @@
   massenhafte falsche Schwarzpunkt-Clipping nach Autostretch und matcht die
   Siril-Referenz (Hügel startet bei ~3000 statt ~11300)
   (konzept/MTF-Transformation.md §6 korrigiert; specs ergänzt)
-- Clipping-Overlay wertet am unveränderten Originalbild (m_pristine) aus, nicht am
-  angezeigten (ggf. gestreckten) Bild — behebt falsches blaues Clipping nach Autostretch
-  (ImageView::setPristineImage/applyClipping(display, reference, …); specs ergänzt)
+- Clipping-Overlay wertet wieder am **angezeigten** (ggf. gestreckten) Bild aus —
+  Revidierung 2026-12-18 (User-Entscheid): Clipping soll manuelles MTF-Stretching
+  unterstützen und ist auch beim Autostretch sinnvoll; setPristineImage bleibt als
+  optionale Schnittstelle ohne Clipping-Nutzung stehen
 - Doku (mission.md Kernprinzip 5, Phase-4-requirements 16-Bit-Pipeline,
   konzepte/MTF-Transformation.md §2.4): Hinweis ergänzt, dass iteratives Strecken auf
   16-Bit-Ganzzahlen Qualitätsverluste durch die Auflösungsbegrenzung kumuliert;
