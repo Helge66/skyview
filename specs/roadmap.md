@@ -235,12 +235,19 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
 - **Wiederverwendbare Histogramm-Komponente** (eigenes Widget, z. B.
-  `HistogramWidget`): X-Achse = Helligkeit der Bildpunkte (256 Bins,
-  16-Bit-Werte per >>8 aggregiert), Y-Achse =
+  `HistogramWidget`): X-Achse = Helligkeit der Bildpunkte (**256 Bins**
+  (Default, 16-Bit-Werte per >>8 aggregiert) **oder 65536 Bins** (16-Bit-
+  Histogramm, 1 Bin pro Wert — wählbar per Checkbox „16Bit" unter
+  Einstellungen → Overlay → Histogramm, User-Entscheid 2026-12-18,
+  Default aus; Zeichnen per Summen-Pooling auf die Pixelbreite, damit die
+  Linie nicht zur Fläche degeneriert; Kammfilter (Median, Fenster 3) wirkt
+  erst NACH dem Pooling auf die Pixelspalten, nicht auf die Roh-Bins), Y-Achse =
   Anzahl der Bildpunkte pro Helligkeitsstufe. **Darstellung als Liniengraph**
   (keine Balken). **Hover:** Bewegt der Mauszeiger über das Anzeigefeld, wird
   per Tooltip an der X-Position der Maus der jeweilige Y-Wert (Anzahl
-  Bildpunkte, Rohwert — auch bei log10-Skala) der angezeigten Kanäle
+  Bildpunkte der gepoolten Monitorpixel-Spalte (Summe der Bins dieser Spalte
+  mit Helligkeitsbereich; 2026-12-18 — konsistent zur Anzeige, auch bei
+  log10-Skala) der angezeigten Kanäle
   angezeigt. Die Komponente ist als eigenes
   Widget gekapselt und damit **in beliebigen Fenstern einbindbar**
   (aktuell: MTF-Funktionsfenster; später u. a. Hauptfenster-Overlay in

@@ -21,7 +21,18 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
   bestätigungspflichtiger Klartext-Dialog mit Funktionsangabe.
 - 16-Bit-Pipeline (`../tech-stack.md`): Bilddaten als `Format_RGBX64`/
   `Format_Grayscale16` in `ImageDocument`.
-- Histogramm-Komponente aus Phase 5: 256 Bins (16-Bit per >>8), Liniengraph,
+- Histogramm-Komponente aus Phase 5: 256 Bins (Default, 16-Bit per >>8) oder
+  65536 Bins (16-Bit-Histogramm, Checkbox „16Bit“ in dieser Sektion,
+  2026-12-18), optionaler **Kammfilter** (D-Medianfilter, Fenster fix
+  `kCombFilterWindow = 3`, Checkbox „Kammfilter“ in dieser Sektion,
+  Default aus, 2026-12-18 — nur Anzeige),
+  **Summen-Pooling auf die Pixelbreite** beim Zeichnen (2026-12-18: bei mehr
+  Bins als Pixelspalten werden die Bins pro Spalte summiert, damit die Linie
+  nicht zur Fläche degeneriert; Tooltip zeigt die gepoolte Spaltensumme mit
+  Helligkeitsbereich — konsistent zur Anzeige, 2026-12-18).
+  **Kammfilter-Reihenfolge (2026-12-18):** Pooling zuerst, dann Medianfilter
+  auf den gepoolten Pixelspalten — nicht auf die 65536 Roh-Bins (dort ist jeder
+  Peak 1 Bin breit, der Medianfilter würde das Histogramm auslöschen), Liniengraph,
   Farb-Checkboxen R/G/B (ausgewählt volle Farbe, abgewählt dunkler), Hover-
   Tooltip, log10-Skala, halbtransparenter Overlay-Modus.
 
@@ -41,8 +52,9 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
   Histogramm gezeigt, auch bei Umschaltung der Anzeige per Strg+1–4. **Keine
   Umschaltung im Widget** — stattdessen Menü **Einstellungen → Overlay →
   Sektion „Histogramm"** mit **Histogramm an/aus** (Default **aus**),
-  **linear / log10** (Default **linear**) und **Höhe 40–480 px** (Default
-  **120 px**), persistiert (QSettings).
+  **linear / log10** (Default **linear**), **16Bit** (Default **aus** =
+  256 Bins), **Kammfilter** (Default **aus**, 2026-12-18) und **Höhe 40–480 px**
+  (Default **120 px**), persistiert (QSettings).
 - Platesolve (Phase 14) und Tilt (Phase 13) sind ausgelagert: Platesolve online
   via astrometry.net + manueller RA/Dec-Fallback, Kataloge als eingebettete
   Datei im Repo; Tilt per lokaler Peak-Detection.

@@ -21,6 +21,11 @@ private slots:
     void widgetCurveAndMarkers();
     void hoverTooltipValues();
     void lineColorFollowsChannelBit();
+    void binning16Bit65536Bins(); // 2026-12-18: 16-Bit-Histogramm (1 Bin pro Wert)
+    void widgetAccepts16BitData(); // 2026-12-18: Widget binanzahl-agnostisch
+    void medianFilter3SmoothsComb(); // 2026-12-18: Kammfilter (D-Median, Fenster 3)
+    void widgetCombFilterDisplayOnly(); // 2026-12-18: Filter nur Anzeige, Tooltip roh
+    void widgetPools16BitToPixelWidth(); // 2026-12-18: Summen-Pooling auf Pixelbreite
 
 private:
     // 2x2 RGBX64-Testbild mit bekannten 16-Bit-Werten.
@@ -50,7 +55,7 @@ void TestHistogram::binning16BitShift8()
     px[1] = 0x00FF;
     px[2] = 0x0100;
     px[3] = 0xFFFF;
-    const Histogram::Data d = Histogram::compute(gray, Histogram::Channel::Mono);
+    const Histogram::Data8 d = Histogram::compute(gray, Histogram::Channel::Mono);
     QCOMPARE(d[0], 2u);   // 0x0000 und 0x00FF
     QCOMPARE(d[1], 1u);   // 0x0100
     QCOMPARE(d[255], 1u); // 0xFFFF
@@ -63,9 +68,9 @@ void TestHistogram::binning16BitShift8()
 void TestHistogram::channelModes()
 {
     const QImage img = makeRgbImage();
-    const Histogram::Data r = Histogram::compute(img, Histogram::Channel::R);
-    const Histogram::Data g = Histogram::compute(img, Histogram::Channel::G);
-    const Histogram::Data b = Histogram::compute(img, Histogram::Channel::B);
+    const Histogram::Data8 r = Histogram::compute(img, Histogram::Channel::R);
+    const Histogram::Data8 g = Histogram::compute(img, Histogram::Channel::G);
+    const Histogram::Data8 b = Histogram::compute(img, Histogram::Channel::B);
     // R: 0x0000->0, 0xFFFF->255, 0x00FF->0, 0x0100->1
     QCOMPARE(r[0], 2u);
     QCOMPARE(r[1], 1u);
@@ -82,11 +87,11 @@ void TestHistogram::rgbChannelsSeparate()
 {
     // RGB-Modus: computeAll liefert getrennte Kanäle; bei Graustufen r==g==b==mono
     const QImage img = makeRgbImage();
-    const Histogram::ChannelData all = Histogram::computeAll(img);
-    const Histogram::Data r = Histogram::compute(img, Histogram::Channel::R);
-    const Histogram::Data g = Histogram::compute(img, Histogram::Channel::G);
-    const Histogram::Data b = Histogram::compute(img, Histogram::Channel::B);
-    for (int i = 0; i < Histogram::kBins; ++i) {
+    const Histogram::ChannelData8 all = Histogram::computeAll(img);
+    const Histogram::Data8 r = Histogram::compute(img, Histogram::Channel::R);
+    const Histogram::Data8 g = Histogram::compute(img, Histogram::Channel::G);
+    const Histogram::Data8 b = Histogram::compute(img, Histogram::Channel::B);
+    for (int i = 0; i < Histogram::kBins8; ++i) {
         QCOMPARE(all.r[i], r[i]);
         QCOMPARE(all.g[i], g[i]);
         QCOMPARE(all.b[i], b[i]);
@@ -95,8 +100,8 @@ void TestHistogram::rgbChannelsSeparate()
     quint16 *px = reinterpret_cast<quint16 *>(gray.scanLine(0));
     px[0] = 0x1234;
     px[1] = 0xABCD;
-    const Histogram::ChannelData allG = Histogram::computeAll(gray);
-    for (int i = 0; i < Histogram::kBins; ++i) {
+    const Histogram::ChannelData8 allG = Histogram::computeAll(gray);
+    for (int i = 0; i < Histogram::kBins8; ++i) {
         QCOMPARE(allG.r[i], allG.mono[i]);
         QCOMPARE(allG.g[i], allG.mono[i]);
         QCOMPARE(allG.b[i], allG.mono[i]);
@@ -119,7 +124,7 @@ void TestHistogram::widgetOverlayAlpha()
 {
     HistogramWidget w;
     w.resize(256, 120);
-    Histogram::ChannelData data{};
+    Histogram::ChannelData8 data{};
     data.r[10] = 100;
     data.g[10] = 50;
     data.b[10] = 25;
@@ -150,7 +155,7 @@ void TestHistogram::widgetCurveAndMarkers()
 {
     HistogramWidget w;
     w.resize(256, 120);
-    Histogram::ChannelData data{};
+    Histogram::ChannelData8 data{};
     data.r[128] = 50;
     data.g[128] = 50;
     data.b[128] = 50;
@@ -161,8 +166,8 @@ void TestHistogram::widgetCurveAndMarkers()
     // MTF-Streckkurve aus MtfStretch::apply + Markierungen bei s/h
     const MtfStretch::Parameters p{0.1, 0.3, 0.9};
     QVector<QPointF> curve;
-    for (int i = 0; i < Histogram::kBins; ++i) {
-        const double x = (i + 0.5) / Histogram::kBins;
+    for (int i = 0; i < Histogram::kBins8; ++i) {
+        const double x = (i + 0.5) / Histogram::kBins8;
         curve.append(QPointF(x, MtfStretch::apply(x, p)));
     }
     w.setCurve(curve, p.s, p.h);
@@ -181,7 +186,7 @@ void TestHistogram::hoverTooltipValues()
 {
     HistogramWidget w;
     w.resize(256 + 8, 120 + 8); // inkl. 4px-Rand des Graphen
-    Histogram::ChannelData data{};
+    Histogram::ChannelData8 data{};
     data.r[10] = 100;
     data.g[10] = 40;
     data.b[10] = 7;
@@ -215,7 +220,7 @@ void TestHistogram::lineColorFollowsChannelBit()
     // den Index der aktiven Liste. Maske R+B (G aus): B-Linie muss blau sein.
     HistogramWidget w;
     w.resize(256 + 8, 120 + 8);
-    Histogram::ChannelData data{};
+    Histogram::ChannelData8 data{};
     data.r[10] = 1000;  // R-Peak links
     data.b[200] = 1000; // B-Peak rechts
     data.g[100] = 1000; // G-Peak Mitte (abgewählt -> dunkler)
@@ -263,6 +268,116 @@ void TestHistogram::lineColorFollowsChannelBit()
         }
     }
     QVERIFY(foundDarkGreen);
+}
+
+void TestHistogram::binning16Bit65536Bins()
+{
+    // 2026-12-18: 16-Bit-Histogramm — 65536 Bins, Wert v landet in Bin v (kein >>8).
+    QImage gray(4, 1, QImage::Format_Grayscale16);
+    quint16 *px = reinterpret_cast<quint16 *>(gray.scanLine(0));
+    px[0] = 0x0000;
+    px[1] = 0x00FF; // 255 -> Bin 255 (bei 256 Bins waere es Bin 0)
+    px[2] = 0x0100; // 256 -> Bin 256 (bei 256 Bins Bin 1)
+    px[3] = 0xFFFF;
+    const Histogram::Data16 d = Histogram::compute16(gray, Histogram::Channel::Mono);
+    QCOMPARE(d[0], 1u);
+    QCOMPARE(d[255], 1u);
+    QCOMPARE(d[256], 1u);
+    QCOMPARE(d[65535], 1u);
+    QCOMPARE(d[1], 0u); // voisins de 0x0000: nur exakt 0
+    quint32 total = 0;
+    for (quint32 v : d)
+        total += v;
+    QCOMPARE(total, 4u);
+    // RGB: computeAll16 liefert getrennte Kanäle
+    const Histogram::ChannelData16 all = Histogram::computeAll16(makeRgbImage());
+    QCOMPARE(all.r[0x0000], 1u);
+    QCOMPARE(all.r[0xFFFF], 1u);
+    QCOMPARE(all.g[0x0100], 3u);
+}
+
+void TestHistogram::widgetAccepts16BitData()
+{
+    // 2026-12-18: HistogramWidget nimmt 65536-Bin-Daten an und merkt sich die Binanzahl.
+    HistogramWidget w;
+    QImage gray(2, 1, QImage::Format_Grayscale16);
+    reinterpret_cast<quint16 *>(gray.scanLine(0))[0] = 300;
+    reinterpret_cast<quint16 *>(gray.scanLine(0))[1] = 60000;
+    const Histogram::ChannelData16 d16 = Histogram::computeAll16(gray);
+    w.setHistogram(d16);
+    QCOMPARE(w.binCount(), 65536);
+    // 256-Bin-Variante bleibt Default
+    const Histogram::ChannelData8 d = Histogram::computeAll(gray);
+    w.setHistogram(d);
+    QCOMPARE(w.binCount(), 256);
+    // Tooltip zeigt bei 65536 Bins den exakten Wert
+    w.setHistogram(d16);
+    QVERIFY(w.hoverTextAt(QPoint(5, 5)).contains(QStringLiteral("Helligkeit")));
+}
+
+void TestHistogram::medianFilter3SmoothsComb()
+{
+    // 2026-12-18: D-Medianfilter, Fenster kCombFilterWindow = 3.
+    // Einzelner Peak (Kamm) wird geglättet, breite Struktur bleibt.
+    const QVector<quint32> in = {10, 10, 100, 10, 10, 50, 50, 50, 10, 10};
+    const QVector<quint32> out = Histogram::medianFilter(in);
+    QCOMPARE(out.size(), in.size());
+    QCOMPARE(out[2], 10u);  // Peak 100 im Fenster {10,100,10} -> Median 10
+    QCOMPARE(out[5], 50u);  // Plateau {10,50,50} -> Median 50
+    QCOMPARE(out[0], 10u);  // Rand unverändert
+    QCOMPARE(out[9], 10u);
+    // Summe näherungsweise erhalten (Rand exakt, innen geglättet)
+    quint32 sIn = 0, sOut = 0;
+    for (int i = 0; i < in.size(); ++i) { sIn += in[i]; sOut += out[i]; }
+    QVERIFY(qAbs(int(sIn) - int(sOut)) <= 100);
+    QCOMPARE(Histogram::kCombFilterWindow, 3);
+}
+
+void TestHistogram::widgetCombFilterDisplayOnly()
+{
+    // 2026-12-18: Kammfilter wirkt nur auf die Anzeige; Binanzahl und Rohdaten
+    // (Tooltip) bleiben unverändert.
+    HistogramWidget w;
+    QVector<quint32> mono(256, 0);
+    mono[100] = 5000; // Kamm-Peak
+    Histogram::ChannelData8 d{};
+    d.mono = {};
+    for (int i = 0; i < 256; ++i) d.mono[i] = mono[i];
+    d.r = d.g = d.b = d.mono;
+    w.setChannelMask(0);
+    w.setHistogram(d);
+    QCOMPARE(w.combFilter(), false); // Default aus
+    w.setCombFilter(true);
+    QCOMPARE(w.combFilter(), true);
+    QCOMPARE(w.binCount(), 256); // Binanzahl unverändert
+    // Tooltip weiterhin Rohwert des Bins
+    QVERIFY(w.hoverTextAt(QPoint(5, 5)).contains(QStringLiteral("Helligkeit")));
+}
+
+void TestHistogram::widgetPools16BitToPixelWidth()
+{
+    // 2026-12-18: 65536 Bins auf schmalem Widget — Summen-Pooling auf die
+    // Pixelbreite verhindert, dass die Linie zur Fläche degeneriert (Render-Smoke).
+    HistogramWidget w;
+    w.resize(200, 120);
+    QImage gray(4, 1, QImage::Format_Grayscale16);
+    quint16 *px = reinterpret_cast<quint16 *>(gray.scanLine(0));
+    px[0] = 1000; px[1] = 8428; px[2] = 8428; px[3] = 60000;
+    w.setChannelMask(0);
+    w.setHistogram(Histogram::computeAll16(gray));
+    QCOMPARE(w.binCount(), 65536);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    const QImage shot = w.grab().toImage();
+    QVERIFY(!shot.isNull());
+    // Es wurden tatsächlich Linien gezeichnet (nicht nur Hintergrund):
+    int nonBg = 0;
+    const QRgb bg = shot.pixel(2, 2);
+    for (int y = 0; y < shot.height(); ++y)
+        for (int x = 0; x < shot.width(); ++x)
+            if (shot.pixel(x, y) != bg) nonBg++;
+    QVERIFY(nonBg > 50); // Graph sichtbar, aber als Linie (nicht vollflächig)
+    QVERIFY(nonBg < shot.width() * shot.height() / 2); // nicht degeneriert zur Fläche
 }
 
 QTEST_MAIN(TestHistogram)

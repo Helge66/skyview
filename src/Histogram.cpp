@@ -6,21 +6,24 @@
 namespace Histogram {
 
 namespace {
-void addChannel(const QImage &src, bool gray, int c, Data &data)
+// 256 Bins: v >> 8; 65536 Bins (2026-12-18): v direkt.
+template <std::size_t Bins>
+void addChannel(const QImage &src, bool gray, int c, std::array<quint32, Bins> &data)
 {
+    constexpr int kShift = Bins == 256 ? 8 : 0;
     for (int y = 0; y < src.height(); ++y) {
         const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
         for (int x = 0; x < src.width(); ++x) {
             const quint16 v = gray ? line[x] : line[4 * x + c];
-            ++data[v >> 8];
+            ++data[v >> kShift];
         }
     }
 }
 } // namespace
 
-Data compute(const QImage &image, Channel channel)
+Data8 compute(const QImage &image, Channel channel)
 {
-    Data data{};
+    Data8 data{};
     if (image.isNull() || channel == Channel::RGB)
         return data;
 
@@ -44,9 +47,9 @@ Data compute(const QImage &image, Channel channel)
     return data;
 }
 
-ChannelData computeAll(const QImage &image)
+ChannelData8 computeAll(const QImage &image)
 {
-    ChannelData out{};
+    ChannelData8 out{};
     if (image.isNull())
         return out;
     const bool gray = image.format() == QImage::Format_Grayscale16;
@@ -58,6 +61,73 @@ ChannelData computeAll(const QImage &image)
         addChannel(src, false, 0, out.r);
         addChannel(src, false, 1, out.g);
         addChannel(src, false, 2, out.b);
+    }
+    return out;
+}
+
+Data16 compute16(const QImage &image, Channel channel)
+{
+    // 16-Bit-Histogramm (65536 Bins, 2026-12-18): v landet in Bin v.
+    Data16 data{};
+    if (image.isNull() || channel == Channel::RGB)
+        return data;
+
+    const bool gray = image.format() == QImage::Format_Grayscale16;
+    const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
+
+    switch (channel) {
+    case Channel::Mono:
+    case Channel::R:
+        addChannel<kBins16>(src, gray, 0, data);
+        break;
+    case Channel::G:
+        addChannel<kBins16>(src, gray, gray ? 0 : 1, data);
+        break;
+    case Channel::B:
+        addChannel<kBins16>(src, gray, gray ? 0 : 2, data);
+        break;
+    case Channel::RGB:
+        break;
+    }
+    return data;
+}
+
+ChannelData16 computeAll16(const QImage &image)
+{
+    ChannelData16 out{};
+    if (image.isNull())
+        return out;
+    const bool gray = image.format() == QImage::Format_Grayscale16;
+    const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
+    addChannel<kBins16>(src, gray, 0, out.mono);
+    if (gray) {
+        out.r = out.g = out.b = out.mono;
+    } else {
+        addChannel<kBins16>(src, false, 0, out.r);
+        addChannel<kBins16>(src, false, 1, out.g);
+        addChannel<kBins16>(src, false, 2, out.b);
+    }
+    return out;
+}
+
+QVector<quint32> medianFilter(const QVector<quint32> &in)
+{
+    // D-Medianfilter, Fenster kCombFilterWindow (fix, ungerade); Ränder bleiben.
+    // Nur Anzeige-Glättung (Kammschutz), Rohdaten bleiben erhalten.
+    const int n = in.size();
+    QVector<quint32> out(n);
+    const int half = kCombFilterWindow / 2;
+    for (int i = 0; i < n; ++i) {
+        if (i < half || i >= n - half) {
+            out[i] = in[i];
+            continue;
+        }
+        // Median aus Fenster (klein, sortiertes Array reicht)
+        std::array<quint32, kCombFilterWindow> w;
+        for (int k = 0; k < kCombFilterWindow; ++k)
+            w[k] = in[i - half + k];
+        std::sort(w.begin(), w.end());
+        out[i] = w[half];
     }
     return out;
 }

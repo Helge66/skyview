@@ -11,9 +11,25 @@ HistogramWidget::HistogramWidget(QWidget *parent)
     setMouseTracking(true); // Hover-Tooltip auch ohne gedrückte Taste
 }
 
-void HistogramWidget::setHistogram(const Histogram::ChannelData &data)
+void HistogramWidget::setHistogram(const Histogram::ChannelData8 &data)
 {
-    m_data = data;
+    // 256 Bins (Default)
+    m_bins = Histogram::kBins8;
+    m_mono = QVector<quint32>(data.mono.begin(), data.mono.end());
+    m_r = QVector<quint32>(data.r.begin(), data.r.end());
+    m_g = QVector<quint32>(data.g.begin(), data.g.end());
+    m_b = QVector<quint32>(data.b.begin(), data.b.end());
+    update();
+}
+
+void HistogramWidget::setHistogram(const Histogram::ChannelData16 &data)
+{
+    // 65536 Bins, 16-Bit-Histogramm (2026-12-18)
+    m_bins = Histogram::kBins16;
+    m_mono = QVector<quint32>(data.mono.begin(), data.mono.end());
+    m_r = QVector<quint32>(data.r.begin(), data.r.end());
+    m_g = QVector<quint32>(data.g.begin(), data.g.end());
+    m_b = QVector<quint32>(data.b.begin(), data.b.end());
     update();
 }
 
@@ -26,6 +42,13 @@ void HistogramWidget::setChannelMask(int mask)
 void HistogramWidget::setLogScale(bool on)
 {
     m_log = on;
+    update();
+}
+
+void HistogramWidget::setCombFilter(bool on)
+{
+    // 2026-12-18: Kammfilter nur für die Anzeige (Medianfilter auf der Linie)
+    m_combFilter = on;
     update();
 }
 
@@ -57,20 +80,20 @@ QRect HistogramWidget::graphRect() const
     return rect().adjusted(4, 4, -4, -4);
 }
 
-QVector<const Histogram::Data *> HistogramWidget::activeChannels() const
+QVector<const QVector<quint32> *> HistogramWidget::activeChannels() const
 {
     // Maske 0 (Graustufen): eine Mono-Linie; sonst die ausgewählten Kanäle.
     if (m_mask == 0)
-        return {&m_data.mono};
-    QVector<const Histogram::Data *> out;
+        return {&m_mono};
+    QVector<const QVector<quint32> *> out;
     if (m_mask & 0x1)
-        out << &m_data.r;
+        out << &m_r;
     if (m_mask & 0x2)
-        out << &m_data.g;
+        out << &m_g;
     if (m_mask & 0x4)
-        out << &m_data.b;
+        out << &m_b;
     if (out.isEmpty())
-        out << &m_data.mono;
+        out << &m_mono;
     return out;
 }
 
@@ -100,15 +123,34 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         p.fillRect(rect(), palette().color(QPalette::Window));
     }
 
-    // Skalierung über alle gezeichneten Kanäle (ausgewählt + abgewählt/dunkler).
+    // 2026-12-18: Summen-Pooling auf die Pixelbreite des Graphen — bei vielen
+    // Bins (65536) werden die Bins pro Pixelspalte summiert, statt alle Punkte
+    // zu zeichnen (sonst degeneriert die Linie zu einer Fläche). Bei wenigen
+    // Bins (256 <= Spalten) wird 1:1 gezeichnet.
+    const int cols = qMax(1, r.width());
+    const bool pooling = m_bins > cols;
+    auto pool = [&](const QVector<quint32> &d) {
+        if (!pooling)
+            return d;
+        QVector<quint32> out(cols, 0);
+        for (int i = 0; i < m_bins; ++i)
+            out[int(qint64(i) * cols / m_bins)] += d[i];
+        return out;
+    };
+
+    // Skalierung über alle gezeichneten Kanäle (ausgewählt + abgewählt/dunkler),
+    // bezogen auf die tatsächlich gezeichneten (ggf. gepoolten) Werte.
     quint32 maxCount = 1;
     if (m_mask == 0) {
-        for (quint32 v : m_data.mono)
+        const QVector<quint32> p = pool(m_mono);
+        for (quint32 v : p)
             maxCount = qMax(maxCount, v);
     } else {
-        for (const Histogram::Data *d : {&m_data.r, &m_data.g, &m_data.b})
-            for (quint32 v : *d)
+        for (const QVector<quint32> *d : {&m_r, &m_g, &m_b}) {
+            const QVector<quint32> p = pool(*d);
+            for (quint32 v : p)
                 maxCount = qMax(maxCount, v);
+        }
     }
 
     // Liniengraph: jeder Kanal als eigene Linie in Kanal-Farbe.
@@ -118,13 +160,13 @@ void HistogramWidget::paintEvent(QPaintEvent *)
     // (nicht ausgeblendet) — Spec Phase 5.
     static const QColor kChannelColors[3] = {QColor(255, 80, 80), QColor(80, 220, 80),
                                              QColor(80, 120, 255)};
-    const Histogram::Data *const kAll[3] = {&m_data.r, &m_data.g, &m_data.b};
+    const QVector<quint32> *const kAll[3] = {&m_r, &m_g, &m_b};
     for (int bit = 0; bit < 3; ++bit) {
         // Graustufen (Maske 0): nur eine Mono-Linie; sonst alle Kanäle zeichnen,
         // abgewählte dunkler.
         if (m_mask == 0 && bit > 0)
             continue;
-        const Histogram::Data &d = m_mask == 0 ? m_data.mono : *kAll[bit];
+        const QVector<quint32> &d = m_mask == 0 ? m_mono : *kAll[bit];
         const bool selected = m_mask == 0 || (m_mask & (1 << bit));
         QColor color = m_mask == 0
                            ? (m_overlay ? QColor(200, 200, 200) : palette().color(QPalette::Text))
@@ -132,11 +174,18 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         if (m_mask != 0 && !selected)
             color = color.darker(220); // abgewählt: dunkler, nicht ausgeblendet
         p.setPen(QPen(color, m_mask == 0x7 ? 1.5 : 2));
+        // 2026-12-18: Reihenfolge Pooling ZUERST, dann Kammfilter — der Medianfilter
+        // wirkt auf die gepoolten Pixelspalten, NICHT auf die Roh-Bins (bei 65536
+        // Bins ist jeder Peak 1 Bin breit; Median-3 auf Roh-Bins würde den Berg
+        // auslöschen). Tooltip bleibt exakter Roh-Bin.
+        const QVector<quint32> pooled = pool(d);
+        const QVector<quint32> draw = m_combFilter ? Histogram::medianFilter(pooled) : pooled;
+        const int n = draw.size();
         QPolygonF poly;
-        poly.reserve(Histogram::kBins);
-        for (int i = 0; i < Histogram::kBins; ++i) {
-            const double y = binY(d[i], maxCount);
-            poly << QPointF(r.left() + (i + 0.5) / Histogram::kBins * r.width(),
+        poly.reserve(n);
+        for (int i = 0; i < n; ++i) {
+            const double y = binY(draw[i], maxCount);
+            poly << QPointF(r.left() + (i + 0.5) / double(n) * r.width(),
                             r.bottom() - y * r.height());
         }
         p.drawPolyline(poly);
@@ -162,22 +211,36 @@ void HistogramWidget::paintEvent(QPaintEvent *)
 
 QString HistogramWidget::hoverTextAt(const QPoint &pos) const
 {
+    // 2026-12-18: Tooltip zeigt die gepoolte Monitorpixel-Spalte (Summe der Bins,
+    // die auf dieses Pixel gezeichnet werden) mit ihrem Helligkeitsbereich —
+    // konsistent zur Anzeige. Vorher: einzelner Roh-Bin (auf dem Monitor nicht
+    // adressierbar, im Kamm meist 0).
     const QRect r = graphRect();
     if (!r.contains(pos) || r.width() <= 0)
         return QString();
-    const int bin = qBound(0, int((pos.x() - r.left()) / double(r.width()) * Histogram::kBins),
-                           Histogram::kBins - 1);
-    const int lo = bin * 256, hi = bin * 256 + 255; // 16-Bit-Werte des Bins
+    const int cols = qMax(1, r.width());
+    const int col = qBound(0, int((pos.x() - r.left()) / double(r.width()) * cols), cols - 1);
+    // Bins, die in diese Spalte gepoolt werden (identisch zu paintEvent)
+    const int binLo = int(qint64(col) * m_bins / cols);
+    const int binHi = qMin(m_bins - 1, int(qint64(col + 1) * m_bins / cols) - 1);
+    const int step = 65536 / m_bins;
+    const int lo = binLo * step;
+    const int hi = qMax(lo, qMin(65535, (binHi + 1) * step - 1)); // leere Spalte: lo == hi
     QStringList lines;
-    lines << tr("Helligkeit %1–%2 (Bin %3)").arg(lo).arg(hi).arg(bin);
-    // Tooltip: alle Kanäle des Farbbildes (ausgewählte + abgewählte) mit Y-Werten.
+    lines << tr("Helligkeit %1–%2").arg(lo).arg(hi);
+    auto colSum = [&](const QVector<quint32> &d) -> quint64 {
+        quint64 s = 0;
+        for (int i = binLo; i <= binHi; ++i)
+            s += d[i];
+        return s;
+    };
     const QStringList names = {tr("R"), tr("G"), tr("B")};
-    const Histogram::Data *const all[3] = {&m_data.r, &m_data.g, &m_data.b};
+    const QVector<quint32> *const all[3] = {&m_r, &m_g, &m_b};
     if (m_mask == 0) {
-        lines << QStringLiteral("%1: %2").arg(tr("Mono")).arg(m_data.mono[bin]);
+        lines << QStringLiteral("%1: %2").arg(tr("Mono")).arg(colSum(m_mono));
     } else {
         for (int bit = 0; bit < 3; ++bit)
-            lines << QStringLiteral("%1: %2").arg(names[bit]).arg((*all[bit])[bin]);
+            lines << QStringLiteral("%1: %2").arg(names[bit]).arg(colSum(*all[bit]));
     }
     return lines.join(QLatin1Char('\n'));
 }

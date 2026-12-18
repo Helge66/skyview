@@ -89,7 +89,10 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
 - **Histogramm-Leiste (Phase 6):** eigene Leiste zwischen Bildanzeige und
   Werkzeugleiste (Hintergrund = Viewport-Balkenfarbe, flach/nahtlos) —
   **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
-  **Log10** (Default **linear**), Höhe 40–480 px (Default **120 px**).
+  **Log10** (Default **linear**), **16Bit** (Default **aus** = 256 Bins; an =
+  65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default **aus**; an =
+  D-Medianfilter Fenster 3 gegen Kammeffekt, nur Anzeige; 16Bit und Kammfilter gelten auch für das Histogramm im
+  MTF-Funktionsfenster, Änderung 2026-12-18), Höhe 40–480 px (Default **120 px**).
 - **Clipping-Overlay (Phase 6):** markiert Pixel am Helligkeitsrand des
   **angezeigten (ggf. gestreckten) Bilds** (blau = Schwarzpunkt, rot =
   Weißpunkt; User-Entscheid 2026-12-18) — **Einstellungen → Overlay → Sektion

@@ -43,6 +43,10 @@ public slots:
     // Phase 5 AG3: Histogramm des aktuell dargestellten (Preview-)Bildes setzen
     // (komplettes Bild, unabhängig vom Zoom). Berechnet Histogramm + Kurve neu.
     void setPreviewImage(const QImage &image);
+    // 2026-12-18: 16-Bit-Histogramm (65536 Bins) statt 256 Bins
+    void setHistogram16Bit(bool on);
+    bool histogram16Bit() const { return m_histogram16Bit; }
+    void setCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
 
 private slots:
     void onParameterChanged();
@@ -56,6 +60,8 @@ private:
     void updateHistogram();
 
     HistogramWidget *m_histogram = nullptr;
+    bool m_histogram16Bit = false; // 2026-12-18: 65536 Bins statt 256
+    bool m_combFilter = false;     // 2026-12-18: Kammfilter
     QCheckBox *m_btnR = nullptr; // Farb-Checkboxen R/G/B: steuern MTF-Kanäle + Histogramm
     QCheckBox *m_btnG = nullptr;
     QCheckBox *m_btnB = nullptr;

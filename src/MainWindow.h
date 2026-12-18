@@ -62,6 +62,8 @@ public:
     bool autoStretch() const { return m_autoStretch; }
     void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
     bool linkedAutoStretch() const { return m_linkedAutoStretch; }
+    bool histogram16Bit() const { return m_histogram16Bit; } // 2026-12-18: für Tests
+    bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
     const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
@@ -79,6 +81,8 @@ private:
     void setHistogramBarVisible(bool on);
     void setHistogramLogScale(bool on);
     void setHistogramHeight(int px);
+    void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
+    void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
     QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
     void setClippingVisible(bool on);       // Phase 6 AG5
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
@@ -104,10 +108,14 @@ private:
     HistogramWidget *m_histogramBar = nullptr;
     QCheckBox *m_histogramVisibleCheck = nullptr;  // Einstellungen → Overlay → Histogramm
     QCheckBox *m_histogramLogCheck = nullptr;
+    QCheckBox *m_histogram16BitCheck = nullptr;    // 2026-12-18: „16Bit" (65536 Bins)
+    QCheckBox *m_histogramCombCheck = nullptr;     // 2026-12-18: „Kammfilter"
     QSpinBox *m_histogramHeightSpin = nullptr;     // Einstellungen → Overlay → Histogramm (Höhe)
     QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
     bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
     bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
+    bool m_histogram16Bit = false;                 // Default 256 Bins (persistiert QSettings, 2026-12-18)
+    bool m_histogramCombFilter = false;            // Default aus (persistiert QSettings, 2026-12-18)
     int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
 
     // Phase 6 AG4: Zoom-Prozentanzeige

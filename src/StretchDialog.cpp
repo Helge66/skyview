@@ -201,7 +201,28 @@ void StretchDialog::updateHistogram()
     const bool gray = m_preview.format() == QImage::Format_Grayscale16
                       || m_preview.format() == QImage::Format_Grayscale8;
     m_histogram->setChannelMask(gray ? 0 : channelMask());
-    m_histogram->setHistogram(Histogram::computeAll(m_preview));
+    // 2026-12-18: 16-Bit-Histogramm (65536 Bins) wählbar, sonst 256 Bins
+    if (m_histogram16Bit)
+        m_histogram->setHistogram(Histogram::computeAll16(m_preview));
+    else
+        m_histogram->setHistogram(Histogram::computeAll(m_preview));
+}
+
+void StretchDialog::setHistogram16Bit(bool on)
+{
+    if (m_histogram16Bit == on)
+        return;
+    m_histogram16Bit = on;
+    updateHistogram();
+}
+
+void StretchDialog::setCombFilter(bool on)
+{
+    if (m_combFilter == on)
+        return;
+    m_combFilter = on;
+    if (m_histogram)
+        m_histogram->setCombFilter(on); // nur Anzeige; Histogrammdaten bleiben roh
 }
 
 void StretchDialog::updateCurve()
@@ -210,9 +231,9 @@ void StretchDialog::updateCurve()
         return;
     const MtfStretch::Parameters p = parameters();
     QVector<QPointF> curve;
-    curve.reserve(Histogram::kBins);
-    for (int i = 0; i < Histogram::kBins; ++i) {
-        const double x = (i + 0.5) / Histogram::kBins;
+    curve.reserve(Histogram::kBins8);
+    for (int i = 0; i < Histogram::kBins8; ++i) {
+        const double x = (i + 0.5) / Histogram::kBins8;
         curve.append(QPointF(x, MtfStretch::isValid(p) ? MtfStretch::apply(x, p) : x));
     }
     m_histogram->setCurve(curve, p.s, p.h);

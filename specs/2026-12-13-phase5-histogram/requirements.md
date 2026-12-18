@@ -13,7 +13,13 @@ inkl. Overlay-fähigem Zeichenmodus.
 
 ## Entscheidungen (festgelegt 2026-12-13, Product Owner)
 
-- **256 Bins**, 16-Bit-Werte per `>>8` aggregiert (obere 8 Bit) — konsistent
+- **256 Bins** (Default), 16-Bit-Werte per `>>8` aggregiert (obere 8 Bit) — konsistent.
+  **Addendum 2026-12-18 (Phase 5 wiedereröffnet):** zusätzlich wählbar
+  **65536 Bins** (16-Bit-Histogramm, 1 Bin pro 16-Bit-Wert) per Checkbox
+  „16Bit" unter Einstellungen → Overlay → Histogramm (Default aus);
+  gilt für Histogramm-Leiste (Phase 6) und MTF-Funktionsfenster.
+  Beim Zeichnen wird auf die **Pixelbreite des Widgets gepoolt** (Summen-Pooling
+  pro Pixelspalte, 2026-12-18), damit 65536 Bins nicht als Fläche degenerieren.
   zur 8-Bit-Darstellung (`../tech-stack.md` § Architektur, Histogramm).
 - **Nichtlinear = log10-Y-Achse** (Anzahl pro Stufe log10-skaliert, 0-Werte
   als kleinster darstellbarer Wert) — für dunkle Bilder.
@@ -22,8 +28,8 @@ inkl. Overlay-fähigem Zeichenmodus.
   eingestellten s/m/h-Parameter mit **Markierungslinien bei s und h**, live
   mit den Schiebereglern (Debounce gemäß Querschnitt).
 - **Darstellung:** Liniengraph (keine Balken). **Hover:** Tooltip am Mauszeiger
-  zeigt an der X-Position der Maus den Y-Wert (Anzahl Bildpunkte, Rohwert —
-  auch bei log10-Skala) der angezeigten Kanäle.
+  zeigt an der X-Position der Maus den Y-Wert (Anzahl Bildpunkte der gepoolten
+  Monitorpixel-Spalte, 2026-12-18 — auch bei log10-Skala) der angezeigten Kanäle.
 - **Kanalwahl:** Farbbild als **RGB — jede Farbe (R, G, B) als eigener
   Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B
   (Luminanz-Summendarstellung entfällt). Die Kanalwahl erfolgt über die

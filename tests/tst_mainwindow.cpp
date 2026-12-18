@@ -42,6 +42,8 @@ private slots:
     void helpMenuAboutShowsVersion();
     void viewShortcutsRuleCompliantAndWork();
     void histogramBar();
+    void histogram16BitOption(); // 2026-12-18: Checkbox „16Bit" (65536 Bins), persistiert
+    void histogramCombFilterOption(); // 2026-12-18: Checkbox „Kammfilter", persistiert
     void clippingSectionInOverlayMenu(); // Phase 6 AG5
 };
 
@@ -309,7 +311,7 @@ void TestMainWindow::histogramBar()
         if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
     QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 3);           // Histogramm an/aus + Log10 + Clipping an/aus
+    QCOMPARE(checks.size(), 5);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus
     // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
     // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
     QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
@@ -365,6 +367,96 @@ void TestMainWindow::histogramBar()
     settings.setValue(QStringLiteral("overlay/histogramHeight"), 120);
 }
 
+void TestMainWindow::histogram16BitOption()
+{
+    // 2026-12-18: Checkbox „16Bit" in Einstellungen → Overlay → Histogramm schaltet
+    // das Histogramm auf 65536 Bins um (Default aus = 256 Bins) und persistiert.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    auto *bar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
+    QVERIFY(bar != nullptr);
+
+    QMenu *settingsMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus) {
+        if (menu->title() == QStringLiteral("Einstellungen") || menu->title() == QStringLiteral("Settings"))
+            settingsMenu = menu;
+    }
+    QVERIFY(settingsMenu != nullptr);
+    QCheckBox *cb16 = nullptr;
+    const auto checks = settingsMenu->findChildren<QCheckBox *>();
+    for (QCheckBox *c : checks) {
+        if (c->text() == QStringLiteral("16Bit"))
+            cb16 = c;
+    }
+    QVERIFY2(cb16 != nullptr, "Checkbox 16Bit fehlt in Einstellungen → Overlay → Histogramm");
+    QCOMPARE(cb16->isChecked(), false); // Default: 256 Bins
+    QCOMPARE(w.histogram16Bit(), false);
+
+    // Leiste einschalten (Inhalt wird nur bei sichtbarer Leiste berechnet):
+    // erstes „an/aus" im Overlay-Menü = Histogramm an/aus
+    QMenu *overlayMenu = nullptr;
+    for (QMenu *menu : settingsMenu->findChildren<QMenu *>()) {
+        if (menu->title() == QStringLiteral("Overlay"))
+            overlayMenu = menu;
+    }
+    QVERIFY(overlayMenu != nullptr);
+    const auto overlayChecks = overlayMenu->findChildren<QCheckBox *>();
+    QCOMPARE(overlayChecks.at(0)->text(), QStringLiteral("an/aus"));
+    overlayChecks.at(0)->setChecked(true); // Histogramm-Leiste an
+    QTest::qWait(400); // Debounce 300 ms
+    QCOMPARE(bar->binCount(), 256);
+
+    cb16->setChecked(true);
+    QCOMPARE(w.histogram16Bit(), true);
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogram16Bit"), false).toBool(), true); // persistiert
+    QTest::qWait(400); // Debounce 300 ms
+    QCOMPARE(bar->binCount(), 65536);
+
+    cb16->setChecked(false);
+    QCOMPARE(w.histogram16Bit(), false);
+    QTest::qWait(400);
+    QCOMPARE(bar->binCount(), 256);
+    QSettings().setValue(QStringLiteral("overlay/histogram16Bit"), false);
+}
+
+void TestMainWindow::histogramCombFilterOption()
+{
+    // 2026-12-18: Checkbox „Kammfilter" in Einstellungen → Overlay → Histogramm
+    // schaltet den Medianfilter der Anzeige um (Default aus) und persistiert.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    auto *bar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
+    QVERIFY(bar != nullptr);
+    QCOMPARE(bar->combFilter(), false); // Default aus
+
+    QMenu *settingsMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus) {
+        if (menu->title() == QStringLiteral("Einstellungen") || menu->title() == QStringLiteral("Settings"))
+            settingsMenu = menu;
+    }
+    QVERIFY(settingsMenu != nullptr);
+    QCheckBox *cb = nullptr;
+    for (QCheckBox *c : settingsMenu->findChildren<QCheckBox *>()) {
+        if (c->text() == QStringLiteral("Kammfilter"))
+            cb = c;
+    }
+    QVERIFY2(cb != nullptr, "Checkbox Kammfilter fehlt in Einstellungen → Overlay → Histogramm");
+    QCOMPARE(w.histogramCombFilter(), false);
+    cb->setChecked(true);
+    QCOMPARE(w.histogramCombFilter(), true);
+    QCOMPARE(bar->combFilter(), true);
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramCombFilter"), false).toBool(), true); // persistiert
+    cb->setChecked(false);
+    QCOMPARE(bar->combFilter(), false);
+    QSettings().setValue(QStringLiteral("overlay/histogramCombFilter"), false);
+}
+
 void TestMainWindow::clippingSectionInOverlayMenu()
 {
     // Phase 6 AG5: Sektion „Clipping" im Menü Einstellungen → Overlay:
@@ -399,10 +491,10 @@ void TestMainWindow::clippingSectionInOverlayMenu()
     QVERIFY(hasSeparator);
     QVERIFY(hasClipHeading);
 
-    // Checkboxen: Histogramm an/aus + Log10 + Clipping an/aus = 3
+    // Checkboxen: Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus = 5
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 3);
-    QCheckBox *clipCheck = checks.at(2);
+    QCOMPARE(checks.size(), 5);
+    QCheckBox *clipCheck = checks.at(4);
     QVERIFY(!clipCheck->isChecked()); // Default aus
     // Spinboxen: Histogramm-Höhe + 2 Clipping-Prozente = 3
     const auto spins = overlayMenu->findChildren<QSpinBox *>();

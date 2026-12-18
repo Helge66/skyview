@@ -442,8 +442,8 @@ void TestMtfStretch::monoRealDataGrayscaleFallback()
     QVERIFY(doc != nullptr);
     const QImage img = doc->image();
     QVERIFY(img.format() == QImage::Format_Grayscale16);
-    const Histogram::ChannelData all = Histogram::computeAll(img);
-    for (int i = 0; i < Histogram::kBins; ++i) {
+    const Histogram::ChannelData8 all = Histogram::computeAll(img);
+    for (int i = 0; i < Histogram::kBins8; ++i) {
         QCOMPARE(all.r[i], all.mono[i]);
         QCOMPARE(all.g[i], all.mono[i]);
         QCOMPARE(all.b[i], all.mono[i]);
@@ -512,16 +512,24 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     QCOMPARE(hist->channelMask(), 0x1);
     // Histogramm-Daten müssen zum aktuell angezeigten Bild passen:
     // Bin mit Maximalwert wählen und Tooltip-Wert mit erwartetem R-Wert vergleichen.
-    const Histogram::ChannelData expected = Histogram::computeAll(w.document()->image());
+    const Histogram::ChannelData8 expected = Histogram::computeAll(w.document()->image());
     int maxBin = 0;
-    for (int i = 0; i < Histogram::kBins; ++i)
+    for (int i = 0; i < Histogram::kBins8; ++i)
         if (expected.r[i] > expected.r[maxBin])
             maxBin = i;
     const QRect r = hist->rect().adjusted(4, 4, -4, -4);
     const QPoint pos(r.left() + int((maxBin + 0.5) / 256.0 * r.width()), r.center().y());
     const QString hover = hist->hoverTextAt(pos);
-    qDebug() << "maxBin:" << maxBin << "hover:" << hover << "expected R:" << expected.r[maxBin];
-    QVERIFY(hover.contains(QStringLiteral("R: %1").arg(expected.r[maxBin])));
+    // 2026-12-18: Tooltip zeigt die gepoolte Spaltensumme (identisch zu paintEvent)
+    const int cols = qMax(1, r.width());
+    const int col = qBound(0, int((pos.x() - r.left()) / double(r.width()) * cols), cols - 1);
+    const int binLo = int(qint64(col) * Histogram::kBins8 / cols);
+    const int binHi = qMin(Histogram::kBins8 - 1, int(qint64(col + 1) * Histogram::kBins8 / cols) - 1);
+    quint64 colSumR = 0;
+    for (int i = binLo; i <= binHi; ++i)
+        colSumR += expected.r[i];
+    qDebug() << "maxBin:" << maxBin << "hover:" << hover << "expected colSumR:" << colSumR;
+    QVERIFY(hover.contains(QStringLiteral("R: %1").arg(colSumR)));
     // Tooltip zeigt alle Kanäle (abgewählte nur dunkler gezeichnet, aber im Tooltip)
     QVERIFY(hover.contains(QStringLiteral("G:")));
 
@@ -546,17 +554,24 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     QTest::qWait(500);
     qDebug() << "mask after apply+toggle:" << hist->channelMask();
     QCOMPARE(hist->channelMask(), 0x3);
-    const Histogram::ChannelData expected2 = Histogram::computeAll(w.document()->image());
+    const Histogram::ChannelData8 expected2 = Histogram::computeAll(w.document()->image());
     int maxBin2 = 0;
-    for (int i = 0; i < Histogram::kBins; ++i)
+    for (int i = 0; i < Histogram::kBins8; ++i)
         if (expected2.r[i] > expected2.r[maxBin2])
             maxBin2 = i;
     const QRect r2 = hist->rect().adjusted(4, 4, -4, -4);
     const QPoint pos2(r2.left() + int((maxBin2 + 0.5) / 256.0 * r2.width()), r2.center().y());
     const QString hover2 = hist->hoverTextAt(pos2);
-    qDebug() << "hover2:" << hover2 << "expected R:" << expected2.r[maxBin2] << "G:" << expected2.g[maxBin2];
-    QVERIFY(hover2.contains(QStringLiteral("R: %1").arg(expected2.r[maxBin2])));
-    QVERIFY(hover2.contains(QStringLiteral("G: %1").arg(expected2.g[maxBin2])));
+    // 2026-12-18: Tooltip = gepoolte Spaltensumme
+    const int cols2 = qMax(1, r2.width());
+    const int col2 = qBound(0, int((pos2.x() - r2.left()) / double(r2.width()) * cols2), cols2 - 1);
+    const int binLo2 = int(qint64(col2) * Histogram::kBins8 / cols2);
+    const int binHi2 = qMin(Histogram::kBins8 - 1, int(qint64(col2 + 1) * Histogram::kBins8 / cols2) - 1);
+    quint64 colSumR2 = 0, colSumG2 = 0;
+    for (int i = binLo2; i <= binHi2; ++i) { colSumR2 += expected2.r[i]; colSumG2 += expected2.g[i]; }
+    qDebug() << "hover2:" << hover2 << "expected colSum R:" << colSumR2 << "G:" << colSumG2;
+    QVERIFY(hover2.contains(QStringLiteral("R: %1").arg(colSumR2)));
+    QVERIFY(hover2.contains(QStringLiteral("G: %1").arg(colSumG2)));
 }
 
 void TestMtfStretch::scaleCheckboxShrinksSliderWindow()

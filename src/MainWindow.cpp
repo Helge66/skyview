@@ -105,6 +105,8 @@ MainWindow::MainWindow(QWidget *parent)
         QSettings settings;
         m_histogramVisible = settings.value(QStringLiteral("overlay/histogramVisible"), false).toBool();
         m_histogramLog = settings.value(QStringLiteral("overlay/histogramLog10"), false).toBool();
+        m_histogram16Bit = settings.value(QStringLiteral("overlay/histogram16Bit"), false).toBool(); // 2026-12-18
+        m_histogramCombFilter = settings.value(QStringLiteral("overlay/histogramCombFilter"), false).toBool(); // 2026-12-18
         m_histogramHeight = qBound(40, settings.value(QStringLiteral("overlay/histogramHeight"), 120).toInt(), 480);
         m_autoStretch = settings.value(QStringLiteral("autostretch/enabled"), false).toBool();
         m_linkedAutoStretch = settings.value(QStringLiteral("autostretch/linked"), false).toBool();
@@ -244,8 +246,14 @@ void MainWindow::setupMenuBar()
     m_histogramVisibleCheck->setChecked(m_histogramVisible); // Default aus
     m_histogramLogCheck = new QCheckBox(tr("Log10"), histRow); // linear/log10 (Korrektur 2026-12-17, zuvor „Skalierung“)
     m_histogramLogCheck->setChecked(m_histogramLog); // Default linear (log10 aus)
+    m_histogram16BitCheck = new QCheckBox(tr("16Bit"), histRow); // 2026-12-18: 65536 Bins statt 256
+    m_histogram16BitCheck->setChecked(m_histogram16Bit); // Default aus (256 Bins)
+    m_histogramCombCheck = new QCheckBox(tr("Kammfilter"), histRow); // 2026-12-18: Medianfilter Anzeige
+    m_histogramCombCheck->setChecked(m_histogramCombFilter); // Default aus
     histRowLayout->addWidget(m_histogramVisibleCheck);
     histRowLayout->addWidget(m_histogramLogCheck);
+    histRowLayout->addWidget(m_histogram16BitCheck);
+    histRowLayout->addWidget(m_histogramCombCheck);
     auto *heightRow = new QHBoxLayout();
     heightRow->setContentsMargins(0, 0, 0, 0);
     heightRow->addWidget(new QLabel(tr("Höhe"), histRow));
@@ -261,6 +269,8 @@ void MainWindow::setupMenuBar()
     overlayMenu->addAction(histAction);
     connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramBarVisible);
     connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
+    connect(m_histogram16BitCheck, &QCheckBox::toggled, this, &MainWindow::setHistogram16Bit); // 2026-12-18
+    connect(m_histogramCombCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramCombFilter); // 2026-12-18
     connect(m_histogramHeightSpin, &QSpinBox::valueChanged, this, &MainWindow::setHistogramHeight);
 
     // Phase 6 AG5: Sektion „Clipping" (sichtbar getrennt + zentrierte Kurzüberschrift)
@@ -427,7 +437,12 @@ void MainWindow::updateHistogramBar()
     }
     m_histogramBar->setChannelMask(mask);
     m_histogramBar->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
-    m_histogramBar->setHistogram(Histogram::computeAll(img));
+    m_histogramBar->setCombFilter(m_histogramCombFilter); // 2026-12-18: Kammfilter nur Anzeige
+    // 2026-12-18: 16-Bit-Histogramm (65536 Bins) wählbar, sonst 256 Bins
+    if (m_histogram16Bit)
+        m_histogramBar->setHistogram(Histogram::computeAll16(img));
+    else
+        m_histogramBar->setHistogram(Histogram::computeAll(img));
     m_histogramBar->show();
 }
 
@@ -456,6 +471,39 @@ void MainWindow::setHistogramLogScale(bool on)
     if (m_histogramBar)
         m_histogramBar->setLogScale(on);
     scheduleHistogramUpdate();
+}
+
+void MainWindow::setHistogram16Bit(bool on)
+{
+    // 2026-12-18: 16-Bit-Histogramm (65536 Bins) statt 256 Bins — gilt für die
+    // Histogramm-Leiste und das MTF-Funktionsfenster.
+    m_histogram16Bit = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogram16Bit"), on); // persistiert (Querschnitt)
+    if (m_histogram16BitCheck && m_histogram16BitCheck->isChecked() != on) {
+        const QSignalBlocker b(m_histogram16BitCheck);
+        m_histogram16BitCheck->setChecked(on);
+    }
+    if (m_stretchDialog)
+        m_stretchDialog->setHistogram16Bit(on);
+    scheduleHistogramUpdate();
+}
+
+void MainWindow::setHistogramCombFilter(bool on)
+{
+    // 2026-12-18: Kammfilter (D-Medianfilter, Fenster kCombFilterWindow) nur für
+    // die Anzeige — Histogramm-Leiste und MTF-Funktionsfenster.
+    m_histogramCombFilter = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramCombFilter"), on); // persistiert (Querschnitt)
+    if (m_histogramCombCheck && m_histogramCombCheck->isChecked() != on) {
+        const QSignalBlocker b(m_histogramCombCheck);
+        m_histogramCombCheck->setChecked(on);
+    }
+    if (m_histogramBar)
+        m_histogramBar->setCombFilter(on);
+    if (m_stretchDialog)
+        m_stretchDialog->setCombFilter(on);
 }
 
 void MainWindow::setHistogramHeight(int px)
@@ -647,6 +695,8 @@ void MainWindow::openStretchDialog()
     // Autostretch nutzt separat die perzentil-basierten Defaults.
     auto *dialog = new StretchDialog(StretchDialog::defaultParameters(), this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
+    dialog->setHistogram16Bit(m_histogram16Bit); // 2026-12-18: 16-Bit-Histogramm übernehmen
+    dialog->setCombFilter(m_histogramCombFilter); // 2026-12-18: Kammfilter übernehmen
     m_stretchDialog = dialog;
     connect(dialog, &QDialog::destroyed, this, [this] { m_stretchDialog = nullptr; });
     // MTF-Fenster: 2,5-fache Breite der minimal durch die enthaltenen

@@ -21,12 +21,18 @@ class HistogramWidget : public QWidget
 public:
     explicit HistogramWidget(QWidget *parent = nullptr);
 
-    void setHistogram(const Histogram::ChannelData &data);
+    void setHistogram(const Histogram::ChannelData8 &data);   // 256 Bins (Default)
+    void setHistogram(const Histogram::ChannelData16 &data); // 65536 Bins, 16-Bit-Histogramm (2026-12-18)
+    int binCount() const { return m_bins; } // 256 oder 65536
     // Kanalmaske: bit0 = R, bit1 = G, bit2 = B (0 = Mono/Graustufen, eine Linie).
     void setChannelMask(int mask);
     int channelMask() const { return m_mask; }
     void setLogScale(bool on);
     bool logScale() const { return m_log; }
+    // Kammfilter (2026-12-18): D-Medianfilter (Fenster kCombFilterWindow) nur
+    // auf die gezeichnete Linie; Tooltip/Rohdaten bleiben ungefiltert.
+    void setCombFilter(bool on);
+    bool combFilter() const { return m_combFilter; }
     void setOverlayMode(bool on); // halbtransparentes Overlay-Zeichnen
     bool overlayMode() const { return m_overlay; }
 
@@ -48,12 +54,15 @@ protected:
 
 private:
     QRect graphRect() const;
-    QVector<const Histogram::Data *> activeChannels() const;
+    QVector<const QVector<quint32> *> activeChannels() const;
     double binY(quint32 count, quint32 maxCount) const; // skalierter Y-Wert in [0,1]
 
-    Histogram::ChannelData m_data{};
+    // Binanzahl-agnostisch (256 oder 65536 Bins, 2026-12-18)
+    QVector<quint32> m_mono, m_r, m_g, m_b;
+    int m_bins = Histogram::kBins8;
     int m_mask = 0x7; // bit0=R, bit1=G, bit2=B; 0 = Mono (Default: alle drei)
     bool m_log = false;   // Default linear (requirements Phase 5)
+    bool m_combFilter = false; // Default aus (2026-12-18)
     bool m_overlay = false;
     QVector<QPointF> m_curve;
     double m_sMarker = -1.0; // <0: keine Markierung

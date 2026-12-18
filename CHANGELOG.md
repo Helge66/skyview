@@ -2,6 +2,29 @@
 
 ## 2026-12-18
 
+- Histogramm: Option **16-Bit-Histogramm (65536 Bins)** ergänzt (Phase 5
+  wiedereröffnet, User-Entscheid 2026-12-18) — Checkbox „16Bit" unter
+  Einstellungen → Overlay → Histogramm (Default aus = 256 Bins, persistiert
+  `overlay/histogram16Bit`); gilt für Histogramm-Leiste und MTF-Funktionsfenster;
+  HistogramWidget binanzahl-agnostisch; Tests binning16Bit65536Bins,
+  widgetAccepts16BitData, histogram16BitOption
+- Histogramm: optionaler **Kammfilter** (D-Medianfilter, Fenster 3 als
+  `kCombFilterWindow`, nur Anzeige — Tooltip bleibt Rohwert) per Checkbox
+  „Kammfilter" unter Einstellungen → Overlay → Histogramm (Default aus,
+  persistiert `overlay/histogramCombFilter`); gilt für Histogramm-Leiste und
+  MTF-Funktionsfenster; Tests medianFilter3SmoothsComb, widgetCombFilterDisplayOnly,
+  histogramCombFilterOption
+- Histogramm-Tooltip: zeigt statt des einzelnen Roh-Bins die gepoolte
+  Monitorpixel-Spalte (Summe + Helligkeitsbereich) — konsistent zur Anzeige
+  (2026-12-18; vorher „0“ im unteren Bereich trotz hoher gezeichneter Spalte)
+- Histogramm: Kammfilter (Median 3) wirkt erst NACH dem Summen-Pooling auf die
+  Pixelspalten, nicht auf die 65536 Roh-Bins (dort würde der Filter den Berg
+  auslöschen; gemessen: Summe 25,2 Mio. → 35k auf Roh-Bins vs. Peak erhalten
+  nach Pooling), 2026-12-18
+- Histogramm-Zeichnung: Summen-Pooling auf die Pixelbreite des Widgets (2026-12-18) —
+  bei 65536 Bins werden die Bins pro Pixelspalte summiert, statt alle Punkte zu
+  zeichnen (Degeneration zur Fläche); Tooltip bleibt exakter Bin;
+  Test widgetPools16BitToPixelWidth
 - Phase 6 abgeschlossen (Release 0.6.0): alle AGs umgesetzt — Shortcut-Migration
   (Strg+1–4/P/A/H), Histogramm-Leiste, Pan, Zoom-Prozentanzeige, Clipping-Overlay
   (Auswertung am angezeigten Bild, Revidierung 2026-12-18); CTest 7/7 grün
