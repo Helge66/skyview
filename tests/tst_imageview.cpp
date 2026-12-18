@@ -2,6 +2,7 @@
 // Zentrierung/Scrollbalken bei nicht passendem Bild (AG2), Letterbox/Pillarbox
 // (AG4), Zoom inkl. Mauszeiger-Zentrierung und Reset (AG5), Kanalextraktion (AG6).
 #include <QtTest>
+#include <QLabel>
 #include <QScrollArea>
 #include <QScrollBar>
 
@@ -32,6 +33,10 @@ private slots:
     void wheelZoomIsContinuous();
     void rectZoomFitsSelection();
     void leftButtonDragZoomsAndResets();
+    void panWithLeftMouseButton(); // Phase 6 AG3
+    void zoomPercentLabel();        // Phase 6 AG4
+    void clippingMarksThresholdPixels(); // Phase 6 AG5
+    void clippingEvaluatedOnPristineImage(); // 2026-12-17: Clipping am Original auswerten
     void resetZoomRestoresFit();
     void channelSwitchDoesNotTouchDocument();
     void scrollbarsOnlyOnOverflowAxes();
@@ -148,8 +153,9 @@ void TestImageView::rectZoomFitsSelection()
 
 void TestImageView::leftButtonDragZoomsAndResets()
 {
-    // AG5: Auswahlfenster mit der LINKEN Maustaste ziehen (links->rechts zoomt,
-    // rechts->links setzt zurück).
+    // AG5 (geändert 2026-12-16): Auswahlfenster mit LINKER Maustaste + Strg
+    // ziehen (links->rechts zoomt, rechts->links setzt zurück). Ohne Strg ist
+    // die linke Maustaste für Pan reserviert (Phase 6 AG3) und zoomt nicht.
     MainWindow w;
     w.resize(400, 300);
     w.show();
@@ -159,18 +165,148 @@ void TestImageView::leftButtonDragZoomsAndResets()
     const qreal fit = view->scale();
 
     // Zug von links nach rechts: Auswahlfenster hineinzoomen.
-    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, QPoint(20, 20));
+    // Zoom-Auswahl: linke Maustaste + Strg (Phase 3 AG5, Änderung 2026-12-16)
+    QTest::mousePress(view, Qt::LeftButton, Qt::ControlModifier, QPoint(20, 20));
     QTest::mouseMove(view, QPoint(120, 100));
-    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, QPoint(120, 100));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::ControlModifier, QPoint(120, 100));
     QVERIFY(view->isUserZoomed());
     QVERIFY(view->scale() > fit);
 
     // Zug von rechts nach links: Reset auf die Gesamtansicht.
-    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, QPoint(200, 200));
+    // Zoom-Reset: Strg + linke Maustaste, Zug rechts nach links (Änderung 2026-12-16)
+    QTest::mousePress(view, Qt::LeftButton, Qt::ControlModifier, QPoint(200, 200));
     QTest::mouseMove(view, QPoint(50, 50));
-    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, QPoint(50, 50));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::ControlModifier, QPoint(50, 50));
     QVERIFY(!view->isUserZoomed());
     QCOMPARE(view->scale(), fit);
+
+    // Ohne Strg zoomt die linke Maustaste NICHT (reserviert für Pan, Phase 6 AG3)
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, QPoint(20, 20));
+    QTest::mouseMove(view, QPoint(120, 100));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, QPoint(120, 100));
+    QVERIFY(!view->isUserZoomed());
+    QCOMPARE(view->scale(), fit);
+}
+
+void TestImageView::panWithLeftMouseButton()
+{
+    // Phase 6 AG3: Pan per linker Maustaste ALLEIN (ohne Strg) — nur bei
+    // gezoomtem Bild; Ausschnitt folgt der Maus, bleibt nach Loslassen.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QScrollArea *sa = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
+    QVERIFY(view != nullptr && sa != nullptr);
+
+    // Ohne Zoom: Pan nicht aktiv (kein Ausschnitt sichtbar)
+    QVERIFY(!view->isUserZoomed());
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, QPoint(100, 100));
+    QTest::mouseMove(view, QPoint(150, 130));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, QPoint(150, 130));
+    QCOMPARE(sa->horizontalScrollBar()->value(), 0);
+    QCOMPARE(sa->verticalScrollBar()->value(), 0);
+
+    // Hineinzoomen (Strg + LMB), damit ein Ausschnitt entsteht
+    QTest::mousePress(view, Qt::LeftButton, Qt::ControlModifier, QPoint(20, 20));
+    QTest::mouseMove(view, QPoint(120, 100));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::ControlModifier, QPoint(120, 100));
+    QVERIFY(view->isUserZoomed());
+    QVERIFY(sa->horizontalScrollBar()->maximum() > 0 || sa->verticalScrollBar()->maximum() > 0);
+
+    // Pan: LMB allein, Maus um (+40, +30) -> Scrollbalken laufen entgegen
+    const int h0 = sa->horizontalScrollBar()->value();
+    const int v0 = sa->verticalScrollBar()->value();
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, QPoint(200, 150));
+    QTest::mouseMove(view, QPoint(240, 180));
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, QPoint(240, 180));
+    QCOMPARE(sa->horizontalScrollBar()->value(), qMax(0, h0 - 40));
+    QCOMPARE(sa->verticalScrollBar()->value(), qMax(0, v0 - 30));
+
+    // Loslassen: aktuell sichtbarer Ausschnitt bleibt (keine Änderung mehr)
+    const int h1 = sa->horizontalScrollBar()->value();
+    const int v1 = sa->verticalScrollBar()->value();
+    QTest::mouseMove(view, QPoint(300, 250));
+    QCOMPARE(sa->horizontalScrollBar()->value(), h1);
+    QCOMPARE(sa->verticalScrollBar()->value(), v1);
+}
+
+void TestImageView::zoomPercentLabel()
+{
+    // Phase 6 AG4: Zoom-Prozentanzeige — nach Debounce (300 ms) Label zentral im
+    // Anzeigefenster für 1 s; Prozent auf Monitor-Pixel bezogen (100 % = m_scale 1,0).
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QScrollArea *sa = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
+    QVERIFY(view != nullptr && sa != nullptr);
+    QLabel *label = sa->viewport()->findChild<QLabel *>(QStringLiteral("zoomLabel"));
+    QVERIFY2(label != nullptr, "Zoom-Label fehlt im Viewport");
+    QVERIFY(label->isHidden()); // vor dem ersten Zoom unsichtbar
+
+    view->zoomAt(1.25, QPointF(view->width() / 2.0, view->height() / 2.0));
+    QTest::qWait(450); // Debounce 300 ms abwarten
+    QVERIFY(label->isVisible());
+    const int pct = qRound(view->scale() * 100.0);
+    QCOMPARE(label->text(), QStringLiteral("%1 %").arg(pct)); // z. B. „125 %“
+    // Label zentriert im Viewport
+    QVERIFY(qAbs(label->geometry().center().x() - sa->viewport()->width() / 2) <= 2);
+    QVERIFY(qAbs(label->geometry().center().y() - sa->viewport()->height() / 2) <= 2);
+
+    QTest::qWait(1100); // 1 s Anzeigedauer
+    QVERIFY(label->isHidden());
+}
+
+void TestImageView::clippingMarksThresholdPixels()
+{
+    // Phase 6 AG5: Clipping-Schwellen absolut auf 16-Bit-Max (65535) bezogen,
+    // Defaults < 0,05 % (Schwarzpunkt) / > 99 % (Weißpunkt).
+    // 0,05 % von 65535 = 32,77; 99 % von 65535 = 64879,65.
+    QImage img(4, 1, QImage::Format_Grayscale16);
+    quint16 *px = reinterpret_cast<quint16 *>(img.scanLine(0));
+    px[0] = 0;      // < 32,77 -> Schwarzpunkt-Clipping (blau)
+    px[1] = 100;    // dazwischen -> unverändert
+    px[2] = 64000;  // < 64879,65 -> unverändert
+    px[3] = 65535;  // > 64879,65 -> Weißpunkt-Clipping (rot)
+
+    const QImage out = ImageView::applyClipping(img, img, 0.0005, 0.99);
+    QCOMPARE(out.format(), QImage::Format_RGBX64);
+    const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
+    QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));       // blau
+    QCOMPARE(line[1], QRgba64::fromRgba64(100, 100, 100, 65535));     // grau
+    QCOMPARE(line[2], QRgba64::fromRgba64(64000, 64000, 64000, 65535)); // grau
+    QCOMPARE(line[3], QRgba64::fromRgba64(65535, 0, 0, 65535));       // rot
+
+    // Schwellen anpassbar: z. B. 50 % Schwarzpunkt -> Wert 100 auch blau
+    const QImage out2 = ImageView::applyClipping(img, img, 0.5, 0.99);
+    const QRgba64 *line2 = reinterpret_cast<const QRgba64 *>(out2.scanLine(0));
+    QCOMPARE(line2[1], QRgba64::fromRgba64(0, 0, 65535, 65535)); // 100 < 32767,5 -> blau
+}
+
+void TestImageView::clippingEvaluatedOnPristineImage()
+{
+    // 2026-12-17: Clipping wird am Original (reference) ausgewertet, nicht am
+    // gestreckten Anzeigebild. Original-Pixel 0 -> blau, auch wenn das
+    // Anzeigebild dort hell gestreckt ist; gestreckter Wert 0 ohne Clipping im
+    // Original -> keine Markierung.
+    QImage pristine(2, 1, QImage::Format_Grayscale16);
+    quint16 *pp = reinterpret_cast<quint16 *>(pristine.scanLine(0));
+    pp[0] = 0;      // Original clippt (Schwarzpunkt)
+    pp[1] = 40000;  // Original nicht geclippt
+    QImage display(2, 1, QImage::Format_Grayscale16);
+    quint16 *dp = reinterpret_cast<quint16 *>(display.scanLine(0));
+    dp[0] = 50000;  // gestreckt hell
+    dp[1] = 0;      // gestreckt dunkel, Original hell -> KEIN Clipping
+
+    const QImage out = ImageView::applyClipping(display, pristine, 0.0005, 0.99);
+    const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
+    QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));        // blau (Original 0)
+    QCOMPARE(line[1], QRgba64::fromRgba64(0, 0, 0, 65535));            // Anzeige dunkel, unmarkiert
 }
 
 void TestImageView::resetZoomRestoresFit()

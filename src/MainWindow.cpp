@@ -6,14 +6,18 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QCheckBox>
+#include <QDoubleSpinBox>
+#include <QFont>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QSpinBox>
 #include <QWidgetAction>
 #include <QMessageBox>
 #include <QScrollArea>
 #include <QScreen>
+#include <QVBoxLayout>
 #include <functional>
 #include <QSettings>
 #include <QTimer>
@@ -44,6 +48,25 @@ public:
     BusyCursor() { QGuiApplication::setOverrideCursor(Qt::WaitCursor); }
     ~BusyCursor() { QGuiApplication::restoreOverrideCursor(); }
 };
+
+// Menü-Sektion: deaktivierte, fettgedruckte und ZENTRIERTE Kurzüberschrift
+// (als QLabel in einem QWidgetAction — QAction selbst hat keine Textausrichtung).
+// Querschnitt (User-Entscheid 2026-12-17): alle Sektionen im Menü
+// „Einstellungen" sind sichtbar getrennt (Separator) und tragen eine
+// kurze, zentrierte Überschrift.
+QAction *menuHeading(QMenu *menu, const QString &text)
+{
+    auto *label = new QLabel(text, menu);
+    label->setAlignment(Qt::AlignHCenter);
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    auto *heading = new QWidgetAction(menu);
+    heading->setDefaultWidget(label);
+    heading->setEnabled(false);
+    menu->addAction(heading);
+    return heading;
+}
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -54,28 +77,94 @@ MainWindow::MainWindow(QWidget *parent)
 
     // AG2 (Phase 3): Bildanzeige in QScrollArea — bei nicht passendem Bild
     // zentriert (Qt::AlignCenter) und Scrollbalken nur an den Überstands-Achsen.
+    // Phase 6 AG2: zentrales Layout [Bildanzeige | Histogramm-Leiste]; die
+    // Werkzeugleiste liegt darunter (addToolBar, BottomToolBarArea).
     QScrollArea *scrollArea = new QScrollArea(this);
     scrollArea->setObjectName(QStringLiteral("imageScrollArea"));
     scrollArea->setWidgetResizable(false);
     scrollArea->setAlignment(Qt::AlignCenter);
     scrollArea->setBackgroundRole(QPalette::Dark);
+    scrollArea->setFrameShape(QFrame::NoFrame); // flach: kein 3D-Rahmen, nahtloser Übergang zur Histogramm-Leiste
     scrollArea->setWidget(m_view);
-    setCentralWidget(scrollArea);
     m_scrollArea = scrollArea;
 
-    // Phase 6 AG2: persistierte Overlay-Einstellungen laden (Defaults: aus / linear)
+    auto *central = new QWidget(this);
+    auto *centralLayout = new QVBoxLayout(central);
+    centralLayout->setContentsMargins(0, 0, 0, 0);
+    centralLayout->setSpacing(0);
+    centralLayout->addWidget(scrollArea, 1);
+    setCentralWidget(central);
+
+    // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste.
+    m_histogramBar = new HistogramWidget(central);
+    m_histogramBar->setObjectName(QStringLiteral("histogramBar"));
+    centralLayout->addWidget(m_histogramBar);
+
+    // Phase 6 AG2: persistierte Einstellungen laden (Defaults: aus / linear / 120 px)
     {
         QSettings settings;
         m_histogramVisible = settings.value(QStringLiteral("overlay/histogramVisible"), false).toBool();
         m_histogramLog = settings.value(QStringLiteral("overlay/histogramLog10"), false).toBool();
+        m_histogramHeight = qBound(40, settings.value(QStringLiteral("overlay/histogramHeight"), 120).toInt(), 480);
+        m_autoStretch = settings.value(QStringLiteral("autostretch/enabled"), false).toBool();
+        m_linkedAutoStretch = settings.value(QStringLiteral("autostretch/linked"), false).toBool();
+        m_clippingVisible = settings.value(QStringLiteral("overlay/clippingVisible"), false).toBool();
+        m_clipBlackPct = settings.value(QStringLiteral("overlay/clippingBlackPct"), 0.05).toDouble();
+        m_clipWhitePct = settings.value(QStringLiteral("overlay/clippingWhitePct"), 99.0).toDouble();
     }
 
     setupMenuBar();
     setupToolBar();
     setupViewShortcuts();
-    setupHistogramOverlay();
+    setupHistogramBar();
+    setupZoomLabel();
+    applyClippingToView(); // Phase 6 AG5: gespeicherte Clipping-Einstellungen anwenden
     applyInitialGeometry();
-    updateHistogramOverlay();
+    updateHistogramBar();
+}
+
+void MainWindow::setupZoomLabel()
+{
+    // Phase 6 AG4: Zoom-Prozentanzeige als Overlay-Label zentral im Anzeigefenster.
+    // Kind des Viewports, damit es nicht mit dem Bild scrollt; Textfarbe =
+    // plattformübliche Palette (Text) — kein eigenes Styling.
+    m_zoomLabel = new QLabel(m_scrollArea->viewport());
+    m_zoomLabel->setObjectName(QStringLiteral("zoomLabel"));
+    m_zoomLabel->setAlignment(Qt::AlignCenter);
+    m_zoomLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    QFont f = m_zoomLabel->font();
+    f.setBold(true);
+    f.setPointSize(qMax(10, f.pointSize() + 4));
+    m_zoomLabel->setFont(f);
+    m_zoomLabel->hide();
+
+    // Debounce 300 ms nach Zoom (Querschnitt), dann Label für 1 s anzeigen.
+    m_zoomDebounceTimer = new QTimer(this);
+    m_zoomDebounceTimer->setSingleShot(true);
+    m_zoomDebounceTimer->setInterval(300);
+    connect(m_zoomDebounceTimer, &QTimer::timeout, this, &MainWindow::showZoomPercent);
+    m_zoomLabelTimer = new QTimer(this);
+    m_zoomLabelTimer->setSingleShot(true);
+    m_zoomLabelTimer->setInterval(1000);
+    connect(m_zoomLabelTimer, &QTimer::timeout, m_zoomLabel, &QWidget::hide);
+    connect(m_view, &ImageView::zoomChanged, this, [this](qreal) { m_zoomDebounceTimer->start(); });
+}
+
+void MainWindow::showZoomPercent()
+{
+    if (!m_zoomLabel || !m_view)
+        return;
+    // Prozent auf Monitor-Pixel bezogen (Spec AG4, Ergänzung 2026-12-16):
+    // 100 % = 1 Bildpixel auf 1 Monitorpixel (m_scale = 1,0).
+    const int pct = qRound(m_view->scale() * 100.0);
+    m_zoomLabel->setText(tr("%1 %").arg(pct));
+    const QWidget *vp = m_scrollArea->viewport();
+    const QSize sz = m_zoomLabel->sizeHint();
+    m_zoomLabel->setGeometry((vp->width() - sz.width()) / 2, (vp->height() - sz.height()) / 2,
+                              sz.width(), sz.height());
+    m_zoomLabel->show();
+    m_zoomLabel->raise();
+    m_zoomLabelTimer->start(); // 1 Sekunde sichtbar
 }
 
 MainWindow::~MainWindow() = default;
@@ -108,11 +197,6 @@ void MainWindow::setupMenuBar()
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
     QMenu *infoMenu = menuBar()->addMenu(tr("Information"));
-    // Phase 6 AG2: an/aus-Schalter für das Histogramm-Overlay (Menü Information → Histogramm)
-    m_histogramToggleAction = infoMenu->addAction(tr("Histogramm"));
-    m_histogramToggleAction->setCheckable(true);
-    m_histogramToggleAction->setChecked(m_histogramVisible);
-    connect(m_histogramToggleAction, &QAction::toggled, this, &MainWindow::setHistogramOverlayVisible);
     QAction *placeholder = infoMenu->addAction(tr("(Platzhalter)"));
     placeholder->setEnabled(false);
 
@@ -120,10 +204,15 @@ void MainWindow::setupMenuBar()
     // gekettet>" (Spec Phase 8 — unbedingt in einer Zeile, aus Funktionen hierher
     // verschoben). Default: Autostretch aus, linked aus = ungerkettet.
     QMenu *settingsMenu = menuBar()->addMenu(tr("Einstellungen"));
-    auto *autoStretchRow = new QWidget(settingsMenu);
+    // Menü „Stretch" mit darinliegender Sektion „Stretch" (User-Entscheid
+    // 2026-12-17): auto + linked in einer Zeile; „Autostretch" heißt hier
+    // „auto". Steuert nur den Autostretch.
+    QMenu *stretchMenu = settingsMenu->addMenu(tr("Stretch"));
+    menuHeading(stretchMenu, tr("Stretch")); // zentrierte Kurzüberschrift der Sektion
+    auto *autoStretchRow = new QWidget(stretchMenu);
     auto *rowLayout = new QHBoxLayout(autoStretchRow);
     rowLayout->setContentsMargins(6, 2, 6, 2);
-    auto *autoLabel = new QLabel(tr("Autostretch"), autoStretchRow);
+    auto *autoLabel = new QLabel(tr("auto"), autoStretchRow);
     auto *autoCheck = new QCheckBox(autoStretchRow);
     autoCheck->setChecked(m_autoStretch);
     m_autoStretchCheck = autoCheck;
@@ -135,32 +224,76 @@ void MainWindow::setupMenuBar()
     rowLayout->addWidget(linkedLabel);
     rowLayout->addWidget(linkedCheck);
     rowLayout->addStretch(1);
-    auto *autoStretchAction = new QWidgetAction(settingsMenu);
+    auto *autoStretchAction = new QWidgetAction(stretchMenu);
     autoStretchAction->setDefaultWidget(autoStretchRow);
-    settingsMenu->addAction(autoStretchAction);
+    stretchMenu->addAction(autoStretchAction);
     connect(autoCheck, &QCheckBox::toggled, this, &MainWindow::setAutoStretch);
     connect(linkedCheck, &QCheckBox::toggled, this, &MainWindow::setLinkedAutoStretch);
+    settingsMenu->addSeparator(); // nächste Sektion (Overlay) sichtbar getrennt
 
     // Phase 6 AG2: Einstellungen → Overlay → Sektion „Histogramm" (globale
     // Default-Einstellungen der Overlays, persistiert via QSettings;
     // roadmap.md Querschnitt „Einstellungen → Overlay").
     QMenu *overlayMenu = settingsMenu->addMenu(tr("Overlay"));
+    menuHeading(overlayMenu, tr("Histogramm")); // Sektions-Kurzüberschrift (weitere Sektionen per Separator getrennt)
     auto *histRow = new QWidget(overlayMenu);
-    auto *histRowLayout = new QHBoxLayout(histRow);
+    // User-Entscheid 2026-12-17: Einträge der Sektion untereinander (vertikal)
+    auto *histRowLayout = new QVBoxLayout(histRow);
     histRowLayout->setContentsMargins(6, 2, 6, 2);
-    histRowLayout->addWidget(new QLabel(tr("Histogramm"), histRow));
     m_histogramVisibleCheck = new QCheckBox(tr("an/aus"), histRow);
     m_histogramVisibleCheck->setChecked(m_histogramVisible); // Default aus
-    m_histogramLogCheck = new QCheckBox(tr("log10"), histRow);
-    m_histogramLogCheck->setChecked(m_histogramLog); // Default linear
+    m_histogramLogCheck = new QCheckBox(tr("Log10"), histRow); // linear/log10 (Korrektur 2026-12-17, zuvor „Skalierung“)
+    m_histogramLogCheck->setChecked(m_histogramLog); // Default linear (log10 aus)
     histRowLayout->addWidget(m_histogramVisibleCheck);
     histRowLayout->addWidget(m_histogramLogCheck);
-    histRowLayout->addStretch(1);
+    auto *heightRow = new QHBoxLayout();
+    heightRow->setContentsMargins(0, 0, 0, 0);
+    heightRow->addWidget(new QLabel(tr("Höhe"), histRow));
+    m_histogramHeightSpin = new QSpinBox(histRow);
+    m_histogramHeightSpin->setRange(40, 480); // Phase 6 AG2: Höhe 40–480 px
+    m_histogramHeightSpin->setSuffix(QStringLiteral(" px"));
+    m_histogramHeightSpin->setValue(m_histogramHeight); // Default 120 px
+    heightRow->addWidget(m_histogramHeightSpin);
+    heightRow->addStretch(1);
+    histRowLayout->addLayout(heightRow);
     auto *histAction = new QWidgetAction(overlayMenu);
     histAction->setDefaultWidget(histRow);
     overlayMenu->addAction(histAction);
-    connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramOverlayVisible);
+    connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramBarVisible);
     connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
+    connect(m_histogramHeightSpin, &QSpinBox::valueChanged, this, &MainWindow::setHistogramHeight);
+
+    // Phase 6 AG5: Sektion „Clipping" (sichtbar getrennt + zentrierte Kurzüberschrift)
+    overlayMenu->addSeparator();
+    menuHeading(overlayMenu, tr("Clipping"));
+    auto *clipRow = new QWidget(overlayMenu);
+    auto *clipLayout = new QVBoxLayout(clipRow); // Einträge untereinander
+    clipLayout->setContentsMargins(6, 2, 6, 2);
+    m_clippingVisibleCheck = new QCheckBox(tr("an/aus"), clipRow);
+    m_clippingVisibleCheck->setChecked(m_clippingVisible); // Default aus
+    clipLayout->addWidget(m_clippingVisibleCheck);
+    auto addPctRow = [clipRow, clipLayout](const QString &label, double value, QDoubleSpinBox **spin) {
+        auto *row = new QHBoxLayout();
+        row->setContentsMargins(0, 0, 0, 0);
+        row->addWidget(new QLabel(label, clipRow));
+        *spin = new QDoubleSpinBox(clipRow);
+        (*spin)->setRange(0.0, 100.0);
+        (*spin)->setDecimals(2);
+        (*spin)->setSingleStep(0.05);
+        (*spin)->setSuffix(QStringLiteral(" %"));
+        (*spin)->setValue(value);
+        row->addWidget(*spin);
+        row->addStretch(1);
+        clipLayout->addLayout(row);
+    };
+    addPctRow(tr("Schwarzpunkt <"), m_clipBlackPct, &m_clipBlackSpin); // Default 0,05 %
+    addPctRow(tr("Weißpunkt >"), m_clipWhitePct, &m_clipWhiteSpin);       // Default 99 %
+    auto *clipAction = new QWidgetAction(overlayMenu);
+    clipAction->setDefaultWidget(clipRow);
+    overlayMenu->addAction(clipAction);
+    connect(m_clippingVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setClippingVisible);
+    connect(m_clipBlackSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingBlackPct);
+    connect(m_clipWhiteSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingWhitePct);
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
@@ -224,6 +357,8 @@ void MainWindow::setupViewShortcuts()
                                : ImageView::FitMode::Letterbox);
     });
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { setAutoStretch(!m_autoStretch); });
+    // 2026-12-18: Histogramm-Leiste an/aus auf Strg+H (zuvor F2 geplant, User-Entscheid)
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_H), [this] { setHistogramBarVisible(!m_histogramVisible); });
 }
 
 void MainWindow::setupToolBar()
@@ -235,40 +370,30 @@ void MainWindow::setupToolBar()
     placeholder->setEnabled(false);
 }
 
-void MainWindow::setupHistogramOverlay()
+void MainWindow::setupHistogramBar()
 {
-    // Phase 6 AG2: halbtransparentes Histogramm-Overlay mit geringer Höhe zwischen
-    // Werkzeugleiste und unterem Rand des Hauptfensters (Kind der ScrollArea,
-    // unten verankert — siehe resizeEvent). User-Entscheid: WA_TranslucentBackground.
-    m_histogramOverlay = new HistogramWidget(m_scrollArea);
-    m_histogramOverlay->setObjectName(QStringLiteral("histogramOverlay"));
-    m_histogramOverlay->setOverlayMode(true);
-    m_histogramOverlay->setLogScale(m_histogramLog);
-    m_histogramOverlay->setFixedHeight(80);
-    m_histogramOverlay->hide(); // Default an/aus = aus
+    // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste
+    // (im zentralen Layout verankert). Kein Overlay im Bild: Overlay-Modus aus.
+    // Hintergrund = Farbe der sichtbaren Letterbox-/Pillarbox-Balken des
+    // Viewports (nicht die des Hauptfensters).
+    m_histogramBar->setOverlayMode(false);
+    QPalette barPal = m_histogramBar->palette();
+    barPal.setColor(QPalette::Window,
+                    m_scrollArea->viewport()->palette().color(m_scrollArea->viewport()->backgroundRole()));
+    m_histogramBar->setPalette(barPal);
+    m_histogramBar->setAutoFillBackground(true);
+    m_histogramBar->setLogScale(m_histogramLog);
+    m_histogramBar->setFixedHeight(m_histogramHeight); // Default 120 px, 40–480 px
+    m_histogramBar->hide(); // Default an/aus = aus
 
     // Debounce 300 ms (Querschnitt): Neuberechnung erst nach Stillstand.
     m_histogramTimer = new QTimer(this);
     m_histogramTimer->setSingleShot(true);
     m_histogramTimer->setInterval(300);
-    connect(m_histogramTimer, &QTimer::timeout, this, &MainWindow::updateHistogramOverlay);
+    connect(m_histogramTimer, &QTimer::timeout, this, &MainWindow::updateHistogramBar);
 
-    // Overlay folgt der Anzeige-Umschaltung (Strg+1–4) und dem Bildwechsel.
+    // Leiste folgt der Anzeige-Umschaltung (Strg+1–4) und dem Bildwechsel.
     connect(m_view, &ImageView::channelChanged, this, [this](ImageView::Channel) { scheduleHistogramUpdate(); });
-    repositionHistogramOverlay();
-}
-
-void MainWindow::repositionHistogramOverlay()
-{
-    if (m_histogramOverlay && m_scrollArea)
-        m_histogramOverlay->setGeometry(0, m_scrollArea->height() - m_histogramOverlay->height(),
-                                         m_scrollArea->width(), m_histogramOverlay->height());
-}
-
-void MainWindow::resizeEvent(QResizeEvent *event)
-{
-    QMainWindow::resizeEvent(event);
-    repositionHistogramOverlay(); // Phase 6 AG2: Overlay bleibt unten verankert
 }
 
 void MainWindow::scheduleHistogramUpdate()
@@ -277,15 +402,15 @@ void MainWindow::scheduleHistogramUpdate()
         m_histogramTimer->start(); // Debounce 300 ms (Querschnitt)
 }
 
-void MainWindow::updateHistogramOverlay()
+void MainWindow::updateHistogramBar()
 {
     // Phase 6 AG2: Histogramm des aktuell angezeigten Bildes (gesamtes Bild,
-    // unabhängig vom Zoom). Keine Kanalauswahl im Overlay: je nach angezeigtem
-    // Bild (RGB/Mono) bzw. Anzeige-Kanal (Strg+1–4) die jeweilige Darstellung.
-    if (!m_histogramOverlay)
+    // unabhängig vom Zoom). Keine Kanalauswahl: je nach angezeigtem Bild
+    // (RGB/Mono) bzw. Anzeige-Kanal (Strg+1–4) die jeweilige Darstellung.
+    if (!m_histogramBar)
         return;
     if (!m_document || !m_histogramVisible) {
-        m_histogramOverlay->hide();
+        m_histogramBar->hide();
         return;
     }
     const QImage &img = m_document->image();
@@ -300,27 +425,23 @@ void MainWindow::updateHistogramOverlay()
         case ImageView::Channel::B:   mask = 0x4; break;
         }
     }
-    m_histogramOverlay->setChannelMask(mask);
-    m_histogramOverlay->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
-    m_histogramOverlay->setHistogram(Histogram::computeAll(img));
-    m_histogramOverlay->show();
+    m_histogramBar->setChannelMask(mask);
+    m_histogramBar->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
+    m_histogramBar->setHistogram(Histogram::computeAll(img));
+    m_histogramBar->show();
 }
 
-void MainWindow::setHistogramOverlayVisible(bool on)
+void MainWindow::setHistogramBarVisible(bool on)
 {
     m_histogramVisible = on;
     QSettings settings;
     settings.setValue(QStringLiteral("overlay/histogramVisible"), on); // persistiert (Querschnitt)
-    // Beide Schalter synchronisieren (signals blockiert gegen Rekursion).
-    if (m_histogramToggleAction && m_histogramToggleAction->isChecked() != on) {
-        const QSignalBlocker b(m_histogramToggleAction);
-        m_histogramToggleAction->setChecked(on);
-    }
+    // Schalter synchronisieren (Signal blockiert gegen Rekursion).
     if (m_histogramVisibleCheck && m_histogramVisibleCheck->isChecked() != on) {
         const QSignalBlocker b(m_histogramVisibleCheck);
         m_histogramVisibleCheck->setChecked(on);
     }
-    updateHistogramOverlay(); // Sichtbarkeitswechsel sofort, Inhalt ggf. per Debounce
+    updateHistogramBar(); // Sichtbarkeitswechsel sofort, Inhalt ggf. per Debounce
 }
 
 void MainWindow::setHistogramLogScale(bool on)
@@ -332,9 +453,66 @@ void MainWindow::setHistogramLogScale(bool on)
         const QSignalBlocker b(m_histogramLogCheck);
         m_histogramLogCheck->setChecked(on);
     }
-    if (m_histogramOverlay)
-        m_histogramOverlay->setLogScale(on);
+    if (m_histogramBar)
+        m_histogramBar->setLogScale(on);
     scheduleHistogramUpdate();
+}
+
+void MainWindow::setHistogramHeight(int px)
+{
+    m_histogramHeight = qBound(40, px, 480); // Phase 6 AG2: Bereich 40–480 px
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramHeight"), m_histogramHeight); // persistiert (Querschnitt)
+    if (m_histogramHeightSpin && m_histogramHeightSpin->value() != m_histogramHeight) {
+        const QSignalBlocker b(m_histogramHeightSpin);
+        m_histogramHeightSpin->setValue(m_histogramHeight);
+    }
+    if (m_histogramBar)
+        m_histogramBar->setFixedHeight(m_histogramHeight);
+}
+
+void MainWindow::setClippingVisible(bool on)
+{
+    m_clippingVisible = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/clippingVisible"), on); // persistiert (Querschnitt)
+    if (m_clippingVisibleCheck && m_clippingVisibleCheck->isChecked() != on) {
+        const QSignalBlocker b(m_clippingVisibleCheck);
+        m_clippingVisibleCheck->setChecked(on);
+    }
+    applyClippingToView();
+}
+
+void MainWindow::setClippingBlackPct(double pct)
+{
+    m_clipBlackPct = qBound(0.0, pct, 100.0);
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/clippingBlackPct"), m_clipBlackPct); // persistiert (Querschnitt)
+    if (m_clipBlackSpin && !qFuzzyCompare(m_clipBlackSpin->value(), m_clipBlackPct)) {
+        const QSignalBlocker b(m_clipBlackSpin);
+        m_clipBlackSpin->setValue(m_clipBlackPct);
+    }
+    applyClippingToView();
+}
+
+void MainWindow::setClippingWhitePct(double pct)
+{
+    m_clipWhitePct = qBound(0.0, pct, 100.0);
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/clippingWhitePct"), m_clipWhitePct); // persistiert (Querschnitt)
+    if (m_clipWhiteSpin && !qFuzzyCompare(m_clipWhiteSpin->value(), m_clipWhitePct)) {
+        const QSignalBlocker b(m_clipWhiteSpin);
+        m_clipWhiteSpin->setValue(m_clipWhitePct);
+    }
+    applyClippingToView();
+}
+
+void MainWindow::applyClippingToView()
+{
+    // Phase 6 AG5: Clipping ist reine Anzeige — kein Dirty-Flag.
+    // Schwellen als Anteil der 16-Bit-Max (65535) an den View durchreichen.
+    if (m_view)
+        m_view->setClipping(m_clippingVisible, m_clipBlackPct / 100.0, m_clipWhitePct / 100.0);
 }
 
 void MainWindow::applyInitialGeometry()
@@ -389,27 +567,9 @@ bool MainWindow::openFile(const QString &path)
     // Phase 4: unverändertes Bild merken (Autostretch-Abschaltung) und
     // Autostretch ggf. anwenden (keine Manipulation, kein Dirty-Flag).
     m_pristine = m_document->image();
-    if (m_autoStretch) {
-        // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
-        // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
-        QImage stretched = m_pristine;
-        if (m_linkedAutoStretch) {
-            stretched = MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
-                                                   MtfStretch::kChannelAll);
-        } else {
-            const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
-            const bool gray = m_pristine.format() == QImage::Format_Grayscale16
-                              || m_pristine.format() == QImage::Format_Grayscale8;
-            if (gray) {
-                stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
-            } else {
-                stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
-                stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
-                stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
-            }
-        }
-        m_document->setImage(stretched);
-    }
+    if (m_autoStretch)
+        m_document->setImage(autostretchedImage());
+    m_view->setPristineImage(m_pristine); // Clipping-Overlay wertet das Original aus (2026-12-17)
     m_view->setDocument(m_document.get());
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
@@ -519,7 +679,10 @@ void MainWindow::openStretchDialog()
                       == QMessageBox::Yes;
         }
         if (discard) {
-            m_document->setImage(m_pristine);
+            // Regression-Fix: bei aktivem Autostretch das gestreckte Bild
+            // wiederherstellen, nicht das lineare Original (User-Entscheid
+            // 2026-12-17: Autostretch bleibt nach Abbrechen des MTF-Fensters aktiv).
+            m_document->setImage(m_autoStretch ? autostretchedImage() : m_pristine);
             m_document->setDirty(false);
             refreshView();
         }
@@ -531,6 +694,10 @@ void MainWindow::openStretchDialog()
 void MainWindow::setAutoStretch(bool on)
 {
     m_autoStretch = on;
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("autostretch/enabled"), on); // persistiert (Querschnitt: alle Einstellungen)
+    }
     // Phase 6 AG1: Checkbox in Einstellungen → Autostretch synchronisieren
     // (signals blockiert, damit setChecked nicht erneut setAutoStretch feuert).
     if (m_autoStretchCheck && m_autoStretchCheck->isChecked() != on) {
@@ -542,30 +709,26 @@ void MainWindow::setAutoStretch(bool on)
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
     BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
-    if (on) {
-        // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
-        // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
-        QImage stretched = m_pristine;
-        if (m_linkedAutoStretch) {
-            stretched = MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
-                                                   MtfStretch::kChannelAll);
-        } else {
-            const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
-            const bool gray = m_pristine.format() == QImage::Format_Grayscale16
-                              || m_pristine.format() == QImage::Format_Grayscale8;
-            if (gray) {
-                stretched = MtfStretch::applyToImage(m_pristine, autoParams.mono);
-            } else {
-                stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
-                stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
-                stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
-            }
-        }
-        m_document->setImage(stretched);
-    } else {
-        m_document->setImage(m_pristine);
-    }
+    m_document->setImage(on ? autostretchedImage() : m_pristine);
     refreshView();
+}
+
+QImage MainWindow::autostretchedImage() const
+{
+    // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
+    // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
+    if (m_linkedAutoStretch)
+        return MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
+                                        MtfStretch::kChannelAll);
+    const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
+    const bool gray = m_pristine.format() == QImage::Format_Grayscale16
+                      || m_pristine.format() == QImage::Format_Grayscale8;
+    if (gray)
+        return MtfStretch::applyToImage(m_pristine, autoParams.mono);
+    QImage stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+    stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
+    stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
+    return stretched;
 }
 
 void MainWindow::setLinkedAutoStretch(bool on)
@@ -573,6 +736,10 @@ void MainWindow::setLinkedAutoStretch(bool on)
     // „Linked" wirkt nur auf den Autostretch (konzept §6); bei aktivem
     // Autostretch wird sofort neu gestreckt.
     m_linkedAutoStretch = on;
+    {
+        QSettings settings;
+        settings.setValue(QStringLiteral("autostretch/linked"), on); // persistiert (Querschnitt: alle Einstellungen)
+    }
     if (m_autoStretch && m_document)
         setAutoStretch(true);
 }

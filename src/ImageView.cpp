@@ -95,11 +95,21 @@ QImage ImageView::extractChannel(const QImage &image, Channel channel)
     return gray;
 }
 
+void ImageView::setPristineImage(const QImage &image)
+{
+    // Originalbild für die Clipping-Auswertung (2026-12-17): Clipping soll das
+    // Original aussagen, nicht das angezeigte (ggf. gestreckte) Bild.
+    m_pristine = image;
+    m_clipDirty = true;
+    update();
+}
+
 void ImageView::setDocument(const ImageDocument *document)
 {
     m_document = document;
     m_documentSize = document ? document->image().size() : QSize();
     m_userZoomed = false; // neues Bild: auf Fenstergröße einpassen (AG3)
+    m_clipDirty = true;  // Phase 6 AG5: Clipping-Cache invalidieren
     refitIfNeeded();
     update();
 }
@@ -119,8 +129,48 @@ void ImageView::setChannel(Channel channel)
     if (m_channel == channel)
         return;
     m_channel = channel;
+    m_clipDirty = true; // Phase 6 AG5: Clipping gilt für den angezeigten Kanal
     emit channelChanged(channel); // Phase 6 AG2: Histogramm-Overlay aktualisieren
     update(); // reine Anzeigeoperation: kein Dirty-Flag (mission.md Kernprinzipien 1–2)
+}
+
+void ImageView::setClipping(bool on, double blackFrac, double whiteFrac)
+{
+    // Phase 6 AG5: Clipping-Overlay an/aus + Schwellen (Anteil von 65535).
+    // Reine Anzeige — kein Dirty-Flag.
+    if (m_clippingOn == on && qFuzzyCompare(m_blackFrac, blackFrac) && qFuzzyCompare(m_whiteFrac, whiteFrac))
+        return;
+    m_clippingOn = on;
+    m_blackFrac = blackFrac;
+    m_whiteFrac = whiteFrac;
+    m_clipDirty = true;
+    update();
+}
+
+QImage ImageView::applyClipping(const QImage &display, const QImage &reference,
+                                double blackFrac, double whiteFrac)
+{
+    // Schwellen absolut bezogen auf 16-Bit-Max (65535), Defaults < 0,05 % / > 99 %.
+    // Auswertung am Referenzbild (Original, 2026-12-17), Färbung des Anzeigebilds:
+    // ein Pixel wird markiert, wenn der Originalwert clippt — unabhängig vom Stretch.
+    const double blackThr = blackFrac * 65535.0;
+    const double whiteThr = whiteFrac * 65535.0;
+    QImage img = display.convertToFormat(QImage::Format_RGBX64);
+    const QImage ref = reference.convertToFormat(QImage::Format_RGBX64);
+    for (int y = 0; y < img.height(); ++y) {
+        QRgba64 *line = reinterpret_cast<QRgba64 *>(img.scanLine(y));
+        const QRgba64 *refLine = reinterpret_cast<const QRgba64 *>(ref.constScanLine(y));
+        for (int x = 0; x < img.width(); ++x) {
+            const double r = refLine[x].red(), g = refLine[x].green(), b = refLine[x].blue();
+            const double mx = qMax(r, qMax(g, b));
+            const double mn = qMin(r, qMin(g, b));
+            if (mx > whiteThr)
+                line[x] = QRgba64::fromRgba64(65535, 0, 0, 65535);       // Weißpunkt-Clipping: rot
+            else if (mn < blackThr)
+                line[x] = QRgba64::fromRgba64(0, 0, 65535, 65535);       // Schwarzpunkt-Clipping: blau
+        }
+    }
+    return img;
 }
 
 void ImageView::refitIfNeeded()
@@ -148,6 +198,7 @@ void ImageView::resetZoom()
 {
     m_userZoomed = false;
     refitIfNeeded(); // zurück auf die an die Fenstergröße skalierte Gesamtansicht (AG5)
+    emit zoomChanged(m_scale); // Phase 6 AG4
 }
 
 void ImageView::zoomAt(qreal factor, const QPointF &anchor)
@@ -173,6 +224,7 @@ void ImageView::zoomAt(qreal factor, const QPointF &anchor)
         h->setValue(qRound(h->value() + imagePoint.x() * (newScale - oldScale)));
         v->setValue(qRound(v->value() + imagePoint.y() * (newScale - oldScale)));
     }
+    emit zoomChanged(m_scale); // Phase 6 AG4
 }
 
 void ImageView::zoomToRect(const QRect &rect)
@@ -200,6 +252,7 @@ void ImageView::zoomToRect(const QRect &rect)
         area->verticalScrollBar()->setValue(
             qRound(imageCenter.y() * m_scale - viewport.height() / 2.0));
     }
+    emit zoomChanged(m_scale); // Phase 6 AG4
 }
 
 void ImageView::paintEvent(QPaintEvent *)
@@ -211,8 +264,20 @@ void ImageView::paintEvent(QPaintEvent *)
         return;
 
     const QImage display = extractChannel(m_document->image(), m_channel);
+    // Clipping-Auswertung am Originalbild (2026-12-17); ohne Original = Anzeigebild.
+    const QImage reference = extractChannel(m_pristine.isNull() ? m_document->image() : m_pristine,
+                                            m_channel);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    painter.drawImage(rect(), display); // Widgetgröße = Bildgröße * m_scale (AG1)
+    if (m_clippingOn) {
+        // Phase 6 AG5: Clipping-Overlay (gecachter Markierungs-Layer)
+        if (m_clipDirty) {
+            m_clipCache = applyClipping(display, reference, m_blackFrac, m_whiteFrac);
+            m_clipDirty = false;
+        }
+        painter.drawImage(rect(), m_clipCache);
+    } else {
+        painter.drawImage(rect(), display); // Widgetgröße = Bildgröße * m_scale (AG1)
+    }
 }
 
 void ImageView::wheelEvent(QWheelEvent *event)
@@ -225,13 +290,29 @@ void ImageView::wheelEvent(QWheelEvent *event)
 
 void ImageView::mousePressEvent(QMouseEvent *event)
 {
-    if (event->button() == Qt::LeftButton) { // Auswahlfenster-Zoom/Reset: linke Maustaste
+    // Zoom-Auswahl/Reset: linke Maustaste + Strg (Phase 3 AG5, Änderung 2026-12-16).
+    if (event->button() == Qt::LeftButton && (event->modifiers() & Qt::ControlModifier)) {
         m_dragging = true;
         m_dragStart = event->pos();
         m_rubberBand->setGeometry(QRect(m_dragStart, QSize()));
         m_rubberBand->show();
         event->accept();
         return;
+    }
+    // Phase 6 AG3: Pan per linker Maustaste allein — nur bei gezoomtem Bild
+    // (Ausschnitt sichtbar); Scrollbalken-Achsen werden mitgeführt.
+    if (event->button() == Qt::LeftButton && m_userZoomed) {
+        QScrollArea *area = scrollArea();
+        if (area && (area->horizontalScrollBar()->maximum() > 0
+                     || area->verticalScrollBar()->maximum() > 0)) {
+            m_panning = true;
+            m_panStartGlobal = event->globalPosition(); // global: scroll-unabhängig
+            m_hScrollStart = area->horizontalScrollBar()->value();
+            m_vScrollStart = area->verticalScrollBar()->value();
+            setCursor(Qt::ClosedHandCursor);
+            event->accept();
+            return;
+        }
     }
     QWidget::mousePressEvent(event);
 }
@@ -243,17 +324,37 @@ void ImageView::mouseMoveEvent(QMouseEvent *event)
         event->accept();
         return;
     }
+    if (m_panning) {
+        // Phase 6 AG3: Bild heftet am Mauszeiger — der Ausschnitt folgt der
+        // Maus. Delta in globalen Koordinaten: widget-lokale pos() würde beim
+        // Scrollen des Widgets springen und das Bild ruckeln lassen.
+        const QPointF delta = event->globalPosition() - m_panStartGlobal;
+        QScrollArea *area = scrollArea();
+        if (area) {
+            area->horizontalScrollBar()->setValue(m_hScrollStart - qRound(delta.x()));
+            area->verticalScrollBar()->setValue(m_vScrollStart - qRound(delta.y()));
+        }
+        event->accept();
+        return;
+    }
     QWidget::mouseMoveEvent(event);
 }
 
 void ImageView::mouseReleaseEvent(QMouseEvent *event)
 {
+    if (event->button() == Qt::LeftButton && m_panning) {
+        // Loslassen: aktuell sichtbarer Ausschnitt bleibt (Phase 6 AG3).
+        m_panning = false;
+        unsetCursor();
+        event->accept();
+        return;
+    }
     if (event->button() == Qt::LeftButton && m_dragging) {
         m_dragging = false;
         const QRect rect = m_rubberBand->geometry().normalized();
         m_rubberBand->hide();
-        // AG5: linke Maustaste, Zug von links nach rechts = Auswahlfenster
-        // hineinzoomen; Zug von rechts nach links = Reset auf die Gesamtansicht.
+        // AG5 (geändert 2026-12-16): Strg + linke Maustaste, Zug von links nach
+        // rechts = Auswahlfenster hineinzoomen; Zug von rechts nach links = Reset.
         if (event->pos().x() > m_dragStart.x())
             zoomToRect(rect);
         else

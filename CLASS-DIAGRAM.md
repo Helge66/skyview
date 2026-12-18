@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 5 (Release 0.5.0). Quelle: `src/`, Schnittstellen gemäß
+Stand: Phase 6 (Release 0.6.0). Quelle: `src/`, Schnittstellen gemäß
 `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -13,11 +13,15 @@ classDiagram
         -ImageView* m_view
         -unique_ptr~ImageDocument~ m_document
         -QString m_workingDir
+        -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
+        -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
         +openFile(path) bool
         +save() / saveAs() / saveTo(path) bool
         +workingDirectory() QString
         +openFileFilter() QString
         +versionString() / aboutText() QString
+        +setHistogramBarVisible(on) / setHistogramLogScale(on) / setHistogramHeight(px)
+        +showZoomPercent() (Phase 6 AG4, nach Debounce 300 ms, 1 s sichtbar)
     }
     class ImageView {
         -const ImageDocument* m_document
@@ -25,10 +29,14 @@ classDiagram
         -Channel m_channel
         -qreal m_scale
         -bool m_userZoomed
+        -bool m_panning / m_dragging (Phase 6 AG3 Pan / Phase 3 Zoom-Auswahl)
         +setDocument(doc)
         +setFitMode(mode) / setChannel(channel)
         +zoomAt(factor, anchor) / zoomToRect(rect) / resetZoom()
         +fittedSize() / fitScale() / extractChannel() static
+        +setClipping(on, blackFrac, whiteFrac) / applyClipping() static (Phase 6 AG5)
+        <<signal>> zoomChanged(scale) (Phase 6 AG4)
+        <<signal>> channelChanged(channel) (Phase 6 AG2)
     }
     class ImageDocument {
         -QImage m_image
@@ -97,7 +105,9 @@ classDiagram
     class ArwLoader / ArwWriter
     class XisfLoader / XisfWriter
 
-    MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea)
+    MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
+    MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
+    MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
     MainWindow --> ImageDocument : hält temporäres Bild
     MainWindow ..> ImageIO : openFile/saveTo
     ImageView --> ImageDocument : zeigt Bild (const)
@@ -128,13 +138,19 @@ classDiagram
 ## Kurze Beschreibung der Klassen
 
 - **`MainWindow`** (`src/MainWindow.*`) — Hauptfenster: Menüleiste oben,
-  Werkzeugleiste unten, `ImageView` zentral in einer `QScrollArea`.
-  Verbindet GUI mit `ImageIO` (`openFile`/`saveTo`), fängt `SkyviewError`
-  ab, verwaltet Arbeitsverzeichnis, Rückfragen (ungespeicherte Änderungen,
-  Überschreiben) und die provisorischen Shortcuts (Phase 3).
+  Werkzeugleiste unten, `ImageView` zentral in einer `QScrollArea`
+  (rahmenlos, nahtlos zur Histogramm-Leiste). Verbindet GUI mit `ImageIO`
+  (`openFile`/`saveTo`), fängt `SkyviewError` ab, verwaltet
+  Arbeitsverzeichnis, Rückfragen (ungespeicherte Änderungen, Überschreiben),
+  Shortcuts Strg+1–4/Strg+P/Strg+A (Phase 6 AG1), Histogramm-Leiste
+  (Phase 6 AG2, Einstellungen → Overlay → Histogramm, persistiert) und
+  Zoom-Prozentanzeige (Phase 6 AG4, Debounce 300 ms, 1 s zentral).
 - **`ImageView`** (`src/ImageView.*`) — Bildanzeigebereich: gleichachsige
-  Skalierung (Letterbox/Pillarbox), Zoom (Mausrad, Auswahlfenster, Reset),
-  Kanalwahl RGB/R/G/B. Reine Anzeigeoperationen, setzt kein Dirty-Flag.
+  Skalierung (Letterbox/Pillarbox), Zoom (Mausrad; Auswahl/Reset per
+  Strg + linke Maustaste, Änderung 2026-12-16), Pan per linker Maustaste
+  allein bei gezoomtem Bild (Phase 6 AG3, globale Maus-Koordinaten gegen
+  Ruckeln), Kanalwahl RGB/R/G/B. Reine Anzeigeoperationen, setzt kein
+  Dirty-Flag.
 - **`ImageDocument`** (`src/ImageDocument.h`) — Datenmodell: `QImage` +
   Metadaten + Quellpfad/Format + Dirty-Flag-Schnittstelle (Tracking aktiv
   ab Phase 4). Definierte Schnittstelle zwischen GUI und Dateizugriff.
@@ -154,8 +170,11 @@ classDiagram
 - **`HistogramWidget`** (`src/HistogramWidget.*`) — wiederverwendbares
   Histogramm-Widget (Phase 5): Liniengraph (RGB = drei Linien in
   Kanal-Farbe), linear/log10, Hover-Tooltip mit Y-Wert an der Maus-X-Position,
-  halbtransparenter Overlay-Modus, Streckkurve mit s/h-Markierungen; erste
-  Einbindung im MTF-Funktionsfenster.
+  halbtransparenter Overlay-Modus, Streckkurve mit s/h-Markierungen;
+  Einbindung im MTF-Funktionsfenster (Phase 5) und als Histogramm-Leiste im
+  Hauptfenster (Phase 6 AG2: eigene Leiste zwischen Bildanzeige und
+  Werkzeugleiste, Hintergrund = Viewport-Balkenfarbe, Höhe 40–480 px
+  einstellbar).
 - **`SkyviewError`** (`src/SkyviewError.h`) — Fehler mit
   `function()` (fehlerliefernde Funktion) + `message()`.
 - **`ErrorDialog`** (`src/ErrorDialog.*`) — bestätigungspflichtiger

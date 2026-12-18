@@ -109,10 +109,11 @@ constexpr double kAutoSigma = 2.8;   // Siril-Standard: s = Peak - 2,8 sigma (ko
 constexpr double kAutoTargetBg = 0.25; // Zielhelligkeit des Hintergrund-Medians (konzept §6)
 
 // Autostretch-Parameter eines Kanals aus seinem 16-Bit-Histogramm (65536 Bins),
-// sigma-/zielhelligkeits-basiert nach konzept §6:
-//   s = Peak - 2,8*sigma (Sigma-Clipping am Hintergrundpeak, Rauschfuß wird geclippt)
+// nach konzept §6 (Siril-kompatibel, filters/mtf.c find_midtones_balance):
+//   s = max(0, Median - 2,8*MADn), MADn = 1,4826*MAD (robuste Sigma am Median,
+//       unempfindlich gegen helle Auslaeufer/Sterne)
 //   h = 1,0 fix (Sättigung)
-//   m so geloest, dass MTF(x_p) = 0,25 mit x_p = Hintergrund-Median
+//   m so geloest, dass MTF(x_p) = 0,25 mit x_p = Median
 // Degeneriertes Histogramm -> Identitaet.
 MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint64 total)
 {
@@ -120,35 +121,7 @@ MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint6
     if (total <= 0)
         return p;
 
-    // 1. Hauptpeak des Histogramms (Himmelshintergrund)
-    int peak = 0;
-    for (int i = 0; i < 65536; ++i)
-        if (hist[i] > hist[peak])
-            peak = i;
-
-    // 2. Sigma des Hintergrundpeaks: gewichtete Standardabweichung der Bins <= Peak
-    double sum = 0.0, sumSq = 0.0;
-    qint64 nBg = 0;
-    for (int i = 0; i <= peak; ++i) {
-        const double w = hist[i];
-        sum += w * i;
-        sumSq += w * double(i) * i;
-        nBg += hist[i];
-    }
-    double sigma = 0.0;
-    if (nBg > 1) {
-        const double mean = sum / nBg;
-        sigma = std::sqrt(qMax(0.0, sumSq / nBg - mean * mean));
-    }
-
-    // 3. Schwarzpunkt: Peak - 2,8 sigma, auf [0,1] klammern
-    p.s = qBound(0.0, (peak - kAutoSigma * sigma) / 65535.0, 1.0);
-
-    // 4. Weißpunkt fix 1,0 (Sättigung)
-    p.h = 1.0;
-
-    // 5. Hintergrund-Median x_p: Median des gesamten Kanalhistogramms
-    //    (bei hintergrunddominierten Bildern = Hintergrund-Median)
+    // 1. Median des Kanalhistogramms (Siril: median der usable pixels)
     const qint64 half = total / 2;
     qint64 cum = 0;
     int median = 0;
@@ -159,6 +132,32 @@ MtfStretch::Parameters autoFromHistogram(const std::vector<quint32> &hist, qint6
             break;
         }
     }
+
+    // 2. MAD (Median der absoluten Abweichungen vom Median), MADn = 1,4826*MAD
+    //    Robust gegen Ausreisser (Sterne): im Gegensatz zur Stdabweichung des
+    //    Gesamthistogramms dominiert der helle Auslaeufer nicht.
+    double mad = 0.0;
+    if (total > 1) {
+        // kumulativ: acc enthaelt stets die Bins mit |i - median| <= d
+        qint64 acc = hist[median];
+        for (int d = 1; d < 65536 && acc <= half; ++d) {
+            if (median - d >= 0)
+                acc += hist[median - d];
+            if (median + d <= 65535)
+                acc += hist[median + d];
+            if (acc > half)
+                mad = d;
+        }
+    }
+    const double madn = 1.4826 * mad;
+
+    // 3. Schwarzpunkt: Median - 2,8*MADn, auf [0,1] klammern (Siril: max(0, ...))
+    p.s = qBound(0.0, (median - kAutoSigma * madn) / 65535.0, 1.0);
+
+    // 4. Weißpunkt fix 1,0 (Sättigung)
+    p.h = 1.0;
+
+    // 5. Hintergrund-Median x_p
     const double xp = median / 65535.0;
 
     // 6. Mittelton m aus der Zielhelligkeitsbedingung MTF(x_p) = y loesen (y = 0,25).

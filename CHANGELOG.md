@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-17
+
+- Autostretch: Schwarzpunkt Siril-kompatibel geändert — s = max(0, Median − 2,8·MADn)
+  mit MADn = 1,4826·MAD (robuste Sigma am Median, wie Siril filters/mtf.c
+  find_midtones_balance), nicht mehr Peak − 2,8σ über Bins ≤ Peak. Behebt das
+  massenhafte falsche Schwarzpunkt-Clipping nach Autostretch und matcht die
+  Siril-Referenz (Hügel startet bei ~3000 statt ~11300)
+  (konzept/MTF-Transformation.md §6 korrigiert; specs ergänzt)
+- Clipping-Overlay wertet am unveränderten Originalbild (m_pristine) aus, nicht am
+  angezeigten (ggf. gestreckten) Bild — behebt falsches blaues Clipping nach Autostretch
+  (ImageView::setPristineImage/applyClipping(display, reference, …); specs ergänzt)
+- Doku (mission.md Kernprinzip 5, Phase-4-requirements 16-Bit-Pipeline,
+  konzepte/MTF-Transformation.md §2.4): Hinweis ergänzt, dass iteratives Strecken auf
+  16-Bit-Ganzzahlen Qualitätsverluste durch die Auflösungsbegrenzung kumuliert;
+  Autostretch arbeitet deshalb immer auf dem Original
+- Shortcut Histogramm-Leiste an/aus: F2 → **Strg+H** (User-Entscheid 2026-12-18;
+  README-Shortcut-Tabelle, roadmap.md, Phase-6-plan AG1 aktualisiert)
+- Bugfix FitsWriter (Fitswork-Kompatibilität): beim FITS-Speichern werden
+  cfitsio-Pflichtkarten (SIMPLE/BITPIX/NAXIS*/EXTEND/BSCALE/BZERO/…) nicht mehr
+  dupliziert und numerische Metadaten typgerecht als Zahl statt als String
+  geschrieben; Regression-Test savedHeaderIsFitsConform
+
+## 2026-12-17
+
+- Phase 6 (Release 0.6.0): Analyse-Overlays — Shortcut-Migration Strg+1–4/Strg+P/Strg+A (AG1);
+  Histogramm-Leiste zwischen Bild und Werkzeugleiste (AG2: an/aus, Log10, Höhe 40–480 px Default 120 px, Hintergrund = Viewport-Balkenfarbe, flach/nahtlos); Pan per linker Maustaste allein (AG3, globale Maus-Koordinaten gegen Ruckeln); Zoom-Prozentanzeige zentral 1 s (AG4: 100 % = 1 Bildpixel = 1 Monitorpixel); Clipping-Overlay blau/rot mit Schwellen in Einstellungen → Overlay → Clipping (AG5, persistiert); Zoom-Auswahl/Reset auf Strg + linke Maustaste (Änderung 2026-12-16); Einstellungen-Menü mit sichtbaren Sektionen + zentrierten Kurzüberschriften, Menü „Stretch" mit Sektion „Stretch" (auto/linked); Autostretch bleibt nach Abbrechen des MTF-Fensters aktiv (Bugfix); alle Einstellungsdaten QSettings-persistiert
+  (feature/2026-12-13-phase6-overlays)
+
 ## 2026-12-13
 
 - Phase 5 abgeschlossen (Release 0.5.0): alle Muss-Kriterien erfüllt, CTest

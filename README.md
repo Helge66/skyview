@@ -64,8 +64,12 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   öffnen.
 - **Speichern:** Datei → Speichern bzw. Speichern unter…
 - **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
-  Auswahlfensters mit der **linken Maustaste** (links nach rechts); Reset
-  durch Ziehen mit der **linken Maustaste** von rechts nach links.
+  Auswahlfensters mit **Strg + linker Maustaste** (links nach rechts); Reset
+  mit **Strg + linker Maustaste** von rechts nach links. Nach dem Zoom wird die
+  Zoomstufe 1 s zentral als Prozent-Label angezeigt (100 % = 1 Bildpixel auf
+  1 Monitorpixel).
+- **Pan (Phase 6):** Bei gezoomtem Bild verschiebt die **linke Maustaste allein**
+  den Ausschnitt (Bild folgt der Maus; Loslassen = Ausschnitt bleibt).
 - **Einpassen:** Letterbox (Default) / Pillarbox umschalten — siehe
   Shortcut-Tabelle unten.
 - **Farbkanäle:** RGB / Rot / Grün / Blau — siehe Shortcut-Tabelle unten.
@@ -82,9 +86,17 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Maus-X-Position) plus
   die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
-- **Einstellungen → Overlay → Histogramm:** Default-Einstellungen des
-  Histogramm-Overlays im Hauptfenster — **Histogramm an/aus** (Default **aus**)
-  und **linear / log10** (Default **linear**); werden persistiert (QSettings).
+- **Histogramm-Leiste (Phase 6):** eigene Leiste zwischen Bildanzeige und
+  Werkzeugleiste (Hintergrund = Viewport-Balkenfarbe, flach/nahtlos) —
+  **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
+  **Log10** (Default **linear**), Höhe 40–480 px (Default **120 px**).
+- **Clipping-Overlay (Phase 6):** markiert Pixel am Helligkeitsrand (blau =
+  Schwarzpunkt, rot = Weißpunkt) — **Einstellungen → Overlay → Sektion
+  „Clipping"**: an/aus (Default **aus**), Schwarzpunkt < 0,05 %, Weißpunkt >
+  99 % (bezogen auf 16-Bit-Max 65535). Reine Anzeige, kein Dirty-Flag.
+- Alle Einstellungen (inkl. Autostretch unter Einstellungen → Stretch) werden
+  persistiert (QSettings). Sektionen im Menü „Einstellungen" sind sichtbar
+  getrennt und tragen zentrierte Kurzüberschriften.
 
 ### Shortcut-Tabelle
 
@@ -102,7 +114,7 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Datei → Speichern | Strg+S | Phase 8 |
 | Datei → Speichern unter | Strg+Shift+S | Phase 8 |
 | Autostretch an/aus | Strg+A | Phase 6 (AG1) |
-| Histogramm an/aus | F2 | Phase 6/8 |
+| Histogramm an/aus | Strg+H | Phase 6/8 (zuvor F2, Änderung 2026-12-18) |
 | Clipping-Overlay an/aus | F3 | Phase 6/8 |
 
 ## CI

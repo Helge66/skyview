@@ -56,6 +56,13 @@ Die Transformation ist auf $[s,h]$ exakt reversibel, wenn gilt:
    (mission.md „Verlustfreiheit", siehe auch specs/roadmap.md Querschnitt)
    ausgenommen. Innerhalb der Verarbeitungskette (Einlesen → Bearbeiten →
    Ausgeben) bleibt die MTF bei Gleitkomma-Zwischenstufen verlustfrei.
+4. **Iterative Anwendung (2026-12-17):** Wichtig — iteratives Strecken auf
+   Basis der 16-Bit-Ganzzahlen führt zu Qualitätsverlusten durch die
+   Auflösungsbegrenzung: Jede Anwendung quantisiert das Ergebnis erneut auf
+   16 Bit (qRound → quint16), der Verlust kumuliert mit jeder Iteration
+   (Siril rechnet dagegen durchgehend float32). Autostretch wird daher immer
+   auf das unveränderte Original angewendet, nie auf ein gestrecktes
+   Zwischenprodukt.
 3. **Stetigkeit:** Die Teilfunktionen sind an den Übergängen $x = s$ und $x = h$ stetig; es existieren keine Sprünge.
 
 ## 3. Forward-Transformation
@@ -123,10 +130,21 @@ statistische Kennzahlen des Histogramms (Quelle: Siril Docs, Image Stretching;
 Anhang „auto-stretch-bei-mtf-bestimmung-der-parameter.md"). Ablösung des
 bisherigen perzentil-basierten Ansatzes (1 %/99 %, $m=0{,}5$).
 
-- **Schwarzpunkt $s$ (Shadows):** Sigma-Clipping am Hintergrundpeak — Hauptpeak
-  des Histogramms (Himmelshintergrund) finden, $\sigma$ des Peaks schätzen,
-  $s = \text{Peak} - 2{,}8\,\sigma$ (Siril-Standard). Pixel darunter werden auf 0
-  geclippt (entfernt den Rauschfuß).
+- **Schwarzpunkt $s$ (Shadows):** Sigma-Clipping am Hintergrund —
+  $s = \max(0,\; \text{Median} - 2{,}8\,\mathrm{MADn})$ mit
+  $\mathrm{MADn} = 1{,}4826 \cdot \mathrm{MAD}$ (Siril `filters/mtf.c`
+  `find_midtones_balance`, verifiziert gegen siril-cli 1.4.0). Die robuste,
+  ausreißerresistente Streuung $\mathrm{MADn}$ ist am **Median** verankert —
+  weder am Peak noch über das Gesamthistogramm (der helle Stern-Ausläufer
+  dominiert nicht). Pixel darunter werden auf 0 geclippt.
+  **Korrektur 2026-12-17 (Siril-Abgleich, zweite Fassung):** weder
+  „Peak − 2,8σ über alle Bins“ (doku-wörtlich) noch „σ nur der Bins ≤ Peak“
+  (ursprüngliche Implementierung) treffen Sirils Code; maßgeblich ist
+  Median − 2,8·MADn. Verifiziert an `testdata/linear-rgb.fit` (Median R = 86):
+  Siril-Referenz `siril-test-clipping-streched-rgb.fits` startet den Hügel bei
+  ~3047 (s ≈ 44, keine Pixel ≤ s, da Daten-Minimum 54), skyview mit s = 0 bei
+  ~11338; mit s ≈ 66 (alte σ-Schätzung nur über den Hintergrundfuß) wären
+  ~1,9 Mio. Pixel < 33 hart gecrusht.
 - **Weißpunkt $h$ (Highlights):** fix $h = 1{,}0$ (Sättigung — ein Verschieben
   brennt Sterne aus); nur bei signifikant unterbelichteten Bildern echtes
   Maximum bzw. hohes Perzentil (z. B. 99,9 %).
@@ -146,7 +164,16 @@ bisherigen perzentil-basierten Ansatzes (1 %/99 %, $m=0{,}5$).
   verkettet (§5).
 - **Graustufen:** ein Parametersatz aus dem Mono-Histogramm.
 
-**Ablauf pro Kanal:** Histogramm berechnen → Peak finden → $\sigma$ schätzen →
-$s$ setzen (Peak − 2,8σ) → Hintergrund-Median $x_p$ ermitteln → $m$ aus der
-Zielhelligkeitsbedingung lösen → $h = 1{,}0$. Randbedingungen aus §2.1 gelten
+**Ablauf pro Kanal:** Histogramm berechnen → Median ermitteln → MAD und
+MADn = 1,4826·MAD bestimmen → $s = \max(0, \text{Median} - 2{,}8\,\mathrm{MADn})$
+setzen → $m$ aus der Zielhelligkeitsbedingung $\mathrm{MTF}(\text{Median}) =
+0{,}25$ lösen → $h = 1{,}0$. Randbedingungen aus §2.1 gelten
 unverändert; bei degeneriertem Histogramm Identität ($s=0$, $m=0{,}5$, $h=1$).
+
+**Fazit zur σ-Schätzung (2026-12-17):** Wie in Siril (`filters/mtf.c`) ist die
+Streuung das robuste **MADn am Median**, nicht die Standardabweichung. Dadurch
+ist $s$ ausreißerresistent gegen den Stern-Ausläufer und der Rauschfuß wird nur
+geclippt, soweit er tatsächlich unter Median − 2,8·MADn liegt — nicht hart auf
+0 wie bei einer σ-Schätzung nur über den Hintergrundfuß (die ~1,9 Mio. Pixel
+< 33 im gestreckten `linear-rgb.fit` erzeugte und im Clipping-Overlay als
+massenhaftes Schwarzpunkt-Clipping sichtbar war).

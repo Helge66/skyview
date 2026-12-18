@@ -22,8 +22,9 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   in `MainWindow::setupViewShortcuts()` auf regelkonforme Combos migrieren:
   **Strg+1 … Strg+4** und **Strg+P**; zusätzlich **Strg+A** für
   **Autostretch an/aus** (User-Entscheid 2026-12-15: in Phase 6 AG1, nicht
-  erst Phase 8) — globale Shortcut-Regel, roadmap.md Querschnitt: nur
-  Strg/Alt/Shift + Buchstabe/Zahl oder F1–F12 zulässig.
+  erst Phase 8) und **Strg+H** für **Histogramm an/aus** (User-Entscheid
+  2026-12-18: F2 → Strg+H) — globale Shortcut-Regel, roadmap.md Querschnitt:
+  nur Strg/Alt/Shift + Buchstabe/Zahl oder F1–F12 zulässig.
 - Belegung gemäß Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung),
   mit User-Zustimmung vom 2026-12-15.
 - README-Kurzanleitung auf die neuen Tasten aktualisieren (Querschnitt:
@@ -35,42 +36,43 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   (Qt-Standard via `QAction::setShortcut`); bis dahin dokumentiert die
   README-Kurzanleitung die Tasten.
 
-## AG2 — Histogramm-Overlay im Hauptfenster
+## AG2 — Histogramm-Leiste im Hauptfenster
 
-- `HistogramWidget` als halbtransparentes Overlay mit geringer Höhe zwischen
-  Werkzeugleiste und unterem Rand des Hauptfensters einbinden (Overlay-Modus
-  aus Phase 5); Histogramm des aktuell angezeigten Bildes (gesamtes Bild,
-  unabhängig vom Zoom). **Keine Kanalauswahl im Overlay** (User-Entscheid
-  2026-12-15): Je nach angezeigtem Bild (RGB oder Mono) wird das jeweilige
-  Histogramm gezeigt — auch bei Umschaltung der Anzeige per Strg+1–4.
-  **Keine linear/log10-Umschaltung im Overlay-Widget** — die Einstellung
-  (Default **linear**) erfolgt nur via Menü Einstellungen → Overlay →
-  Sektion „Histogramm".
-  **Overlay-Hintergrund transparent:** Die Bilddaten des aktuellen Bildes
-  bleiben durch das Histogramm durchgehend sichtbar (halbtransparente
-  Abdunklung, kein deckender Hintergrund).
-- An/aus-Schalter (Menü Information → Histogramm — Toggle für das
-  Overlay-Histogramm, kein Funktionsfenster, User-Entscheid 2026-12-16 —
-  bzw. Werkzeugleiste).
+- `HistogramWidget` als eigene Leiste **zwischen Bildanzeige und
+  Werkzeugleiste** einbinden — **kein Overlay im Bild** (User-Entscheid
+  2026-12-16); Histogramm des aktuell angezeigten Bildes (gesamtes Bild,
+  unabhängig vom Zoom). **Hintergrundfarbe = Hintergrundfarbe des sichtbaren
+  Viewports (Letterbox-/Pillarbox-Balken), nicht die des Hauptfensters**
+  (User-Entscheid 2026-12-16, präzisiert: Balken-Farbe). **Flach, nahtlos:**
+  Viewport ohne 3D-Rahmen (`QFrame::NoFrame`) — die Leiste geht mit gleicher
+  Hintergrundfarbe ohne Übergang in die Letterbox-/Pillarbox-Balken über.
+  **Keine Kanalauswahl** (User-Entscheid 2026-12-15): Je nach angezeigtem
+  Bild (RGB oder Mono) wird das jeweilige Histogramm gezeigt — auch bei
+  Umschaltung der Anzeige per Strg+1–4. **Keine linear/log10-Umschaltung im
+  Widget** — die Einstellung (Default **linear**) erfolgt nur via Menü
+  Einstellungen → Overlay → Sektion „Histogramm".
 - Menü **Einstellungen → Overlay → Sektion „Histogramm"**: Parameter
-  **Histogramm an/aus** (Default **aus**) und **linear / log10** (Default
-  **linear**), persistiert (QSettings). Kein Toggle im Overlay-Widget selbst
-  (Entscheid 2026-12-15 bleibt: keine Umschaltung direkt im Overlay).
+  **Histogramm an/aus** (Default **aus**), **linear / log10** (Default
+  **linear**) und **Höhe 40–480 px** (Default **120 px**), persistiert
+  (QSettings). Einträge **untereinander** (vertikales Layout); die linear/log10-
+  Checkbox heißt **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“). Kein Toggle im
+  Widget selbst (Entscheid 2026-12-15 bleibt: keine Umschaltung direkt im Widget).
 - Aktualisierung bei Bildwechsel, Stretch-Vorschau und Kanalwechsel (Debounce
   + Busy-Cursor gemäß Querschnitt).
 
 ## AG3 — Pan (Verschieben des Bildausschnitts)
 
-- Linke Maustaste + **Strg**: Bild heftet am Mauszeiger, Ausschnitt folgt der
-  Maus; Strg loslassen → aktuell sichtbarer Ausschnitt bleibt. Ohne Strg:
-  linke Maustaste bleibt Zoom-Auswahl (Phase 3). Nur bei gezoomtem Bild
-  (Ausschnitt sichtbar); Scrollbalken-Achsen beachten.
+- **Linke Maustaste allein**: Bild heftet am Mauszeiger, Ausschnitt folgt der
+  Maus; Loslassen → aktuell sichtbarer Ausschnitt bleibt. **Strg + linke
+  Maustaste** = Zoom-Auswahl (Phase 3, Änderung 2026-12-16). Nur bei
+  gezoomtem Bild (Ausschnitt sichtbar); Scrollbalken-Achsen beachten.
 
 ## AG4 — Zoom-Prozentanzeige
 
 - Nach Zoom (Mausrad/Auswahl, nach Debounce) Zoomstufe in **% zentral im
   Anzeigefenster für 1 Sekunde** als Overlay-Label (plattformübliche
-  Textfarbe, z. B. „125 %“).
+  Textfarbe, z. B. „125 %“). **Prozent bezogen auf die Monitor-PixelDarstellung: 100 % = 1 Bildpixel auf 1 Monitorpixel**
+  (m_scale = 1,0; „125 %“ = m_scale 1,25). Ergänzung 2026-12-16.
 
 ## AG5 — Clipping-Overlay
 
@@ -78,6 +80,9 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   (Schwarzpunkt-Clipping < 0,05 %, Weißpunkt-Clipping > 99 % von 65535 als
   Default). Menü **Einstellungen → Overlay → Sektion „Clipping"** mit
   persistierten Parametern (QSettings). Reine Anzeige — kein Dirty-Flag.
+  **Korrektur 2026-12-17:** Auswertung am unveränderten Originalbild
+  (`m_pristine`), nicht am angezeigten (ggf. gestreckten) Bild — sonst
+  meldet das Overlay nach Autostretch fälschlich massenhaftes Clipping.
 
 ## AG6 — Tests und Doku
 

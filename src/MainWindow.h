@@ -12,7 +12,10 @@ class ImageView;
 class StretchDialog;
 class QAction;
 class QCheckBox;
+class QDoubleSpinBox;
+class QLabel;
 class QScrollArea;
+class QSpinBox;
 class QTimer;
 class HistogramWidget;
 
@@ -63,20 +66,26 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
-    void resizeEvent(QResizeEvent *event) override; // Phase 6 AG2: Overlay unten verankern
 
 private:
     void setupMenuBar();
     void setupToolBar();
     void setupViewShortcuts(); // Phase 6 AG1: Kurzbefehle regelkonform Strg+1–4/Strg+P/Strg+A
-    void setupHistogramOverlay(); // Phase 6 AG2: Histogramm-Overlay im Hauptfenster
+    void setupHistogramBar();   // Phase 6 AG2: Histogramm-Leiste im Hauptfenster
     void applyInitialGeometry();
     void refreshView();
     void scheduleHistogramUpdate(); // Phase 6 AG2: Debounce 300 ms (Querschnitt)
-    void updateHistogramOverlay();   // Phase 6 AG2: Histogramm des angezeigten Bildes
-    void setHistogramOverlayVisible(bool on);
+    void updateHistogramBar();      // Phase 6 AG2: Histogramm des angezeigten Bildes
+    void setHistogramBarVisible(bool on);
     void setHistogramLogScale(bool on);
-    void repositionHistogramOverlay();
+    void setHistogramHeight(int px);
+    QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
+    void setClippingVisible(bool on);       // Phase 6 AG5
+    void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
+    void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
+    void applyClippingToView();             // Phase 6 AG5: an ImageView durchreichen
+    void setupZoomLabel();        // Phase 6 AG4: Zoom-Prozentanzeige (Overlay-Label)
+    void showZoomPercent();      // Phase 6 AG4: Label zentral 1 s anzeigen
 
     ImageView *m_view = nullptr;
     std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
@@ -89,13 +98,28 @@ private:
     bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet
     StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
 
-    // Phase 6 AG2: Histogramm-Overlay im Hauptfenster (Einstellungen → Overlay → Histogramm)
+    // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste
+    // (Einstellungen → Overlay → Sektion „Histogramm")
     QScrollArea *m_scrollArea = nullptr;
-    HistogramWidget *m_histogramOverlay = nullptr;
-    QAction *m_histogramToggleAction = nullptr;    // Information → Histogramm (an/aus)
+    HistogramWidget *m_histogramBar = nullptr;
     QCheckBox *m_histogramVisibleCheck = nullptr;  // Einstellungen → Overlay → Histogramm
     QCheckBox *m_histogramLogCheck = nullptr;
+    QSpinBox *m_histogramHeightSpin = nullptr;     // Einstellungen → Overlay → Histogramm (Höhe)
     QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
     bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
     bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
+    int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
+
+    // Phase 6 AG4: Zoom-Prozentanzeige
+    QLabel *m_zoomLabel = nullptr;          // Overlay-Label im Viewport, zentral
+    QTimer *m_zoomDebounceTimer = nullptr; // Debounce 300 ms (Querschnitt)
+    QTimer *m_zoomLabelTimer = nullptr;      // Label 1 s sichtbar
+
+    // Phase 6 AG5: Clipping-Overlay (Einstellungen → Overlay → Sektion „Clipping")
+    QCheckBox *m_clippingVisibleCheck = nullptr;
+    QDoubleSpinBox *m_clipBlackSpin = nullptr; // Schwarzpunkt in %
+    QDoubleSpinBox *m_clipWhiteSpin = nullptr; // Weißpunkt in %
+    bool m_clippingVisible = false;             // Default aus (persistiert QSettings)
+    double m_clipBlackPct = 0.05;              // Default < 0,05 % von 65535 (persistiert)
+    double m_clipWhitePct = 99.0;               // Default > 99 % von 65535 (persistiert)
 };

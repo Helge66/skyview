@@ -3,6 +3,7 @@
 #include <vector>
 
 #include <QCoreApplication>
+#include <QSet>
 
 #include <fitsio.h>
 
@@ -70,16 +71,37 @@ void FitsWriter::save(const ImageDocument &document, const QString &path)
     if (fits_create_img(guard.fptr, -32, rgb ? 3 : 2, naxes, &status) != 0)
         throwFits(tr("FITS-Bild nicht anlegen"), status);
 
-    // Metadaten als Header-Keys (COMMENT/HISTORY als solche, Rest als String-Karten).
+    // Metadaten als Header-Keys. Pflichtkarten (SIMPLE/BITPIX/NAXIS*/EXTEND/
+    // BSCALE/BZERO/...) hat cfitsio bereits gesetzt — Duplikate oder als String
+    // geschriebene Pflichtkarten (z. B. BITPIX='-32') sind FITS-invalid und
+    // bringen strikte Leser (z. B. Fitswork) zum Scheitern (2026-12-18).
+    // Numerische Werte typgerecht als Zahl schreiben, Rest als String.
+    static const QSet<QByteArray> kManagedKeys = {
+        "SIMPLE", "BITPIX", "NAXIS", "NAXIS1", "NAXIS2", "NAXIS3",
+        "EXTEND", "BSCALE", "BZERO", "END", "CHECKSUM", "DATASUM"
+    };
     for (auto it = document.metadata().constBegin(); it != document.metadata().constEnd(); ++it) {
         const QByteArray key = it.key().toUtf8();
-        if (key.size() > 8)
+        if (key.size() > 8 || kManagedKeys.contains(key))
             continue;
         QByteArray value = it.value().toUtf8();
-        if (key == "COMMENT" || key == "HISTORY")
+        if (key == "COMMENT" || key == "HISTORY") {
             fits_write_comment(guard.fptr, value.constData(), &status);
-        else
-            fits_write_key(guard.fptr, TSTRING, key.constData(), value.data(), nullptr, &status);
+        } else {
+            bool okInt = false;
+            const qlonglong iv = value.toLongLong(&okInt);
+            if (okInt) {
+                const int v32 = static_cast<int>(iv);
+                fits_write_key(guard.fptr, TINT, key.constData(), const_cast<int *>(&v32), nullptr, &status);
+            } else {
+                bool okDouble = false;
+                const double dv = value.toDouble(&okDouble);
+                if (okDouble)
+                    fits_write_key(guard.fptr, TDOUBLE, key.constData(), const_cast<double *>(&dv), nullptr, &status);
+                else
+                    fits_write_key(guard.fptr, TSTRING, key.constData(), value.data(), nullptr, &status);
+            }
+        }
     }
     if (status != 0)
         throwFits(tr("FITS-Header nicht schreiben"), status);

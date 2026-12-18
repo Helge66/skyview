@@ -1,6 +1,7 @@
 // Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
 #include <QtTest>
 #include <QCheckBox>
+#include <QDoubleSpinBox>
 #include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QMenu>
@@ -8,10 +9,15 @@
 #include <QScrollArea>
 #include <QScreen>
 #include <QSettings>
+#include <QSpinBox>
+#include <QLabel>
 #include <QToolBar>
+#include <QWidgetAction>
 #include <QTranslator>
+#include <QVBoxLayout>
 
 #include "HistogramWidget.h"
+#include "ImageDocument.h"
 #include "ImageView.h"
 #include "MainWindow.h"
 
@@ -35,7 +41,8 @@ private slots:
     void qtBaseTranslationsAvailable();
     void helpMenuAboutShowsVersion();
     void viewShortcutsRuleCompliantAndWork();
-    void histogramOverlay();
+    void histogramBar();
+    void clippingSectionInOverlayMenu(); // Phase 6 AG5
 };
 
 void TestMainWindow::initTestCase()
@@ -66,7 +73,8 @@ void TestMainWindow::layout()
     // Phase 3 AG2: Bildanzeige (ImageView) liegt zentriert in einer QScrollArea.
     QScrollArea *scrollArea = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
     QVERIFY(scrollArea != nullptr);
-    QCOMPARE(w.centralWidget(), scrollArea);
+    // Phase 6 AG2: zentrales Widget ist ein Container [Bildanzeige | Histogramm-Leiste]
+    QVERIFY(scrollArea->parentWidget() == w.centralWidget());
     QVERIFY(qobject_cast<ImageView *>(scrollArea->widget()) != nullptr);
     QCOMPARE(scrollArea->alignment(), Qt::AlignCenter);
     QVERIFY(!scrollArea->widgetResizable());
@@ -167,7 +175,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 6); // Strg+1–4 (Kanalwahl) + Strg+P (Einpassen) + Strg+A (Autostretch)
+    QCOMPARE(shortcutCount, 7); // Strg+1–4 (Kanalwahl) + Strg+P (Einpassen) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+P toggelt Letterbox/Pillarbox.
     QCOMPARE(view->channel(), ImageView::Channel::RGB);
@@ -205,64 +213,60 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
     QTest::keyClick(focusTarget, Qt::Key_A, Qt::ControlModifier);
     QCOMPARE(w.autoStretch(), true);
     QCOMPARE(autoCheck->isChecked(), true); // Regression: Strg+A muss die Checkbox mitführen
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/enabled"), false).toBool(), true); // persistiert
     QTest::keyClick(focusTarget, Qt::Key_A, Qt::ControlModifier);
     QCOMPARE(w.autoStretch(), false);
     QCOMPARE(autoCheck->isChecked(), false);
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/enabled"), true).toBool(), false); // persistiert
+
+    // „Linked"-Checkbox: persistiert (Querschnitt: alle Einstellungsdaten)
+    w.setLinkedAutoStretch(true);
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/linked"), false).toBool(), true);
+    w.setLinkedAutoStretch(false);
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/linked"), true).toBool(), false);
+
+    // 2026-12-18: Strg+H toggelt die Histogramm-Leiste an/aus (zuvor F2 geplant)
+    auto *histBar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
+    QVERIFY(histBar != nullptr);
+    const bool histWasVisible = histBar->isVisible();
+    QTest::keyClick(focusTarget, Qt::Key_H, Qt::ControlModifier);
+    QCOMPARE(histBar->isVisible(), !histWasVisible);
+    QTest::keyClick(focusTarget, Qt::Key_H, Qt::ControlModifier);
+    QCOMPARE(histBar->isVisible(), histWasVisible);
 }
 
-void TestMainWindow::histogramOverlay()
+void TestMainWindow::histogramBar()
 {
-    // Phase 6 AG2: Histogramm-Overlay im Hauptfenster — an/aus (Default aus),
-    // folgt der Anzeige (RGB/Mono bzw. Strg+1–4), log10 nur via Menü
-    // (Einstellungen → Overlay → Histogramm), persistiert (QSettings).
+    // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste —
+    // kein Overlay im Bild, Hintergrund = Hauptfenster-Hintergrund (nicht
+    // transparent), Höhe 40–480 px (Default 120 px) einstellbar, an/aus
+    // (Default aus), log10 nur via Menü (Einstellungen → Overlay → Histogramm),
+    // persistiert (QSettings).
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
     QVERIFY(w.openFile(testImagePath()));
 
-    auto *overlay = w.findChild<HistogramWidget *>(QStringLiteral("histogramOverlay"));
-    QVERIFY2(overlay != nullptr, "Histogramm-Overlay fehlt im Hauptfenster");
-    QVERIFY(overlay->overlayMode()); // halbtransparenter Overlay-Modus (Phase 5)
-    QVERIFY(overlay->testAttribute(Qt::WA_TranslucentBackground)); // Phase 6 AG2: Bilddaten sichtbar
-    QVERIFY(overlay->isHidden());      // Default an/aus = aus
-    QVERIFY(!overlay->logScale());      // Default linear
+    auto *bar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
+    QVERIFY2(bar != nullptr, "Histogramm-Leiste fehlt im Hauptfenster");
+    QVERIFY(!bar->overlayMode()); // kein Overlay-Modus (User-Entscheid 2026-12-16)
+    QVERIFY(!bar->testAttribute(Qt::WA_TranslucentBackground)); // Hintergrund nicht transparent
+    QVERIFY(bar->isHidden());      // Default an/aus = aus
+    QVERIFY(!bar->logScale());      // Default linear
 
-    // an/aus-Schalter: Menü Information → Histogramm (checkable)
-    QMenu *infoMenu = nullptr;
-    const auto menus = w.menuBar()->findChildren<QMenu *>();
-    for (QMenu *menu : menus) {
-        if (menu->title() == QStringLiteral("Information"))
-            infoMenu = menu;
-    }
-    QVERIFY2(infoMenu != nullptr, "Information-Menü fehlt");
-    QAction *toggle = nullptr;
-    for (QAction *a : infoMenu->actions()) {
-        if (a->text().contains(QStringLiteral("Histogramm")))
-            toggle = a;
-    }
-    QVERIFY2(toggle != nullptr && toggle->isCheckable(), "Information → Histogramm (checkable) fehlt");
-    toggle->trigger();
-    QVERIFY(!overlay->isHidden()); // Overlay sichtbar nach an/aus
-    QTest::qWait(400);             // Debounce 300 ms abwarten
-    QCOMPARE(overlay->channelMask(), 0x7); // RGB: alle drei Kanäle
-
-    // Phase 6 AG2 (User-Entscheid: erster Ansatz): Overlay ist Kind der ScrollArea,
-    // unten verankert, Hintergrund halbtransparent (Alpha < 255 im gerenderten Widget).
+    // Leiste liegt zwischen Bildanzeige und Werkzeugleiste (zentrales Layout:
+    // Container [Index 0 = ScrollArea, Index 1 = Histogramm-Leiste])
     QScrollArea *sa = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
     QVERIFY(sa != nullptr);
-    QCOMPARE(overlay->parentWidget(), sa);
-    QCOMPARE(overlay->y() + overlay->height(), sa->height()); // unten verankert
-    const QImage grabbed = overlay->grab().toImage().convertToFormat(QImage::Format_ARGB32);
-    QVERIFY(!grabbed.isNull());
-    QVERIFY(qAlpha(grabbed.pixel(2, 2)) < 255); // Hintergrund halbtransparent
+    QWidget *central = sa->parentWidget();
+    QVERIFY(bar->parentWidget() == central);
+    auto *centralLayout = qobject_cast<QVBoxLayout *>(central->layout());
+    QVERIFY(centralLayout != nullptr);
+    QCOMPARE(centralLayout->indexOf(sa), 0);
+    QCOMPARE(centralLayout->indexOf(bar), 1); // Leiste direkt unter dem Bild
 
-    // Overlay folgt der Anzeige-Umschaltung Strg+2 ( Kanal R )
-    QWidget *focusTarget = w.focusWidget() ? w.focusWidget() : static_cast<QWidget *>(&w);
-    QTest::keyClick(focusTarget, Qt::Key_2, Qt::ControlModifier);
-    QTest::qWait(400);
-    QCOMPARE(overlay->channelMask(), 0x1); // nur R
-
-    // Einstellungen → Overlay → Histogramm: Defaults aus/linear, log10 umstellbar
+    // an/aus-Schalter: Einstellungen → Overlay → Sektion „Histogramm" (Checkbox an/aus)
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
     QMenu *settingsMenu = nullptr;
     for (QMenu *menu : menus) {
         if (menu->title() == QStringLiteral("Einstellungen") || menu->title() == QStringLiteral("Settings"))
@@ -275,17 +279,150 @@ void TestMainWindow::histogramOverlay()
             overlayMenu = menu;
     }
     QVERIFY2(overlayMenu != nullptr, "Einstellungen → Overlay fehlt");
+    // Querschnitt (User-Entscheid 2026-12-17): Sektionen sichtbar getrennt +
+    // kurze, ZENTRIERTE Kurzüberschrift (deaktiviertes QWidgetAction mit QLabel)
+    auto isCenteredHeading = [](QAction *a, const QString &text) {
+        auto *wa = qobject_cast<QWidgetAction *>(a);
+        if (!wa || a->isEnabled() || !wa->defaultWidget())
+            return false;
+        auto *label = qobject_cast<QLabel *>(wa->defaultWidget());
+        return label && label->text().contains(text) && (label->alignment() & Qt::AlignHCenter);
+    };
+    bool hasSeparator = false;
+    QMenu *stretchMenu = nullptr;
+    for (QAction *a : settingsMenu->actions()) {
+        if (a->isSeparator()) hasSeparator = true;
+        if (QMenu *sub = a->menu())
+            if (sub->title().contains(QStringLiteral("Stretch")))
+                stretchMenu = sub;
+    }
+    QVERIFY(hasSeparator);
+    QVERIFY2(stretchMenu != nullptr, "Menü Einstellungen → Stretch fehlt");
+    // User-Entscheid 2026-12-17: im Menü „Stretch" liegt eine Sektion „Stretch"
+    // mit zentrierter Kurzüberschrift
+    bool hasStretchHeading = false;
+    for (QAction *a : stretchMenu->actions())
+        if (isCenteredHeading(a, QStringLiteral("Stretch"))) hasStretchHeading = true;
+    QVERIFY(hasStretchHeading);
+    bool hasHistHeading = false;
+    for (QAction *a : overlayMenu->actions())
+        if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
+    QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 2); // an/aus + log10
-    QCOMPARE(checks.at(0)->isChecked(), true);  // an/aus wurde über Information eingeschaltet
+    QCOMPARE(checks.size(), 3);           // Histogramm an/aus + Log10 + Clipping an/aus
+    // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
+    // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
+    QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
+    QCOMPARE(checks.at(1)->text(), QStringLiteral("Log10"));
+    QVERIFY(!checks.at(0)->isChecked());  // an/aus Default aus
+    checks.at(0)->setChecked(true);        // Leiste einschalten
+    QVERIFY(!bar->isHidden());            // Leiste sichtbar nach an/aus
+    QCOMPARE(bar->height(), 120);         // Default-Höhe 120 px
+    QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QVERIFY(tb != nullptr);
+    QVERIFY(bar->mapTo(&w, QPoint(0, 0)).y() + bar->height()
+            <= tb->mapTo(&w, QPoint(0, 0)).y() + 1); // oberhalb der Werkzeugleiste
+    QTest::qWait(400);                    // Debounce 300 ms abwarten
+    QCOMPARE(bar->channelMask(), 0x7);    // RGB: alle drei Kanäle
+
+    // Spec AG2: Hintergrundfarbe der Leiste == Farbe der sichtbaren Letterbox-/
+    // Pillarbox-Balken des Viewports (nicht die des Hauptfensters).
+    QVERIFY(bar->autoFillBackground());
+    // Flach/nahtlos: kein 3D-Rahmen an Viewport und Leiste
+    QCOMPARE(sa->frameShape(), QFrame::NoFrame); // Viewport rahmenlos (Leiste ist plain QWidget, immer rahmenlos)
+    const QColor viewportBg = sa->viewport()->palette().color(sa->viewport()->backgroundRole());
+    QCOMPARE(bar->palette().color(QPalette::Window), viewportBg);
+    const QImage winGrab = w.grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    const QPoint barCenter = bar->mapTo(&w, QPoint(bar->width() / 2, bar->height() / 2));
+    QVERIFY(winGrab.rect().contains(barCenter));
+    QCOMPARE(QColor(winGrab.pixel(barCenter)).rgb(), viewportBg.rgb()); // Leistenfläche = Viewport-Balkenfarbe
+
+    // Leiste folgt der Anzeige-Umschaltung Strg+2 ( Kanal R )
+    QWidget *focusTarget = w.focusWidget() ? w.focusWidget() : static_cast<QWidget *>(&w);
+    QTest::keyClick(focusTarget, Qt::Key_2, Qt::ControlModifier);
+    QTest::qWait(400);
+    QCOMPARE(bar->channelMask(), 0x1); // nur R
+
+    // Höhe: Spinbox 40–480 px, Default 120 px, Änderung ändert die Leistenhöhe
+    const auto spins = overlayMenu->findChildren<QSpinBox *>();
+    QCOMPARE(spins.size(), 1);
+    QSpinBox *heightSpin = spins.at(0);
+    QCOMPARE(heightSpin->minimum(), 40);
+    QCOMPARE(heightSpin->maximum(), 480);
+    QCOMPARE(heightSpin->value(), 120);   // Default 120 px
+    heightSpin->setValue(200);
+    QCOMPARE(bar->height(), 200);         // Höhe übernommen
+
+    // log10 nur via Menü umstellbar, persistiert (QSettings)
     QCOMPARE(checks.at(1)->isChecked(), false); // log10 Default linear
-    checks.at(1)->setChecked(true);              // log10 aktivieren (persistiert QSettings)
-    QVERIFY(overlay->logScale());
+    checks.at(1)->setChecked(true);
+    QVERIFY(bar->logScale());
 
     // Persistenz: Defaults ins Test-Settings zurücksetzen
     QSettings settings;
     settings.setValue(QStringLiteral("overlay/histogramVisible"), false);
     settings.setValue(QStringLiteral("overlay/histogramLog10"), false);
+    settings.setValue(QStringLiteral("overlay/histogramHeight"), 120);
+}
+
+void TestMainWindow::clippingSectionInOverlayMenu()
+{
+    // Phase 6 AG5: Sektion „Clipping" im Menü Einstellungen → Overlay:
+    // an/aus (Default aus) + Schwarzpunkt/Weißpunkt in % (Defaults 0,05 / 99),
+    // QSettings-persistiert; Clipping ist reine Anzeige (kein Dirty-Flag).
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QVERIFY(view != nullptr);
+    QVERIFY(!view->clipping()); // Default aus
+
+    QMenu *settingsMenu = nullptr;
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>())
+        if (menu->title() == QStringLiteral("Einstellungen")) settingsMenu = menu;
+    QVERIFY(settingsMenu != nullptr);
+    QMenu *overlayMenu = nullptr;
+    for (QMenu *menu : settingsMenu->findChildren<QMenu *>())
+        if (menu->title().contains(QStringLiteral("Overlay"))) overlayMenu = menu;
+    QVERIFY(overlayMenu != nullptr);
+
+    // Sektion „Clipping" mit zentrierter Kurzüberschrift (Separator-getrennt)
+    bool hasClipHeading = false, hasSeparator = false;
+    for (QAction *a : overlayMenu->actions()) {
+        if (a->isSeparator()) hasSeparator = true;
+        auto *wa = qobject_cast<QWidgetAction *>(a);
+        if (wa && !a->isEnabled())
+            if (auto *l = qobject_cast<QLabel *>(wa->defaultWidget()))
+                if (l->text().contains(QStringLiteral("Clipping"))) hasClipHeading = true;
+    }
+    QVERIFY(hasSeparator);
+    QVERIFY(hasClipHeading);
+
+    // Checkboxen: Histogramm an/aus + Log10 + Clipping an/aus = 3
+    const auto checks = overlayMenu->findChildren<QCheckBox *>();
+    QCOMPARE(checks.size(), 3);
+    QCheckBox *clipCheck = checks.at(2);
+    QVERIFY(!clipCheck->isChecked()); // Default aus
+    // Spinboxen: Histogramm-Höhe + 2 Clipping-Prozente = 3
+    const auto spins = overlayMenu->findChildren<QSpinBox *>();
+    const auto dspins = overlayMenu->findChildren<QDoubleSpinBox *>();
+    QCOMPARE(dspins.size(), 2);
+    QCOMPARE(dspins.at(0)->value(), 0.05); // Schwarzpunkt-Default
+    QCOMPARE(dspins.at(1)->value(), 99.0);  // Weißpunkt-Default
+
+    // an/aus schalten -> View-Clipping aktiv + persistiert; kein Dirty-Flag
+    const bool dirtyBefore = w.document()->isDirty();
+    clipCheck->setChecked(true);
+    QVERIFY(view->clipping());
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/clippingVisible"), false).toBool(), true);
+    QCOMPARE(w.document()->isDirty(), dirtyBefore); // reine Anzeige
+
+    // Persistenz: Defaults ins Test-Settings zurücksetzen
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/clippingVisible"), false);
+    settings.setValue(QStringLiteral("overlay/clippingBlackPct"), 0.05);
+    settings.setValue(QStringLiteral("overlay/clippingWhitePct"), 99.0);
 }
 
 QTEST_MAIN(TestMainWindow)

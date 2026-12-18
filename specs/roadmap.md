@@ -87,8 +87,14 @@ vorausgesetzt:
   unabhängig davon, ob die Änderung über das Menü oder über einen Shortcut
   erfolgt. **Untermenü Einstellungen → Overlay:** zentrales Menü für änderbare
   Default-Einstellungen der Overlays. Eine Sektion pro Overlay; zukünftige
-  Overlays ergänzen dort ihre Parameter (z. B. Histogramm: an/aus,
-  linear/log10; Clipping: Schwarzpunkt-/Weißpunkt-Schwellen — Phase 6).
+  Overlays bzw. Anzeige-Panels ergänzen dort ihre Parameter (z. B. Histogramm:
+  an/aus, linear/log10, Höhe 40–480 px Default 120 px; Clipping: Schwarzpunkt-/
+  Weißpunkt-Schwellen — Phase 6).
+- **Darstellung im Menü „Einstellungen" (global, User-Entscheid 2026-12-17,
+  zentriert 2026-12-17):** Alle Sektionen des Menüs „Einstellungen" und seiner
+  Untermenüs sind **sichtbar getrennt** (Separator, `QMenu::addSeparator`) und
+  jede Sektion erhält eine **kurze, zentrierte Überschrift** (z. B. „Overlay",
+  „Stretch"), die den Inhalt prägnant benennt.
 - Klassen-/Strukturdiagramm: Im Projekt-Root wird `CLASS-DIAGRAM.md` geführt
   (Klassendiagramm der Anwendung mit kurzer Beschreibung der Klassen und
   Strukturen, z. B. Mermaid). Bei jeder Änderung der Klassen/Struktur
@@ -134,10 +140,11 @@ vorausgesetzt:
 - Einpassen wahlweise als Letterbox (Default) oder Pillarbox (Einstellung).
 - Zoom: stufenlos über das Mausrad.
 - Zoom über Auswahlfenster: Hineinzoomen durch Ziehen eines Auswahlfensters
-  mit der linken Maustaste (Zug von links nach rechts); das Auswahlfenster
-  wird auf die Anzeigefenstergröße gezoomt.
-- Zoom-Reset: linke Maustaste, Mauszeiger von rechts nach links ziehen —
-  zurück auf die an die Fenstergröße skalierte Gesamtansicht.
+  mit der **linken Maustaste + Strg** (Zug von links nach rechts; Änderung
+  2026-12-16); das Auswahlfenster wird auf die Anzeigefenstergröße gezoomt.
+- Zoom-Reset: **linke Maustaste + Strg**, Mauszeiger von rechts nach links
+  ziehen (Änderung 2026-12-16) — zurück auf die an die Fenstergröße skalierte
+  Gesamtansicht.
 - Passt das gezoomte Bild nicht in das Anzeigefenster, werden an den Achsen,
   in denen es nicht hineinpasst, Scrollbalken im Anzeigefenster angezeigt.
 - RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
@@ -212,9 +219,11 @@ Endprüfung): `testdata/linear-rgb.fit`.
   Kanal-Farbe gezeigt, **abgewählte Kanäle dunkler** (nicht ausgeblendet).
 - **Autostretch:** automatische Histogramm-Transformation, nicht als
   Manipulation gewertet, Parameter manuell änderbar; sigma- und
-  zielhelligkeits-basiert nach `konzepte/MTF-Transformation.md` §6 (s = Peak −
-  2,8σ, h = 1,0, m so dass Hintergrund-Median auf 0,25 fällt). **Verkettet/
-  ungerkettet** über die Einstellung **„Linked"** im Menü Einstellungen (Default
+  zielhelligkeits-basiert nach `konzepte/MTF-Transformation.md` §6 (s = max(0,
+  Median − 2,8·MADn) mit MADn = 1,4826·MAD wie Siril `filters/mtf.c`; h = 1,0,
+  m so dass Median auf 0,25 fällt). **Verkettet/
+  ungerkettet** über die Einstellung **„Linked"** im Menü **Einstellungen →
+  Stretch → Sektion „Stretch"** (Default
   **aus = ungerkettet**, jeder Kanal einzeln mit eigenen Parametern; an =
   **verkettet**, alle Kanäle gemeinsam). Gilt nur für Autostretch, nicht für die
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
@@ -261,17 +270,20 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 - **Shortcut-Migration (globale Shortcut-Regel, Querschnitt):** erste AG der
   Phase — die provisorischen Tasten `1`–`4`/`P` aus Phase 3 werden auf
-  Strg+1–4/Strg+P migriert, zusätzlich **Strg+A für Autostretch an/aus**
-  (Belegung gemäß Shortcut-Tabelle in `README.md`, Abschnitt Kurzanleitung).
+  Strg+1–4/Strg+P migriert, zusätzlich **Strg+A für Autostretch an/aus** und
+  **Strg+H für Histogramm an/aus** (zuvor F2, User-Entscheid 2026-12-18;
+  Belegung gemäß Shortcut-Tabelle in `README.md`, Abschnitt Kurzanleitung).
 - **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
-  angezeigt, ist das Bild mit der Maus verschiebbar: **Steuerungstaste (Strg)
-  halten heftet das Bild an den Mauszeiger** (linke Maustaste) — der Ausschnitt
-  folgt der Maus; **beim Loslassen der Strg-Taste bleibt der aktuell sichtbare
-  Ausschnitt** im Anzeigefenster. Ohne Strg bleibt die linke Maustaste die
-  Zoom-Auswahl (Phase 3).
+  angezeigt, ist das Bild mit der Maus verschiebbar: **linke Maustaste allein
+  heftet das Bild an den Mauszeiger** — der Ausschnitt folgt der Maus; **beim
+  Loslassen bleibt der aktuell sichtbare Ausschnitt** im Anzeigefenster.
+  **Strg + linke Maustaste** ist die Zoom-Auswahl (Phase 3, Änderung 2026-12-16).
 - **Zoom-Prozentanzeige:** Beim Zoomen (rein/raus, Mausrad oder Auswahl) wird
   nach dem Debounce die **Zoomstufe in Prozent zentral im Anzeigefenster für
   1 Sekunde** als Overlay-Label angezeigt (plattformübliche Textfarbe).
+  **Der Prozentwert ist auf die Pixeldarstellung auf dem Monitor bezogen:
+  100 % = 1 Bildpixel auf 1 Monitorpixel** (entspricht Skalierung m_scale = 1,0;
+  Anzeige „125 %“ = m_scale 1,25). Ergänzung 2026-12-16.
 - **Clipping-Overlay (Über-/Unterbelichtung):** einschaltbares Overlay, das
   Pixel am unteren/oberen Helligkeitsrand markiert. Parameter über das Menü
   **Einstellungen → Overlay → Sektion „Clipping"** (User-Entscheid 2026-12-16),
@@ -279,17 +291,20 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Schwellen sind absolute Werte bezogen auf die maximale 16-Bit-Auflösung
   (65535); Defaults: **Schwarzpunkt-Clipping < 0,05 %** (Wert < 0,0005 × 65535),
   **Weißpunkt-Clipping > 99 %** (Wert > 0,99 × 65535).
-- **Overlay Histogramm:** Histogramm des aktuell angezeigten Bildes als
-  halbtransparentes Overlay mit geringer Höhe zwischen Werkzeugleiste und
-  unterem Rand — eingebunden über die Histogramm-Komponente aus Phase 5. **Der Overlay-Hintergrund ist
-  transparent: Die Bilddaten des aktuellen Bildes bleiben durch das Histogramm
-  durchgehend sichtbar.** **Keine Kanalauswahl im Overlay:** Je
-  nach angezeigtem Bild (RGB oder Mono) wird das jeweilige Histogramm gezeigt,
-  auch bei Umschaltung der Anzeige per Strg+1–4. **Keine linear/log10-Umschaltung
-  im Overlay-Widget:** Die Histogramm-Einstellungen erfolgen im Menü
-  **Einstellungen → Overlay → Sektion „Histogramm"** (Histogramm an/aus,
-  Default **aus**; linear / log10, Default **linear**), persistiert via
-  QSettings (siehe Querschnitt).
+- **Histogramm-Leiste:** Histogramm des aktuell angezeigten Bildes (gesamtes
+  Bild, unabhängig vom Zoom) als eigene Leiste **zwischen Bildanzeige und
+  Werkzeugleiste** — **kein Overlay im Bild** (User-Entscheid 2026-12-16),
+  eingebunden über die Histogramm-Komponente aus Phase 5. **Hintergrundfarbe =
+  Hintergrundfarbe des sichtbaren Viewports (Letterbox-/Pillarbox-Balken), nicht
+  die des Hauptfensters** (User-Entscheid 2026-12-16, präzisiert: Balken-Farbe). **Keine
+  Kanalauswahl:** Je nach angezeigtem Bild (RGB oder Mono) wird das jeweilige
+  Histogramm gezeigt, auch bei Umschaltung der Anzeige per Strg+1–4. **Keine
+  linear/log10-Umschaltung im Widget:** Die Histogramm-Einstellungen erfolgen
+  im Menü **Einstellungen → Overlay → Sektion „Histogramm"** (Histogramm an/aus,
+  Default **aus**; linear / log10, Default **linear**; **Höhe 40–480 px,
+  Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
+  Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
+  die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
 - (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 13 Tilt,
   Phase 14 Platesolve — siehe unten.)
 
@@ -309,33 +324,34 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
   Werkzeugleiste (unten).
 - Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
-  Browser-Auswahlfenster, Speichern), Information (Histogramm = An/aus-Schalter
-  für das Overlay-Histogramm aus Phase 6, kein Funktionsfenster —
-  User-Entscheid 2026-12-16; Platesolve, Tilt, Metadaten als Funktionsfenster),
+  Browser-Auswahlfenster, Speichern), Information (kein Funktionsfenster),
   Funktionen (Submenü
   „Transformation" mit „Histogrammtransformation" sowie „Sättigung"),
-  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle, **eine Zeile zur
-  Autostretch-Einstellung: „Autostretch <Checkbox an/aus> linked <Checkbox
-  gekettet>" — unbedingt in einer Zeile**; aus Funktionen hierher verschoben;
-  „linked" an = verkettet, aus = ungerkettet, Default aus; steuert nur den
-  Autostretch), Hilfe
+  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle, **Menü
+  „Stretch“, darin eine Sektion „Stretch“ mit einer Zeile
+  „auto <Checkbox an/aus> linked <Checkbox gekettet>" — unbedingt in einer
+  Zeile**; die Sektion trägt eine zentrierte Kurzüberschrift gemäß Querschnitt
+  (User-Entscheid 2026-12-17: „Autostretch" umbenannt in „auto"; „linked" an =
+  verkettet, aus = ungerkettet, Default aus; steuert nur den Autostretch), Hilfe
   („Über skyview" mit Programminformation und Versionsnummer gemäß
   `tech-stack.md` „Versionierung").
 - Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen
   Hinweis rechts im Menü (Qt-Standard, `QAction::setShortcut`) — Belegung aus
   der Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
 - Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
-  Arbeitsverzeichnis), Autostretch an/aus, Histogramm an/aus (nur Overlay-Toggle;
-  Histogramm-Parameter ausschließlich im Menü Einstellungen → Overlay →
-  Sektion „Histogramm“, User-Entscheid 2026-12-16), ViewSync, ProcSync, Platesolve,
-  Tilt.
+  Arbeitsverzeichnis), Autostretch an/aus, Histogramm an/aus (nur Toggle;
+  Histogramm-Parameter einschließlich Höhe ausschließlich im Menü
+  Einstellungen → Overlay → Sektion „Histogramm“, User-Entscheid 2026-12-16),
+  ViewSync, ProcSync, Platesolve, Tilt.
 - Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
   (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
   ausgegeben), Werkzeugleiste, Tastaturkurzbefehle (globale Shortcut-Regel
   gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar, neue Shortcutkeys
   nur mit User-Zustimmung) sowie das Untermenü **Overlay** (zentrale
   Default-Einstellungen der Overlays, QSettings-persistiert — siehe
-  Querschnitt).
+  Querschnitt). Darstellung aller Einstellungs-Sektionen mit sichtbarer
+  Trennung (Separator) und kurzer Überschrift siehe Querschnitt
+  „Darstellung im Menü Einstellungen" (User-Entscheid 2026-12-17).
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
 

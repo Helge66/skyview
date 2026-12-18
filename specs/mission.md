@@ -28,6 +28,12 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Bearbeiten bis zum Ausgeben/Speichern darf kein Verlust in Auflösung oder
    Qualität der Bildinformationen auftreten. Einzige Ausnahme ist die Anzeige
    auf dem Monitor, die durch den Monitor vorgegeben ist.
+   Präzisierung (2026-12-17): Die 16-Bit-Pipeline quantisiert jede Streck-Ausgabe
+   auf 16-Bit-Ganzzahlen; **iteratives Strecken auf Basis dieser Ganzzahlen
+   führt zu Qualitätsverlusten durch die Auflösungsbegrenzung** (die
+   Quantisierung kumuliert mit jeder Anwendung). Autostretch wird daher immer
+   auf das unveränderte Original angewendet, nie auf ein gestrecktes
+   Zwischenprodukt.
 
 ## Erfolg sieht so aus
 

@@ -61,6 +61,8 @@ private slots:
     void histogramFollowsChannelSelection();
     void scaleCheckboxShrinksSliderWindow();
     void autoStretchSigmaTarget();
+    void autoStretchSigmaMadnRobust(); // Siril filters/mtf.c: s = max(0, Median - 2.8*MADn)
+    void autostretchSurvivesDialogReject(); // Regression 2026-12-17
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -209,19 +211,25 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
             hasHisto = true;
     }
     QVERIFY2(hasHisto, "Eintrag Histogrammtransformation fehlt");
-    // Autostretch-Zeile „Autostretch <✓> linked <✓>" liegt als EINE Zeile im Menü
-    // Einstellungen (QWidgetAction), nicht in Funktionen.
+    // Zeile „auto <✓> linked <✓>" liegt als EINE Zeile in der Sektion „Stretch"
+    // innerhalb des Menüs Einstellungen → Stretch (User-Entscheid 2026-12-17).
     QMenu *settings = nullptr;
     for (QMenu *menu : w.menuBar()->findChildren<QMenu *>()) {
         if (menu->title() == QStringLiteral("Einstellungen") || menu->title() == QStringLiteral("Settings"))
             settings = menu;
     }
     QVERIFY2(settings != nullptr, "Menü Einstellungen fehlt");
-    QWidgetAction *rowAction = nullptr;
+    QMenu *stretch = nullptr;
     for (QAction *a : settings->actions())
+        if (QMenu *sub = a->menu())
+            if (sub->title().contains(QStringLiteral("Stretch")))
+                stretch = sub;
+    QVERIFY2(stretch != nullptr, "Menü Einstellungen → Stretch fehlt");
+    QWidgetAction *rowAction = nullptr;
+    for (QAction *a : stretch->actions())
         if (auto *wa = qobject_cast<QWidgetAction *>(a))
             rowAction = wa;
-    QVERIFY2(rowAction != nullptr, "Autostretch-Zeile (QWidgetAction) fehlt im Menü Einstellungen");
+    QVERIFY2(rowAction != nullptr, "auto/linked-Zeile (QWidgetAction) fehlt in Einstellungen → Stretch");
     QWidget *row = rowAction->defaultWidget();
     QVERIFY(row != nullptr);
     const auto checks = row->findChildren<QCheckBox *>();
@@ -229,7 +237,7 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
     const auto labels = row->findChildren<QLabel *>();
     bool hasAutoLabel = false, hasLinkedLabel = false;
     for (QLabel *l : labels) {
-        if (l->text().contains(QStringLiteral("Autostretch")))
+        if (l->text().contains(QStringLiteral("auto"))) // „Autostretch" heißt jetzt „auto" (User-Entscheid 2026-12-17)
             hasAutoLabel = true;
         if (l->text().contains(QStringLiteral("linked")))
             hasLinkedLabel = true;
@@ -329,6 +337,26 @@ void TestMtfStretch::zoomRetainedDuringStretch()
     view->refreshContent();
     QVERIFY(view->isUserZoomed());
     QCOMPARE(view->scale(), zoom);
+}
+
+void TestMtfStretch::autostretchSurvivesDialogReject()
+{
+    // Regression 2026-12-17: Autostretch aktiv, MTF-Fenster öffnen und per
+    // Abbrechen/X schließen -> Bild bleibt autostretch, nicht linear.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    w.setAutoStretch(true);
+    QVERIFY(w.autoStretch());
+    const QImage stretchedBefore = w.document()->image();
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY2(dlg != nullptr, "MTF-Fenster wurde nicht geöffnet");
+    dlg->reject(); // Abbrechen/X
+    QCOMPARE(w.document()->image(), stretchedBefore); // Autostretch weiter aktiv
+    QVERIFY(w.autoStretch()); // Zustand/Checkbox unverändert
+    w.setAutoStretch(false);
 }
 
 void TestMtfStretch::dialogWidthIsTwoPointFiveTimesView()
@@ -591,6 +619,30 @@ void TestMtfStretch::autoStretchSigmaTarget()
     const double xp = 1024.0 / 65535.0;
     const double y = MtfStretch::apply(xp, p);
     QVERIFY(qAbs(y - 0.25) < 0.05); // Zielhelligkeit 0,25 (Toleranz wegen Median-Schätzung)
+}
+
+void TestMtfStretch::autoStretchSigmaMadnRobust()
+{
+    // Konzept §6 (Siril filters/mtf.c find_midtones_balance): s = max(0, Median - 2.8*MADn),
+    // MADn = 1.4826*MAD. MADn ist robust gegen helle Auslaeufer (Sterne): wenige helle Pixel
+    // duerfen s nicht auf 0 druecken (im Gegensatz zur Stdabweichung des Gesamthistogramms).
+    QImage img(100, 100, QImage::Format_Grayscale16);
+    for (int y = 0; y < 100; ++y) {
+        quint16 *line = reinterpret_cast<quint16 *>(img.scanLine(y));
+        for (int x = 0; x < 100; ++x)
+            line[x] = quint16(1000 + (x * 7 + y * 13) % 50); // Hintergrund-Cluster um 1000
+    }
+    const MtfStretch::AutoParameters withoutTail = MtfStretch::estimateAuto(img);
+    QCOMPARE(withoutTail.mono.h, 1.0);
+    QVERIFY(withoutTail.mono.s > 0.0); // Median ~1024, MADn ~18 -> s ~974 > 0
+    QVERIFY(MtfStretch::isValid(withoutTail.mono));
+    // Stern-Auslaeufer: MADn bleibt gleich -> s aendert sich nicht (Robustheit)
+    reinterpret_cast<quint16 *>(img.scanLine(0))[0] = 65535;
+    reinterpret_cast<quint16 *>(img.scanLine(0))[1] = 65535;
+    reinterpret_cast<quint16 *>(img.scanLine(0))[2] = 65535;
+    const MtfStretch::AutoParameters withTail = MtfStretch::estimateAuto(img);
+    QCOMPARE(withTail.mono.s, withoutTail.mono.s);
+    QCOMPARE(withTail.mono.m, withoutTail.mono.m);
 }
 
 QTEST_MAIN(TestMtfStretch)

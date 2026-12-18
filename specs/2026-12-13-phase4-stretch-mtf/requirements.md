@@ -13,6 +13,11 @@ Gilt verbindlich für **FIT, XISF (UInt16/Float32), TIFF (16/32 Bit), ARW**
 verlustfrei ×257 hochskaliert. Nur Monitor-Ausgabe und 8-Bit-Zielformate
 quantisieren (Kernprinzip 5, Ausnahme — siehe
 `../../konzepte/MTF-Transformation.md` §2.4.2, `../tech-stack.md`).
+**Wichtig (2026-12-17):** Iteratives Strecken auf Basis der 16-Bit-Ganzzahlen
+führt zu Qualitätsverlusten durch die Auflösungsbegrenzung — jede Anwendung
+quantisiert erneut auf 16 Bit, der Verlust kumuliert (Kernprinzip 5,
+Präzisierung). Autostretch wendet die MTF daher immer auf das unveränderte
+Original (`m_pristine`) an, nie auf ein bereits gestrecktes Bild.
 
 ## Kontext
 
@@ -112,8 +117,9 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
   s/m/h; Live-Vorschau auf das aktuelle Bild; OK/Abbrechen steuern
   Übernehmen/Verwerfen (Roadmap Phase 4, abgestimmt 2026-12-12).
 - Autostretch-Parameterbestimmung **histogrammbasiert** nach
-  `../../../konzepte/MTF-Transformation.md` §6 (s = Peak − 2,8σ, h = 1,0,
-  m aus Zielhelligkeit 0,25; abgelöst: Perzentil-Ansatz). **Verkettet/
+  `../../../konzepte/MTF-Transformation.md` §6 (s = max(0, Median − 2,8·MADn),
+  MADn = 1,4826·MAD wie Siril `filters/mtf.c`; h = 1,0, m aus Zielhelligkeit
+  0,25; abgelöst: Perzentil-Ansatz). **Verkettet/
   ungerkettet** über „Linked" im Menü Einstellungen (Default **aus = ungerkettet**;
   gilt nur für Autostretch), Parameter manuell änderbar.
 - Live-Vorschau des manuellen Stretch direkt am Hauptbild; „Abbrechen"

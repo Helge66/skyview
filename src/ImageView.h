@@ -33,15 +33,20 @@ public:
     Q_ENUM(Channel)
 
 signals:
-    void channelChanged(Channel channel); // Phase 6 AG2: Histogramm-Overlay folgt der Anzeige
+    void channelChanged(Channel channel); // Phase 6 AG2: Histogramm-Leiste folgt der Anzeige
+    void zoomChanged(qreal scale);      // Phase 6 AG4: Zoom-Prozentanzeige (Debounce/Label im MainWindow)
 
 public:
     explicit ImageView(QWidget *parent = nullptr);
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
     const ImageDocument *document() const { return m_document; } // für Tests
+    // Unverändertes Originalbild (2026-12-17): das Clipping-Overlay wird am
+    // Original ausgewertet, nicht am angezeigten (ggf. gestreckten) Bild.
+    void setPristineImage(const QImage &image);
+    const QImage &pristineImage() const { return m_pristine; } // für Tests
     // Nur Inhalt neu zeichnen (z. B. MTF-Vorschau): Zoom/Ansicht bleiben erhalten.
-    void refreshContent() { update(); }
+    void refreshContent() { m_clipDirty = true; update(); }
     QSize documentSize() const { return m_documentSize; } // Größe bei setDocument
 
     void setFitMode(FitMode mode);
@@ -49,6 +54,8 @@ public:
 
     void setChannel(Channel channel);
     Channel channel() const { return m_channel; }
+
+    void invalidateClipCache() { m_clipDirty = true; }
 
     // Zoom-Zustand: m_scale = Anzeige-Pixel pro Bild-Pixel.
     qreal scale() const { return m_scale; }
@@ -61,6 +68,15 @@ public:
     static QSize fittedSize(const QSize &imageSize, const QSize &viewportSize, FitMode mode);
     static qreal fitScale(const QSize &imageSize, const QSize &viewportSize, FitMode mode);
     static QImage extractChannel(const QImage &image, Channel channel);
+
+    // Phase 6 AG5: Clipping-Overlay (reine Anzeige, kein Dirty-Flag).
+    // Schwellen als Anteil der 16-Bit-Max (65535): Schwarzpunkt < blackFrac,
+    // Weißpunkt > whiteFrac. Markierung: blau = Schwarzpunkt, rot = Weißpunkt.
+    // Auswertung am Referenzbild (Original), Färbung des Anzeigebilds.
+    void setClipping(bool on, double blackFrac, double whiteFrac);
+    bool clipping() const { return m_clippingOn; }
+    static QImage applyClipping(const QImage &display, const QImage &reference,
+                                double blackFrac, double whiteFrac);
 
     QSize viewportSize() const; // Größe des Anzeigefensters (ScrollArea-Viewport)
 
@@ -78,6 +94,7 @@ private:
     QScrollArea *scrollArea() const;
 
     const ImageDocument *m_document = nullptr;
+    QImage m_pristine;    // unverändertes Originalbild (Clipping-Referenz, 2026-12-17)
     QSize m_documentSize; // Bildgröße beim letzten setDocument (für Zoom-Erhalt)
     FitMode m_fitMode = FitMode::Letterbox;
     Channel m_channel = Channel::RGB;
@@ -85,6 +102,22 @@ private:
     bool m_userZoomed = false; // true nach manuellem Zoom, false nach Reset/Neuladen
 
     QRubberBand *m_rubberBand = nullptr;
-    QPoint m_dragStart;       // Start der Rechteckauswahl (linke Maustaste)
+    QPoint m_dragStart;       // Start der Rechteckauswahl (Strg + linke Maustaste)
     bool m_dragging = false;
+
+    // Phase 6 AG3: Pan per linker Maustaste allein (nur bei gezoomtem Bild).
+    // Delta wird in GLOBALEN Koordinaten berechnet (scroll-unabhängig —
+    // widget-lokale pos() würde beim Scrollen des Widgets eine Rückkopplung
+    // erzeugen und das Bild ruckeln lassen).
+    bool m_panning = false;
+    QPointF m_panStartGlobal;    // globale Mausposition beim Pan-Beginn
+    int m_hScrollStart = 0;   // Scrollbalken-Werte beim Pan-Beginn
+    int m_vScrollStart = 0;
+
+    // Phase 6 AG5: Clipping-Overlay
+    bool m_clippingOn = false;
+    double m_blackFrac = 0.0005; // Default < 0,05 % von 65535
+    double m_whiteFrac = 0.99;     // Default > 99 % von 65535
+    QImage m_clipCache;
+    bool m_clipDirty = true;
 };

@@ -87,14 +87,16 @@ void HistogramWidget::paintEvent(QPaintEvent *)
     const QRect r = graphRect();
 
     if (m_overlay) {
-        // Halbtransparenter Overlay-Modus (Phase 6: Anzeige im Hauptfenster).
-        // User-Entscheid: WA_TranslucentBackground — Widget-Hintergrund
-        // transparent, halbtransparentes Schwarz als Abdunklung.
+        // Halbtransparenter Overlay-Modus: Widget-Hintergrund transparent,
+        // halbtransparentes Schwarz als Abdunklung.
         // CompositionMode_Source: ersetzt auch den Alpha-Kanal.
         p.setCompositionMode(QPainter::CompositionMode_Source);
         p.fillRect(rect(), QColor(0, 0, 0, 100));
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
     } else {
+        // Leiste/Funktionsfenster: eigener Hintergrund (Palette Window).
+        // Phase 6 AG2: MainWindow setzt die Palette der Leiste auf die Farbe
+        // der Letterbox-/Pillarbox-Balken des Viewports.
         p.fillRect(rect(), palette().color(QPalette::Window));
     }
 

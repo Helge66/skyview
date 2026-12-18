@@ -53,11 +53,12 @@ skalierende Anzeige.
 ## AG5 — Zoom
 
 - Stufenloses Zoomen über das Mausrad (wheelEvent).
-- Hineinzoomen durch Ziehen eines Auswahlfensters mit der linken Maustaste
-  (Zug von links nach rechts): das Auswahlfenster wird auf die
-  Anzeigefenstergröße gezoomt (Anforderung präzisiert 2026-12-12).
-- Reset per linker Maustaste (Zug von rechts nach links): zurück auf die
-  an die Fenstergröße skalierte Gesamtansicht.
+- Hineinzoomen durch Ziehen eines Auswahlfensters mit der **linken Maustaste
+  + Strg** (Zug von links nach rechts; Änderung 2026-12-16): das
+  Auswahlfenster wird auf die Anzeigefenstergröße gezoomt (Anforderung
+  präzisiert 2026-12-12).
+- Reset per **linker Maustaste + Strg** (Zug von rechts nach links; Änderung
+  2026-12-16): zurück auf die an die Fenstergröße skalierte Gesamtansicht.
 - Nach jedem Zoom-Schritt prüfen, ob das Bild noch in das Anzeigefenster
   passt; falls nicht, Scrollbalken an den betreffenden Achsen anzeigen
   und das Bild dort zentriert halten (AG2).

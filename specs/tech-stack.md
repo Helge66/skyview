@@ -90,11 +90,13 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
   (Checkboxen deaktiviert), Hover-Tooltip mit
   Y-Wert an der Maus-X-Position, linear oder Y-Achse log10-skaliert, optional
   halbtransparent für Overlays), einbindbar in Funktionsfenster und Overlays
-  (ab Phase 5, siehe roadmap.md). **Im Phase-6-Hauptfenster-Overlay** wird die
+  (ab Phase 5, siehe roadmap.md). **In der Phase-6-Hauptfenster-Leiste**
+  (zwischen Bildanzeige und Werkzeugleiste, kein Overlay im Bild) wird die
   Komponente ohne Kanalauswahl (Histogramm folgt der Anzeige inkl. Strg+1–4)
-  und ohne eigene linear/log10-Umschaltung verwendet — Skalierung gemäß
-  Einstellung in **Einstellungen → Overlay → Sektion „Histogramm“** (Default **linear**),
-  siehe roadmap.md Phase 6.
+  und ohne eigene linear/log10-Umschaltung verwendet — Skalierung und Höhe
+  (40–480 px, Default 120 px) gemäß **Einstellungen → Overlay → Sektion
+  „Histogramm“** (Default **linear**), Hintergrund = Farbe der Letterbox-/
+  Pillarbox-Balken des Viewports; siehe roadmap.md Phase 6.
 
 ### Interne Schnittstellen (Verträge)
 
