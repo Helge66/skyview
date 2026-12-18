@@ -26,7 +26,7 @@ Scrollbalken. `ImageDocument` besitzt die Dirty-Flag-Schnittstelle (inaktiv).
 ## AG2 — Manueller Stretch (Funktionsfenster)
 
 - Menü **Funktionen → Transformation → Histogrammtransformation** verdrahten
-  (provisorisch direkt in Phase 4; Phase 8 verdrahtet die Menüs final).
+  (provisorisch direkt in Phase 4; Phase 9 verdrahtet die Menüs final).
 - Funktionsfenster (`QDialog`, **nicht-modal**) mit Parametern Schwarzpunkt (s),
   Mitteltöne (m), Weißpunkt (h); Änderungen live auf das aktuelle Bild anwenden
   (Vorschau). Währenddessen bleibt das Anzeigefenster bedienbar (Zoom,

@@ -35,6 +35,9 @@ public:
 signals:
     void channelChanged(Channel channel); // Phase 6 AG2: Histogramm-Leiste folgt der Anzeige
     void zoomChanged(qreal scale);      // Phase 6 AG4: Zoom-Prozentanzeige (Debounce/Label im MainWindow)
+    // Phase 7: Pixelanzeige — relative Farbwerte (0,0–1,0) des Bildpunkts unter
+    // dem Mauszeiger; imagePos = (-1,-1) außerhalb des Bildes.
+    void pixelHovered(QPoint imagePos, double r, double g, double b);
 
 public:
     explicit ImageView(QWidget *parent = nullptr);
@@ -80,6 +83,8 @@ public:
     static QImage applyClipping(const QImage &src, double blackFrac, double whiteFrac);
 
     QSize viewportSize() const; // Größe des Anzeigefensters (ScrollArea-Viewport)
+    // Phase 7: relativer Pixelwert (0,0–1,0) an Widget-Position; false außerhalb des Bildes.
+    bool pixelValueAt(const QPoint &widgetPos, double &r, double &g, double &b) const;
 
 protected:
     void paintEvent(QPaintEvent *event) override;

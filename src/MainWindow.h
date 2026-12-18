@@ -64,6 +64,8 @@ public:
     bool linkedAutoStretch() const { return m_linkedAutoStretch; }
     bool histogram16Bit() const { return m_histogram16Bit; } // 2026-12-18: für Tests
     bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
+    void setPixelValuesVisible(bool on); // Phase 7: Pixelanzeige (Messen) an/aus
+    bool pixelValuesVisible() const { return m_pixelValuesVisible; } // Phase 7: für Tests
     const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
@@ -88,6 +90,7 @@ private:
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
     void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
     void applyClippingToView();             // Phase 6 AG5: an ImageView durchreichen
+    void onPixelHovered(const QPoint &imagePos, double r, double g, double b); // Phase 7: Pixelanzeige
     void setupZoomLabel();        // Phase 6 AG4: Zoom-Prozentanzeige (Overlay-Label)
     void showZoomPercent();      // Phase 6 AG4: Label zentral 1 s anzeigen
 
@@ -130,4 +133,10 @@ private:
     bool m_clippingVisible = false;             // Default aus (persistiert QSettings)
     double m_clipBlackPct = 0.05;              // Default < 0,05 % von 65535 (persistiert)
     double m_clipWhitePct = 99.0;               // Default > 99 % von 65535 (persistiert)
+
+    // Phase 7: Pixelanzeige (Messen) — Einstellungen → Overlay → Sektion „Messen"
+    QCheckBox *m_pixelValuesCheck = nullptr; // „Pixel“ an/aus, persistiert QSettings
+    QLabel *m_pixelLabel = nullptr;          // Anzeige rechts in der Werkzeugleiste
+    QAction *m_pixelAction = nullptr;        // Toolbar-Action des Labels (Sichtbarkeit)
+    bool m_pixelValuesVisible = true;        // Default an (persistiert QSettings, User-Entscheid 2026-12-18)
 };

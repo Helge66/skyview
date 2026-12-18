@@ -45,6 +45,7 @@ private slots:
     void histogram16BitOption(); // 2026-12-18: Checkbox „16Bit" (65536 Bins), persistiert
     void histogramCombFilterOption(); // 2026-12-18: Checkbox „Kammfilter", persistiert
     void clippingSectionInOverlayMenu(); // Phase 6 AG5
+    void pixelValuesOverlay(); // Phase 7: Pixelanzeige (Messen)
 };
 
 void TestMainWindow::initTestCase()
@@ -177,9 +178,11 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 7); // Strg+1–4 (Kanalwahl) + Strg+P (Einpassen) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18)
+    QCOMPARE(shortcutCount, 8); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen, 2026-12-18) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18) + Strg+P (Pixelanzeige, Phase 7, 2026-12-18)
 
-    // Strg+1–4 schalten die Farbkanäle, Strg+P toggelt Letterbox/Pillarbox.
+    // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
+    // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
+    // jetzt die Pixelanzeige belegt).
     QCOMPARE(view->channel(), ImageView::Channel::RGB);
     QTest::keyClick(focusTarget, Qt::Key_2, Qt::ControlModifier);
     QCOMPARE(view->channel(), ImageView::Channel::R);
@@ -191,9 +194,9 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
     QCOMPARE(view->channel(), ImageView::Channel::RGB);
 
     QCOMPARE(view->fitMode(), ImageView::FitMode::Letterbox);
-    QTest::keyClick(focusTarget, Qt::Key_P, Qt::ControlModifier);
+    QTest::keyClick(focusTarget, Qt::Key_L, Qt::ControlModifier);
     QCOMPARE(view->fitMode(), ImageView::FitMode::Pillarbox);
-    QTest::keyClick(focusTarget, Qt::Key_P, Qt::ControlModifier);
+    QTest::keyClick(focusTarget, Qt::Key_L, Qt::ControlModifier);
     QCOMPARE(view->fitMode(), ImageView::FitMode::Letterbox);
 
     // Strg+A toggelt Autostretch an/aus (Phase 6 AG1; Autostretch ist keine
@@ -235,6 +238,18 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
     QCOMPARE(histBar->isVisible(), !histWasVisible);
     QTest::keyClick(focusTarget, Qt::Key_H, Qt::ControlModifier);
     QCOMPARE(histBar->isVisible(), histWasVisible);
+
+    // Phase 7: Strg+P toggelt die Pixelanzeige (Messen) an/aus
+    // (User-Entscheid 2026-12-18; zuvor Strg+M)
+    QLabel *pixelLabel = w.findChild<QLabel *>(QStringLiteral("pixelLabel"));
+    QVERIFY(pixelLabel != nullptr);
+    const bool pixWasVisible = w.pixelValuesVisible();
+    QTest::keyClick(focusTarget, Qt::Key_P, Qt::ControlModifier);
+    QCOMPARE(w.pixelValuesVisible(), !pixWasVisible);
+    QCOMPARE(pixelLabel->isVisible(), !pixWasVisible);
+    QTest::keyClick(focusTarget, Qt::Key_P, Qt::ControlModifier);
+    QCOMPARE(w.pixelValuesVisible(), pixWasVisible);
+    QCOMPARE(pixelLabel->isVisible(), pixWasVisible);
 }
 
 void TestMainWindow::histogramBar()
@@ -311,7 +326,7 @@ void TestMainWindow::histogramBar()
         if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
     QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 5);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus
+    QCOMPARE(checks.size(), 6);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus (Phase 7)
     // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
     // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
     QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
@@ -491,10 +506,13 @@ void TestMainWindow::clippingSectionInOverlayMenu()
     QVERIFY(hasSeparator);
     QVERIFY(hasClipHeading);
 
-    // Checkboxen: Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus = 5
+    // Checkboxen: Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus = 6
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 5);
+    QCOMPARE(checks.size(), 6);
     QCheckBox *clipCheck = checks.at(4);
+    QCheckBox *measureCheck = checks.at(5); // Phase 7: Sektion „Messen"
+    QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // User-Entscheid 2026-12-18: Benennung „Pixel“
+    QVERIFY(measureCheck->isChecked());     // Default an (User-Entscheid 2026-12-18)
     QVERIFY(!clipCheck->isChecked()); // Default aus
     // Spinboxen: Histogramm-Höhe + 2 Clipping-Prozente = 3
     const auto spins = overlayMenu->findChildren<QSpinBox *>();
@@ -515,6 +533,95 @@ void TestMainWindow::clippingSectionInOverlayMenu()
     settings.setValue(QStringLiteral("overlay/clippingVisible"), false);
     settings.setValue(QStringLiteral("overlay/clippingBlackPct"), 0.05);
     settings.setValue(QStringLiteral("overlay/clippingWhitePct"), 99.0);
+}
+
+void TestMainWindow::pixelValuesOverlay()
+{
+    // Phase 7: Pixelanzeige (Messen) — relative RGB-Werte (0,000–1,000, 3
+    // Nachkommastellen) rechts in der Werkzeugleiste; an/aus über Sektion „Messen"
+    // in Einstellungen → Overlay (Default an, QSettings-persistiert) und Strg+P
+    // (User-Entscheid 2026-12-18; zuvor Strg+M).
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+    ImageView *view = w.findChild<ImageView *>();
+    QVERIFY(view != nullptr);
+
+    QLabel *label = w.findChild<QLabel *>(QStringLiteral("pixelLabel"));
+    QVERIFY2(label != nullptr, "Pixel-Label fehlt in der Werkzeugleiste");
+    QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QVERIFY(tb != nullptr);
+    QVERIFY(tb->isAncestorOf(label)); // Label liegt in der Werkzeugleiste
+
+    // Default an (User-Entscheid 2026-12-18): Label sichtbar
+    QCOMPARE(w.pixelValuesVisible(), true);
+    QVERIFY(label->isVisible());
+
+    // Sektion „Messen" im Menü Einstellungen → Overlay
+    QMenu *settingsMenu = nullptr;
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>())
+        if (menu->title() == QStringLiteral("Einstellungen")) settingsMenu = menu;
+    QVERIFY(settingsMenu != nullptr);
+    QMenu *overlayMenu = nullptr;
+    for (QMenu *menu : settingsMenu->findChildren<QMenu *>())
+        if (menu->title().contains(QStringLiteral("Overlay"))) overlayMenu = menu;
+    QVERIFY(overlayMenu != nullptr);
+    bool hasMeasureHeading = false;
+    for (QAction *a : overlayMenu->actions()) {
+        auto *wa = qobject_cast<QWidgetAction *>(a);
+        if (wa && !a->isEnabled())
+            if (auto *l = qobject_cast<QLabel *>(wa->defaultWidget()))
+                if (l->text().contains(QStringLiteral("Messen"))) hasMeasureHeading = true;
+    }
+    QVERIFY2(hasMeasureHeading, "Sektion ‚Messen‘ mit zentrierter Überschrift fehlt");
+    const auto checks = overlayMenu->findChildren<QCheckBox *>();
+    QCOMPARE(checks.size(), 6);
+    QCheckBox *measureCheck = checks.at(5);
+    QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // Benennung „Pixel" (User-Entscheid 2026-12-18)
+    QVERIFY(measureCheck->isChecked()); // Default an (User-Entscheid 2026-12-18)
+
+    // Ausschalten über die Checkbox: Label unsichtbar + persistiert; reine Anzeige
+    const bool dirtyBefore = w.document()->isDirty();
+    measureCheck->setChecked(false);
+    QCOMPARE(w.pixelValuesVisible(), false);
+    QVERIFY(!label->isVisible());
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/pixelValuesVisible"), true).toBool(), false);
+    QCOMPARE(w.document()->isDirty(), dirtyBefore); // Pixelanzeige setzt kein Dirty-Flag
+    // Wieder einschalten: Label sichtbar + persistiert
+    measureCheck->setChecked(true);
+    QCOMPARE(w.pixelValuesVisible(), true);
+    QVERIFY(label->isVisible());
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/pixelValuesVisible"), false).toBool(), true);
+
+    // Werteanzeige: 3 Nachkommastellen, übereinander in 3 Zeilen
+    // (User-Entscheid 2026-12-18), Format „R x\nG x\nB x“
+    emit view->pixelHovered(QPoint(10, 10), 0.123, 0.456, 0.789);
+    QCOMPARE(label->text(), QStringLiteral("R 0.123\nG 0.456\nB 0.789"));
+    // Außerhalb des Bildes: keine Anzeige (Label leer)
+    emit view->pixelHovered(QPoint(-1, -1), 0.0, 0.0, 0.0);
+    QCOMPARE(label->text(), QString());
+    // Graustufen: R=G=B=Mono-Wert
+    emit view->pixelHovered(QPoint(3, 4), 0.5, 0.5, 0.5);
+    QCOMPARE(label->text(), QStringLiteral("R 0.500\nG 0.500\nB 0.500"));
+
+    // Wertequelle: pixelValueAt bildet Widget-Koordinaten auf Bildpixel ab
+    // (Mitte des Viewports liegt im Bild, da das Bild eingepasst ist)
+    double r = -1.0, g = -1.0, b = -1.0;
+    QVERIFY(view->pixelValueAt(QPoint(view->width() / 2, view->height() / 2), r, g, b));
+    QVERIFY(r >= 0.0 && r <= 1.0 && g >= 0.0 && g <= 1.0 && b >= 0.0 && b <= 1.0);
+    // Außerhalb des Bildes (negative Koordinate) liefert pixelValueAt false
+    double r2, g2, b2;
+    QCOMPARE(view->pixelValueAt(QPoint(-5, -5), r2, g2, b2), false);
+
+    // Ausschalten: Label wieder leer und unsichtbar
+    measureCheck->setChecked(false);
+    QCOMPARE(w.pixelValuesVisible(), false);
+    QVERIFY(!label->isVisible());
+    QCOMPARE(label->text(), QString());
+
+    // Persistenz zurücksetzen (Default an)
+    QSettings().setValue(QStringLiteral("overlay/pixelValuesVisible"), true);
 }
 
 QTEST_MAIN(TestMainWindow)

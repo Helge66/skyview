@@ -2,6 +2,40 @@
 
 ## 2026-12-18
 
+- Phase 7 Änderung (User-Entscheid 2026-12-18): Shortcut der Pixelanzeige von
+  **Strg+M auf Strg+P** (Strg+P war mit Einpassen belegt; Einpassen
+  Letterbox/Pillarbox wechselt auf **Strg+L**); Pixelwerte R/G/B werden rechts
+  in der Werkzeugleiste **übereinander in drei Zeilen mit 8 pt** Schrift
+  angezeigt (zuvor nebeneinander in einer Zeile); README-Shortcut-Tabelle,
+  roadmap.md, Phase-7-Specs, CLASS-DIAGRAM.md und Tests angepasst
+
+## 2026-12-18
+
+- Phase 7 (Release 0.7.0) **„Pixelanzeige (Messen)“** umgesetzt: `ImageView`
+  meldet per Signal `pixelHovered(imagePos, r, g, b)` die relativen RGB-Werte
+  (0,000–1,000) des Bildpunkts unter dem Mauszeiger (`pixelValueAt`,
+  Widget-Koordinaten / m_scale, Graustufen R=G=B, Wert/65535);
+  Anzeige als Label rechts in der Werkzeugleiste
+  („R 0,123  G 0,456  B 0,789“, 3 Nachkommastellen, außerhalb des Bildes
+  leer; seit 2026-12-18 übereinander in 3 Zeilen, 8 pt); an/aus über
+  Checkbox **„Pixel“** in Einstellungen → Overlay →
+  Sektion „Messen“ (Default **an**, persistiert `overlay/pixelValuesVisible`)
+  und Shortcut Strg+P (zuvor Strg+M); reine Anzeige, setzt kein Dirty-Flag; Version 0.7.0;
+  CTest 7/7 grün (Test pixelValuesOverlay)
+- User-Entscheid 2026-12-18 (Phase 7): Checkbox in der Sektion „Messen“ heißt
+  **„Pixel“** (statt „an/aus“), Default **an** (statt aus)
+
+## 2026-12-18
+
+- Specs: neue **Phase 7 (Release 0.7.0) „Pixelanzeige (Messen)“** eingefügt
+  (R/G/B-Werte 0,000–1,000 beim Überfahren, rechts in der Werkzeugleiste,
+  Checkbox Einstellungen → Overlay → Messen, Default aus, Shortcut Strg+P seit 2026-12-18, zuvor Strg+M);
+  alle Phasen ab alt Phase 7 um eine Nummer verschoben (alt 7→8 … alt 14→15);
+  Querverweise in roadmap.md und allen Specs konsistent angepasst;
+  neues Spec-Verzeichnis `specs/2026-12-18-phase7-pixelanzeige/`
+
+## 2026-12-18
+
 - Histogramm: Option **16-Bit-Histogramm (65536 Bins)** ergänzt (Phase 5
   wiedereröffnet, User-Entscheid 2026-12-18) — Checkbox „16Bit" unter
   Einstellungen → Overlay → Histogramm (Default aus = 256 Bins, persistiert

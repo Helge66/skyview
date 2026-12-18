@@ -312,8 +312,42 @@ void ImageView::mousePressEvent(QMouseEvent *event)
     QWidget::mousePressEvent(event);
 }
 
+bool ImageView::pixelValueAt(const QPoint &widgetPos, double &r, double &g, double &b) const
+{
+    // Phase 7: Widget-Koordinaten / m_scale = Bildkoordinaten (Zoom berücksichtigt;
+    // Scroll-Offset steckt bereits in den Widget-Koordinaten des Events).
+    if (!m_document || m_document->image().isNull() || m_scale <= 0.0)
+        return false;
+    const QImage img = m_document->image();
+    const int ix = int(widgetPos.x() / m_scale);
+    const int iy = int(widgetPos.y() / m_scale);
+    if (ix < 0 || iy < 0 || ix >= img.width() || iy >= img.height())
+        return false;
+    if (img.format() == QImage::Format_Grayscale16) {
+        const quint16 v = reinterpret_cast<const quint16 *>(img.constScanLine(iy))[ix];
+        r = g = b = v / 65535.0;
+    } else {
+        const QImage rgb = img.format() == QImage::Format_RGBX64
+                               ? img : img.convertToFormat(QImage::Format_RGBX64);
+        const QRgba64 px = reinterpret_cast<const QRgba64 *>(rgb.constScanLine(iy))[ix];
+        r = px.red() / 65535.0;
+        g = px.green() / 65535.0;
+        b = px.blue() / 65535.0;
+    }
+    return true;
+}
+
 void ImageView::mouseMoveEvent(QMouseEvent *event)
 {
+    // Phase 7: Pixelanzeige — relative RGB-Werte des Bildpunkts unter dem Cursor.
+    if (!m_dragging && !m_panning) {
+        double r = 0.0, g = 0.0, b = 0.0;
+        if (pixelValueAt(event->pos(), r, g, b))
+            emit pixelHovered(QPoint(int(event->pos().x() / m_scale),
+                                     int(event->pos().y() / m_scale)), r, g, b);
+        else
+            emit pixelHovered(QPoint(-1, -1), 0.0, 0.0, 0.0);
+    }
     if (m_dragging) {
         m_rubberBand->setGeometry(QRect(m_dragStart, event->pos()).normalized());
         event->accept();

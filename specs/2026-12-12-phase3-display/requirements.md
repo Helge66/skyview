@@ -49,9 +49,9 @@ siehe `../tech-stack.md`.
 
 **Out of Scope:**
 
-- Stretch-Funktionen (Phase 4), Sättigung (Phase 9), Histogramm (Phase 5),
-  Platesolve/Tilt (Phase 14/13), Synchronbetrieb (Phase 7), finale
-  Menü-/Werkzeugleisten-Verdrahtung (Phase 8).
+- Stretch-Funktionen (Phase 4), Sättigung (Phase 10), Histogramm (Phase 5),
+  Platesolve/Tilt (Phase 15/13), Synchronbetrieb (Phase 8), finale
+  Menü-/Werkzeugleisten-Verdrahtung (Phase 9).
 - Autostretch als Funktion selbst (Phase 4); Phase 3 liefert nur die
   skalierbare Anzeige, auf der es später arbeitet.
 
@@ -61,7 +61,7 @@ siehe `../tech-stack.md`.
   (Bildanzeigebereich, siehe `../tech-stack.md` § Modulzuordnung) per
   `QImage::scaled` mit `Qt::KeepAspectRatio`; Default ist Letterbox,
   Pillarbox ist als Einstellung umschaltbar. Da das Einstellungen-Menü erst
-  in Phase 8 verdrahtet wird, ist die Umschaltung in Phase 3 provisorisch
+  in Phase 9 verdrahtet wird, ist die Umschaltung in Phase 3 provisorisch
   per Tastaturkurzbefehl bedienbar (User-Entscheid 2026-12-12).
 - Zoom-Zustand (Skalierungsfaktor, Ausschnitt) wird in `ImageView`
   gehalten und auf das skalierte Basisbild angewendet; Reset (linke
@@ -76,7 +76,7 @@ siehe `../tech-stack.md`.
   vertikal), und das Bild wird in der nicht passenden Achse zentriert.
 - Kanalwahl (RGB / R / G / B) ist in Phase 3 provisorisch per
   Tastaturkurzbefehl auslösbar (User-Entscheid 2026-12-12); die dauerhafte
-  Verdrahtung in Menü/Werkzeugleiste folgt in Phase 8.
+  Verdrahtung in Menü/Werkzeugleiste folgt in Phase 9.
 - Kanalwahl (RGB / R / G / B) wird als Anzeige-Modus in `ImageView`
   umgesetzt (Extraktion des jeweiligen Kanals aus dem `ImageDocument`),
   ohne das Dokument zu verändern (keine Manipulation, kein Dirty-Flag —
@@ -139,11 +139,11 @@ intentional schwarz; Menüs/Dialoge liegen im nativen Plattform-Stil.
 
 - Phase-3-Umfang entspricht exakt der Roadmap (keine Zusatz-Features).
 - Letterbox/Pillarbox-Umschaltung: provisorisch per Tastaturkurzbefehl in
-  Phase 3, Menü-Verdrahtung in Phase 8.
+  Phase 3, Menü-Verdrahtung in Phase 9.
 - Zoom/Reset über Auswahlfenster mit linker Maustaste (links→rechts zoomen,
   rechts→links Reset) — Anforderung präzisiert am 2026-12-12.
 - Kanalwahl RGB/R/G/B: provisorisch per Tastaturkurzbefehl in Phase 3,
-  Menü/Werkzeugleiste in Phase 8.
+  Menü/Werkzeugleiste in Phase 9.
 - Über nicht passende Bilder (Zentrierung + Scrollbalken je Achse beim
   Einlesen und beim Zoomen) — siehe `../roadmap.md` Phase 3, ergänzt am
   2026-12-12.

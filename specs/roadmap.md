@@ -29,7 +29,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–14 verdrahtet.
+  Phasen 2–15 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -44,7 +44,7 @@ vorausgesetzt:
   Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
   zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle in
   `README.md` (Abschnitt Kurzanleitung)** gepflegt; individuelle Belegung über
-  Einstellungen → Tastaturkurzbefehle (Phase 8).
+  Einstellungen → Tastaturkurzbefehle (Phase 9).
   Hat ein Menüpunkt einen Shortcut, wird die Tastenkombination **als Hinweis im
   Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
   `QAction::setShortcut`, kein eigenes Painting); Änderungen der Belegung
@@ -229,8 +229,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 9), Curves Transformation (Phase 10), Generalised Hyperbolic
-Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
+Sättigung (Phase 10), Curves Transformation (Phase 11), Generalised Hyperbolic
+Stretch (GHS, Phase 12), Arc-Sinus-Transformation (Phase 13).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -277,7 +277,9 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 
 - **Shortcut-Migration (globale Shortcut-Regel, Querschnitt):** erste AG der
   Phase — die provisorischen Tasten `1`–`4`/`P` aus Phase 3 werden auf
-  Strg+1–4/Strg+P migriert, zusätzlich **Strg+A für Autostretch an/aus** und
+  Strg+1–4/Strg+L migriert (Einpassen; User-Entscheid 2026-12-18: Strg+L statt
+  Strg+P, da Strg+P die Pixelanzeige Phase 7 belegt), zusätzlich **Strg+A für
+  Autostretch an/aus** und
   **Strg+H für Histogramm an/aus** (zuvor F2, User-Entscheid 2026-12-18;
   Belegung gemäß Shortcut-Tabelle in `README.md`, Abschnitt Kurzanleitung).
 - **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
@@ -312,10 +314,34 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 13 Tilt,
-  Phase 14 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 14 Tilt,
+  Phase 15 Platesolve — siehe unten.)
 
-## Phase 7 — Synchronbetrieb mehrerer Instanzen
+## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
+
+- **Overlay-Funktion „Pixelanzeige":** Beim Überfahren des Bildes mit dem
+  Mauszeiger werden die **Farbwerte R, G, B relativ (0,000–1,000, 3
+  Nachkommastellen)** des Bildpunkts unter dem Cursor angezeigt. Anzeige
+  **rechts in der Werkzeugleiste** (rechtes Label der unteren Werkzeugleiste),
+  **übereinander in drei Zeilen** (eine Zeile pro Kanal,
+  User-Entscheid 2026-12-18), **Schriftgröße 8 pt** (User-Entscheid 2026-12-18);
+  bei Graustufen R=G=B=Mono-Wert.
+  Außerhalb des Bildes: keine Anzeige (Label leer).
+- **Wertequelle:** aktuell angezeigtes Bild (`ImageDocument::image()`, 16-Bit-
+  Pipeline RGBX64/Grayscale16), Wert / 65535. Reine Anzeige — kein Dirty-Flag.
+- **An/aus:** Checkbox **„Pixel“** in **Einstellungen → Overlay → Sektion
+  „Messen“** (zentrierte Kurzüberschrift, Separator wie andere Sektionen),
+  Default **an** (User-Entscheid 2026-12-18: Benennung „Pixel“, Default an),
+  persistiert via QSettings (`overlay/pixelValuesVisible`).
+  Zusätzlich Shortcut **Strg+P** (User-Entscheid 2026-12-18; zuvor Strg+M —
+  Entscheid 2026-12-18: Strg+P geht an die Pixelanzeige, Einpassen
+  (Letterbox/Pillarbox) wechselt dafür auf **Strg+L**, da eine Taste nicht
+  doppelt belegt sein darf) zum Umschalten.
+- Mausposition → Bildpixel: Widget-Koordinaten / m_scale, inkl. Scroll-Offset
+  und Zoom; funktioniert bei Letterbox/Pillarbox und gezoomtem Bild.
+- Details siehe `specs/2026-12-18-phase7-pixelanzeige/`.
+
+## Phase 8 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -326,7 +352,7 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 8 — Oberfläche und Abschluss
+## Phase 9 — Oberfläche und Abschluss
 
 - Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
   Werkzeugleiste (unten).
@@ -362,33 +388,33 @@ Stretch (GHS, Phase 11), Arc-Sinus-Transformation (Phase 12).
 - Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
   final prüfen.
 
-## Phase 9 — Sättigung
+## Phase 10 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 10 — Curves Transformation
+## Phase 11 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 11 — Generalised Hyperbolic Stretch (GHS)
+## Phase 12 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 12 — Arc-Sinus-Transformation
+## Phase 13 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 13 — Tilt
+## Phase 14 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection)
   und als Rechteck-Overlay anzeigen.
 
-## Phase 14 — Platesolve
+## Phase 15 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,

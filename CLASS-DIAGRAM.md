@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 6 (Release 0.6.0). Quelle: `src/`, Schnittstellen gemäß
+Stand: Phase 7 (Release 0.7.0). Quelle: `src/`, Schnittstellen gemäß
 `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -15,12 +15,14 @@ classDiagram
         -QString m_workingDir
         -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
         -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
+        -QLabel* m_pixelLabel (Phase 7: Pixelanzeige rechts in der Werkzeugleiste)
         +openFile(path) bool
         +save() / saveAs() / saveTo(path) bool
         +workingDirectory() QString
         +openFileFilter() QString
         +versionString() / aboutText() QString
         +setHistogramBarVisible(on) / setHistogramLogScale(on) / setHistogramHeight(px)
+        +setPixelValuesVisible(on) (Phase 7: Pixelanzeige an/aus, Strg+P seit 2026-12-18, zuvor Strg+M)
         +showZoomPercent() (Phase 6 AG4, nach Debounce 300 ms, 1 s sichtbar)
     }
     class ImageView {
@@ -35,8 +37,10 @@ classDiagram
         +zoomAt(factor, anchor) / zoomToRect(rect) / resetZoom()
         +fittedSize() / fitScale() / extractChannel() static
         +setClipping(on, blackFrac, whiteFrac) / applyClipping() static (Phase 6 AG5)
+        +pixelValueAt(widgetPos, r, g, b) bool (Phase 7: Widget→Bildpixel, /m_scale)
         <<signal>> zoomChanged(scale) (Phase 6 AG4)
         <<signal>> channelChanged(channel) (Phase 6 AG2)
+        <<signal>> pixelHovered(imagePos, r, g, b) (Phase 7: relative RGB-Werte unter dem Cursor)
     }
     class ImageDocument {
         -QImage m_image
@@ -108,6 +112,7 @@ classDiagram
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
     MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
+    MainWindow --> QLabel : Pixelanzeige rechts in der Werkzeugleiste (Phase 7)
     MainWindow --> ImageDocument : hält temporäres Bild
     MainWindow ..> ImageIO : openFile/saveTo
     ImageView --> ImageDocument : zeigt Bild (const)
@@ -144,13 +149,17 @@ classDiagram
   Arbeitsverzeichnis, Rückfragen (ungespeicherte Änderungen, Überschreiben),
   Shortcuts Strg+1–4/Strg+P/Strg+A (Phase 6 AG1), Histogramm-Leiste
   (Phase 6 AG2, Einstellungen → Overlay → Histogramm, persistiert) und
-  Zoom-Prozentanzeige (Phase 6 AG4, Debounce 300 ms, 1 s zentral).
+  Zoom-Prozentanzeige (Phase 6 AG4, Debounce 300 ms, 1 s zentral) und
+  Pixelanzeige (Phase 7: R/G/B relativ 0,000–1,000 rechts in der
+  Werkzeugleiste, übereinander 3 Zeilen 8 pt seit 2026-12-18,
+  Einstellungen → Overlay → Messen, Strg+P seit 2026-12-18, persistiert).
 - **`ImageView`** (`src/ImageView.*`) — Bildanzeigebereich: gleichachsige
   Skalierung (Letterbox/Pillarbox), Zoom (Mausrad; Auswahl/Reset per
   Strg + linke Maustaste, Änderung 2026-12-16), Pan per linker Maustaste
   allein bei gezoomtem Bild (Phase 6 AG3, globale Maus-Koordinaten gegen
-  Ruckeln), Kanalwahl RGB/R/G/B. Reine Anzeigeoperationen, setzt kein
-  Dirty-Flag.
+  Ruckeln), Kanalwahl RGB/R/G/B, Pixelanzeige per Maus-Hover
+  (`pixelValueAt` + Signal `pixelHovered`, Phase 7). Reine
+  Anzeigeoperationen, setzt kein Dirty-Flag.
 - **`ImageDocument`** (`src/ImageDocument.h`) — Datenmodell: `QImage` +
   Metadaten + Quellpfad/Format + Dirty-Flag-Schnittstelle (Tracking aktiv
   ab Phase 4). Definierte Schnittstelle zwischen GUI und Dateizugriff.

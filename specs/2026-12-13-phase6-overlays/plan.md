@@ -22,7 +22,7 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   in `MainWindow::setupViewShortcuts()` auf regelkonforme Combos migrieren:
   **Strg+1 … Strg+4** und **Strg+P**; zusätzlich **Strg+A** für
   **Autostretch an/aus** (User-Entscheid 2026-12-15: in Phase 6 AG1, nicht
-  erst Phase 8) und **Strg+H** für **Histogramm an/aus** (User-Entscheid
+  erst Phase 9) und **Strg+H** für **Histogramm an/aus** (User-Entscheid
   2026-12-18: F2 → Strg+H) — globale Shortcut-Regel, roadmap.md Querschnitt:
   nur Strg/Alt/Shift + Buchstabe/Zahl oder F1–F12 zulässig.
 - Belegung gemäß Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung),
@@ -31,7 +31,7 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
   Shortcuts immer aktuell halten).
 - Unit-Test: Shortcuts lösen die jeweilige Funktion aus und sind
   regelkonform (Modifier + Taste).
-- Menü-Hinweise: Sobald die Menüs in Phase 8 verdrahtet sind, erscheinen die
+- Menü-Hinweise: Sobald die Menüs in Phase 9 verdrahtet sind, erscheinen die
   migrierten Shortcuts automatisch als graue Hinweise rechts im Menü
   (Qt-Standard via `QAction::setShortcut`); bis dahin dokumentiert die
   README-Kurzanleitung die Tasten.
@@ -94,5 +94,5 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
 - `CLASS-DIAGRAM.md` (neue Klassen), `README.md`, `CHANGELOG.md`.
 - Version auf 0.6.0 (CMakeLists.txt).
 
-Platesolve und Tilt sind in eigene Phasen ausgelagert (Phase 14 / Phase 13,
+Platesolve und Tilt sind in eigene Phasen ausgelagert (Phase 15 / Phase 14,
 siehe `../roadmap.md`).

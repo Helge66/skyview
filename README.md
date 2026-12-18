@@ -98,6 +98,11 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Weißpunkt; User-Entscheid 2026-12-18) — **Einstellungen → Overlay → Sektion
   „Clipping"**: an/aus (Default **aus**), Schwarzpunkt < 0,05 %, Weißpunkt >
   99 % (bezogen auf 16-Bit-Max 65535). Reine Anzeige, kein Dirty-Flag.
+- **Pixelanzeige / Messen (Phase 7):** Fährt der Mauszeiger über das Bild, werden
+  rechts in der Werkzeugleiste die Farbwerte des Bildpunkts relativ angezeigt
+  (R/G/B 0,000–1,000, 3 Nachkommastellen, **übereinander in drei Zeilen, 8 pt**;
+  Graustufen R=G=B) — an/aus per **Strg+P** oder Checkbox „Pixel“ in
+  Einstellungen → Overlay → Sektion „Messen“ (Default **an**).
 - Alle Einstellungen (inkl. Autostretch unter Einstellungen → Stretch) werden
   persistiert (QSettings). Sektionen im Menü „Einstellungen" sind sichtbar
   getrennt und tragen zentrierte Kurzüberschriften.
@@ -113,13 +118,14 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Farbkanal Rot | Strg+2 | Phase 6 (zuvor `2`) |
 | Farbkanal Grün | Strg+3 | Phase 6 (zuvor `3`) |
 | Farbkanal Blau | Strg+4 | Phase 6 (zuvor `4`) |
-| Letterbox/Pillarbox umschalten | Strg+P | Phase 6 (zuvor `P`) |
-| Datei → Öffnen | Strg+O | Phase 8 |
-| Datei → Speichern | Strg+S | Phase 8 |
-| Datei → Speichern unter | Strg+Shift+S | Phase 8 |
+| Letterbox/Pillarbox umschalten | Strg+L | Phase 6 (zuvor `P`, dann Strg+P; seit 2026-12-18 Strg+L, da Strg+P an Pixelanzeige) |
+| Datei → Öffnen | Strg+O | Phase 9 |
+| Datei → Speichern | Strg+S | Phase 9 |
+| Datei → Speichern unter | Strg+Shift+S | Phase 9 |
 | Autostretch an/aus | Strg+A | Phase 6 (AG1) |
-| Histogramm an/aus | Strg+H | Phase 6/8 (zuvor F2, Änderung 2026-12-18) |
-| Clipping-Overlay an/aus | F3 | Phase 6/8 |
+| Histogramm an/aus | Strg+H | Phase 6/9 (zuvor F2, Änderung 2026-12-18) |
+| Clipping-Overlay an/aus | F3 | Phase 6/9 |
+| Pixelanzeige (Messen) an/aus | Strg+P | Phase 7 (zuvor Strg+M, Änderung 2026-12-18) |
 
 ## CI
 
@@ -140,3 +146,4 @@ Linux, Windows und macOS.
 - `specs/2026-12-13-phase4-stretch-mtf/` — Feature-Doku Phase 4
 - `specs/2026-12-13-phase5-histogram/` — Feature-Doku Phase 5
 - `specs/2026-12-13-phase6-overlays/` — Feature-Doku Phase 6
+- `specs/2026-12-18-phase7-pixelanzeige/` — Feature-Doku Phase 7 (Pixelanzeige/Messen)

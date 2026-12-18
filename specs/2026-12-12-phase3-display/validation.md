@@ -36,7 +36,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 3 + Querschnitt),
 6. **Letterbox/Pillarbox:** Default ist Letterbox; die Umschaltung auf
    Pillarbox ist in Phase 3 provisorisch per Tastaturkurzbefehl erreichbar
    und zeichnet die freien Flächen seitlich statt oben/unten (dauerhafte
-   Menü-Einstellung folgt in Phase 8).
+   Menü-Einstellung folgt in Phase 9).
 7. **Zoom Mausrad:** Stufenloses Zoomen über das Mausrad.
 7a. **Scrollbalken beim Zoomen:** Passt das gezoomte Bild nicht mehr in
    das Anzeigefenster, werden an den Achsen, in denen es nicht hineinpasst,

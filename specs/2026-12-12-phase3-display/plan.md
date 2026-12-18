@@ -47,7 +47,7 @@ skalierende Anzeige.
 
 - Einpassen wahlweise als Letterbox (Default) oder Pillarbox; in Phase 3
   provisorisch per Tastaturkurzbefehl umschaltbar (Menü-Einstellung folgt
-  in Phase 8). Letterbox: freie Flächen oben/unten; Pillarbox: freie
+  in Phase 9). Letterbox: freie Flächen oben/unten; Pillarbox: freie
   Flächen links/rechts.
 
 ## AG5 — Zoom
@@ -67,7 +67,7 @@ skalierende Anzeige.
 
 - Anzeige-Modus RGB (Default) plus wahlweise Anzeige der Einzelkanäle Rot,
   Grün, Blau; in Phase 3 provisorisch per Tastaturkurzbefehl umschaltbar
-  (Menü/Werkzeugleiste folgen in Phase 8).
+  (Menü/Werkzeugleiste folgen in Phase 9).
 - Umsetzung als reine Anzeigeoperation in `ImageView` (Kanalextraktion aus
   dem `ImageDocument`); verändert das Dokument nicht, setzt kein
   Dirty-Flag (mission.md Kernprinzipien 1–2: nur explizites Speichern macht

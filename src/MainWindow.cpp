@@ -113,6 +113,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_clippingVisible = settings.value(QStringLiteral("overlay/clippingVisible"), false).toBool();
         m_clipBlackPct = settings.value(QStringLiteral("overlay/clippingBlackPct"), 0.05).toDouble();
         m_clipWhitePct = settings.value(QStringLiteral("overlay/clippingWhitePct"), 99.0).toDouble();
+        m_pixelValuesVisible = settings.value(QStringLiteral("overlay/pixelValuesVisible"), true).toBool(); // Phase 7, Default an (User-Entscheid 2026-12-18)
     }
 
     setupMenuBar();
@@ -150,6 +151,8 @@ void MainWindow::setupZoomLabel()
     m_zoomLabelTimer->setInterval(1000);
     connect(m_zoomLabelTimer, &QTimer::timeout, m_zoomLabel, &QWidget::hide);
     connect(m_view, &ImageView::zoomChanged, this, [this](qreal) { m_zoomDebounceTimer->start(); });
+    // Phase 7: Pixelanzeige (Messen) — Farbwerte des Bildpunkts unter dem Cursor
+    connect(m_view, &ImageView::pixelHovered, this, &MainWindow::onPixelHovered);
 }
 
 void MainWindow::showZoomPercent()
@@ -305,6 +308,20 @@ void MainWindow::setupMenuBar()
     connect(m_clipBlackSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingBlackPct);
     connect(m_clipWhiteSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingWhitePct);
 
+    // Phase 7: Sektion „Messen" (Pixelanzeige an/aus)
+    overlayMenu->addSeparator();
+    menuHeading(overlayMenu, tr("Messen"));
+    auto *measureRow = new QWidget(overlayMenu);
+    auto *measureLayout = new QVBoxLayout(measureRow);
+    measureLayout->setContentsMargins(6, 2, 6, 2);
+    m_pixelValuesCheck = new QCheckBox(tr("Pixel"), measureRow); // User-Entscheid 2026-12-18: Benennung „Pixel“
+    m_pixelValuesCheck->setChecked(m_pixelValuesVisible); // Default an (User-Entscheid 2026-12-18)
+    measureLayout->addWidget(m_pixelValuesCheck);
+    auto *measureAction = new QWidgetAction(overlayMenu);
+    measureAction->setDefaultWidget(measureRow);
+    overlayMenu->addAction(measureAction);
+    connect(m_pixelValuesCheck, &QCheckBox::toggled, this, &MainWindow::setPixelValuesVisible);
+
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
     QAction *aboutAction = helpMenu->addAction(tr("Über skyview"));
@@ -361,7 +378,9 @@ void MainWindow::setupViewShortcuts()
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_2), [this] { m_view->setChannel(ImageView::Channel::R); });
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_3), [this] { m_view->setChannel(ImageView::Channel::G); });
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_4), [this] { m_view->setChannel(ImageView::Channel::B); });
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_P), [this] {
+    // Einpassen Letterbox/Pillarbox: Strg+L (User-Entscheid 2026-12-18; zuvor
+    // Strg+P, das jetzt die Pixelanzeige belegt — keine Doppelbelegung möglich).
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_L), [this] {
         m_view->setFitMode(m_view->fitMode() == ImageView::FitMode::Letterbox
                                ? ImageView::FitMode::Pillarbox
                                : ImageView::FitMode::Letterbox);
@@ -369,6 +388,10 @@ void MainWindow::setupViewShortcuts()
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { setAutoStretch(!m_autoStretch); });
     // 2026-12-18: Histogramm-Leiste an/aus auf Strg+H (zuvor F2 geplant, User-Entscheid)
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_H), [this] { setHistogramBarVisible(!m_histogramVisible); });
+    // Phase 7: Pixelanzeige (Messen) an/aus auf Strg+P (User-Entscheid 2026-12-18;
+    // zuvor Strg+M, da Strg+P zuvor Einpassen belegte — Entscheid 2026-12-18: Strg+P
+    // geht an die Pixelanzeige, Einpassen wechselt auf Strg+L)
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_P), [this] { setPixelValuesVisible(!m_pixelValuesVisible); });
 }
 
 void MainWindow::setupToolBar()
@@ -378,6 +401,23 @@ void MainWindow::setupToolBar()
     addToolBar(Qt::BottomToolBarArea, toolBar); // Werkzeugleiste unten (AG2)
     QAction *placeholder = toolBar->addAction(tr("(Platzhalter)"));
     placeholder->setEnabled(false);
+    // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
+    auto *stretch = new QWidget(toolBar);
+    stretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    toolBar->addWidget(stretch);
+    m_pixelLabel = new QLabel(toolBar);
+    m_pixelLabel->setObjectName(QStringLiteral("pixelLabel"));
+    // User-Entscheid 2026-12-18: R/G/B übereinander (3 Zeilen), Schrift klein (8 pt)
+    m_pixelLabel->setMinimumWidth(70);
+    m_pixelLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    QFont pixelFont = m_pixelLabel->font();
+    pixelFont.setPointSize(8);
+    m_pixelLabel->setFont(pixelFont);
+    m_pixelAction = toolBar->addWidget(m_pixelLabel);
+    // Sichtbarkeit über die Action steuern — QToolBar zeigt Widgets beim
+    // Anzeigen der Leiste sonst unabhängig von setVisible() erneut an.
+    m_pixelAction->setVisible(m_pixelValuesVisible);
+    m_pixelLabel->setVisible(m_pixelValuesVisible);
 }
 
 void MainWindow::setupHistogramBar()
@@ -553,6 +593,42 @@ void MainWindow::setClippingWhitePct(double pct)
         m_clipWhiteSpin->setValue(m_clipWhitePct);
     }
     applyClippingToView();
+}
+
+void MainWindow::setPixelValuesVisible(bool on)
+{
+    // Phase 7: Pixelanzeige (Messen) an/aus — persistiert, Default an (User-Entscheid 2026-12-18).
+    m_pixelValuesVisible = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/pixelValuesVisible"), on); // persistiert (Querschnitt)
+    if (m_pixelValuesCheck && m_pixelValuesCheck->isChecked() != on) {
+        const QSignalBlocker b(m_pixelValuesCheck);
+        m_pixelValuesCheck->setChecked(on);
+    }
+    if (m_pixelLabel) {
+        if (m_pixelAction)
+            m_pixelAction->setVisible(on);
+        m_pixelLabel->setVisible(on);
+        if (!on)
+            m_pixelLabel->clear(); // außerhalb/bei „aus“: keine Anzeige
+    }
+}
+
+void MainWindow::onPixelHovered(const QPoint &imagePos, double r, double g, double b)
+{
+    // Phase 7: Farbwerte R,G,B relativ (0,000–1,000, 3 Nachkommastellen) rechts in
+    // der Werkzeugleiste; außerhalb des Bildes (imagePos.x < 0) Label leer.
+    if (!m_pixelLabel || !m_pixelValuesVisible)
+        return;
+    if (imagePos.x() < 0 || imagePos.y() < 0) {
+        m_pixelLabel->clear();
+        return;
+    }
+    // User-Entscheid 2026-12-18: Werte übereinander (eine Zeile pro Kanal)
+    m_pixelLabel->setText(QStringLiteral("R %1\nG %2\nB %3")
+                              .arg(QString::number(r, 'f', 3),
+                                   QString::number(g, 'f', 3),
+                                   QString::number(b, 'f', 3)));
 }
 
 void MainWindow::applyClippingToView()

@@ -65,7 +65,7 @@ eingetragen. Änderungen nur mit User-Zustimmung (globale Shortcut-Regel).
 
 Menü-Hinweise: Jeder Menüpunkt mit Shortcut zeigt diesen grau rechts im Menü
 (Qt-Standard via `QAction::setShortcut`); Toolbar-Buttons zeigen ihn zusätzlich
-im Tooltip. Gilt ab Phase 8 (Menü-Verdrahtung); Quelle der Belegung ist die
+im Tooltip. Gilt ab Phase 9 (Menü-Verdrahtung); Quelle der Belegung ist die
 Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
 
 Entscheidungsregeln (Rückfrage-Regel, Globale Shortcut-Regel) siehe
@@ -168,8 +168,8 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
   - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
   - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
     Umsetzung einer neuen Phase. Releases (Minor) werden für die
-    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 7–14 bündeln
-    erst mit Phase 8 (Abschluss) in einem gemeinsamen Release
+    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 8–14 bündeln
+    erst mit Phase 9 (Abschluss) in einem gemeinsamen Release
     (User-Entscheid 2026-12-16).
   - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
     neuem Git-Commit.

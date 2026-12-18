@@ -102,10 +102,10 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
 
 **Out of Scope:**
 
-- Sättigung (Phase 9), Curves Transformation (Phase 10), GHS (Phase 11),
-  Arc-Sinus-Transformation (Phase 12) — eigene Phasen am Ende.
-- Analyse-Overlays (Phase 6), Synchronbetrieb (Phase 7), finale
-  Oberflächen-Verdrahtung (Phase 8 — das Menü Funktionen → Transformation
+- Sättigung (Phase 10), Curves Transformation (Phase 11), GHS (Phase 12),
+  Arc-Sinus-Transformation (Phase 13) — eigene Phasen am Ende.
+- Analyse-Overlays (Phase 6), Synchronbetrieb (Phase 8), finale
+  Oberflächen-Verdrahtung (Phase 9 — das Menü Funktionen → Transformation
   wird in Phase 4 provisorisch direkt verdrahtet).
 
 ## Entscheidungen
@@ -124,7 +124,7 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
   gilt nur für Autostretch), Parameter manuell änderbar.
 - Live-Vorschau des manuellen Stretch direkt am Hauptbild; „Abbrechen"
   stellt das Original wieder her (User-Entscheid 2026-12-13).
-- Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 9** (User-Entscheid
+- Sättigung (Skalierungsfaktor 0–200 %) ist **Phase 10** (User-Entscheid
   2026-12-13: aus Phase 4 in eigene Phase verschoben).
 - Testbild für Stretch-Tests und manuelle Endprüfung:
   `testdata/linear-rgb.fit` (siehe `../roadmap.md` Phase 4,
@@ -138,5 +138,5 @@ Kontrolle", Kernprinzip 5 „Verlustfreiheit"); technische Rahmenbedingungen
   Konzept §6), ungerkettet pro Kanal (Korrektur 2026-12-13, siehe Konzept §5/§6).
 - Manueller Stretch: Live-Vorschau am Hauptbild, „Abbrechen" stellt das
   Original wieder her.
-- Sättigung: Skalierungsfaktor 0–200 %, als eigene Phase 9 ausgelagert
+- Sättigung: Skalierungsfaktor 0–200 %, als eigene Phase 10 ausgelagert
   (2026-12-13).
