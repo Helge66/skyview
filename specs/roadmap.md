@@ -359,7 +359,7 @@ Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
   und Zoom; funktioniert bei Letterbox/Pillarbox und gezoomtem Bild.
 - Details siehe `specs/2026-12-18-phase7-pixelanzeige/`.
 
-## Phase 8 — Oberfläche und Werkzeugleiste
+## Phase 8 (Release 0.8.0) — Oberfläche und Werkzeugleiste
 
 **User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
 alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch den
@@ -500,3 +500,26 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
+- **Detail-Spec Sternenerkennung anlegen** (Phase 10): Peak-Detection-Algorithmus
+  + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
+  Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
+- **Detail-Spec Tilt anlegen** (Phase 11): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 10 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 13 + tech-stack.md
+  Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
+  Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
+  keine Umsetzung möglich.
+- **Detail-Specs für Phase 12/14–16 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 17) ist
+  bereits grob spezifiziert (astrometry.net, Kataloge).
+- **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
+  - „Anwenden"-Button **direkt links neben OK** platzieren (Reset-Button bleibt
+    an seiner Position).
+  - Wurde per „Anwenden" gestreckt, aber das Fenster wird mit **OK** verlassen,
+    ohne dass die Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"),
+    nicht stillschweigend verwerfen (User-Entscheid 2026-12-19).
+  - **Kanalwahl als Toggle-Button** — zusätzlich zu den Farb-Checkboxen R/G/B
+    einen Toggle-Button (z. B. „RGB" ↔ „einzeln") zur schnellen Umschaltung.
+  - **Gesetzte Checkbox deutlicher hervorheben** — eine aktivierte (gesetzte)
+    Checkbox soll durch eine kräftigere schwarze Umrandung klarer erkennbar sein
+    (z. B. im MTF-Fenster bei den Farb-Checkboxen R/G/B; User-Entscheid 2026-12-19).
