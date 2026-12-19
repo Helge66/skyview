@@ -8,8 +8,11 @@
 #include <QLibraryInfo>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPainter>
 #include <QPushButton>
+#include <QProxyStyle>
 #include <QScrollArea>
+#include <QStyleOption>
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
@@ -52,6 +55,11 @@ private slots:
     void pixelValuesOverlay(); // Phase 7: Pixelanzeige (Messen)
     void toolBarToggles(); // Phase 8 AG2/AG5: Toggle-Buttons spiegeln Shortcut, Button-Klick nicht persistiert, Menü-Checkbox unverändert
     void toolBarImageNavigation(); // Phase 8 AG3/AG5: Bildwechsel < / > mit Wrap-Around
+    void fileMenuShortcuts(); // Phase 9 AG1: Datei-Menü mit Shortcut-Hinweisen (Strg+O/S/Alt+S), Beenden ohne Shortcut
+    void toolBarTooltipsShowShortcuts(); // Phase 9 AG1: Toolbar-Buttons zeigen Shortcut zusätzlich im Tooltip
+    void phase9Ag2MenuEntries(); // Phase 9 AG2: alle Phase-6/7-Shortcuts als sichtbare Menüeinträge mit Hint
+    void grayShortcutHintPaintedInFileMenu(); // Phase 9 AG2: Datei-Menü malt Shortcut grau + rechts (QProxyStyle greift)
+    void grayHintPaintedInSectionRows(); // Phase 9 AG2: Sektions-Zeilen malen den Shortcut grau + rechtsbündig (Label im Row-Widget)
 };
 
 void TestMainWindow::initTestCase()
@@ -166,10 +174,17 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
     QVERIFY(view != nullptr);
     QWidget *focusTarget = w.focusWidget() ? w.focusWidget() : static_cast<QWidget *>(&w);
 
-    // Alle registrierten Shortcuts des Fensters müssen der globalen Regel entsprechen.
-    const auto actions = w.actions();
+    // Alle registrierten Shortcuts (fensterweite Actions + Menü-Actions) müssen der
+    // globalen Regel entsprechen. Phase 9 AG2: Menü-Actions liegen in der Menüleiste.
+    QSet<QAction *> uniqueActions;
+    for (QAction *a : w.actions())
+        uniqueActions.insert(a);
+    const auto allMenus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : allMenus)
+        for (QAction *a : menu->actions())
+            uniqueActions.insert(a);
     int shortcutCount = 0;
-    for (const QAction *action : actions) {
+    for (const QAction *action : uniqueActions) {
         const QKeySequence seq = action->shortcut();
         if (seq.isEmpty())
             continue;
@@ -184,7 +199,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 10); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen, 2026-12-18) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18) + Strg+P (Pixelanzeige, Phase 7, 2026-12-18) + Strg+C (Clipping, Phase 8 AG2) + Strg+Shift+S (Sterne-Detection, Phase 8 AG2)
+    QCOMPARE(shortcutCount, 13); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -332,7 +347,7 @@ void TestMainWindow::histogramBar()
         if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
     QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 6);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus (Phase 7)
+    QCOMPARE(checks.size(), 7);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus + Sterne an/aus (Phase 9 AG2)
     // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
     // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
     QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
@@ -514,7 +529,7 @@ void TestMainWindow::clippingSectionInOverlayMenu()
 
     // Checkboxen: Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus = 6
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 6);
+    QCOMPARE(checks.size(), 7); // + Sterne an/aus (Phase 9 AG2)
     QCheckBox *clipCheck = checks.at(4);
     QCheckBox *measureCheck = checks.at(5); // Phase 7: Sektion „Messen"
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // User-Entscheid 2026-12-18: Benennung „Pixel“
@@ -582,7 +597,7 @@ void TestMainWindow::pixelValuesOverlay()
     }
     QVERIFY2(hasMeasureHeading, "Sektion ‚Messen‘ mit zentrierter Überschrift fehlt");
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 6);
+    QCOMPARE(checks.size(), 7); // + Sterne an/aus (Phase 9 AG2)
     QCheckBox *measureCheck = checks.at(5);
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // Benennung „Pixel" (User-Entscheid 2026-12-18)
     QVERIFY(measureCheck->isChecked()); // Default an (User-Entscheid 2026-12-18)
@@ -718,6 +733,288 @@ void TestMainWindow::toolBarImageNavigation()
     // < lädt b.fit
     prevBtn->click();
     QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("b.fit"));
+}
+
+void TestMainWindow::fileMenuShortcuts()
+{
+    // Phase 9 AG1: Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als
+    // grauen Hinweis rechts im Menü (Qt-Standard via QAction::setShortcut).
+    // Belegung gemäß Shortcut-Tabelle README.md (User-Entscheid 2026-12-18):
+    // Öffnen Strg+O, Speichern Strg+S, Speichern unter Strg+Alt+S.
+    MainWindow w;
+    QMenu *fileMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus) {
+        if (menu->title() == QStringLiteral("Datei") || menu->title() == QStringLiteral("File"))
+            fileMenu = menu;
+    }
+    QVERIFY2(fileMenu != nullptr, "Datei-Menü fehlt");
+    QList<QAction *> fileActions;
+    for (QAction *action : fileMenu->actions()) {
+        if (!action->isSeparator())
+            fileActions.append(action);
+    }
+    QCOMPARE(fileActions.size(), 4); // Öffnen…, Speichern, Speichern unter…, Beenden
+    QCOMPARE(fileActions[0]->shortcut().toString(), QKeySequence(Qt::CTRL | Qt::Key_O).toString());
+    QCOMPARE(fileActions[1]->shortcut().toString(), QKeySequence(Qt::CTRL | Qt::Key_S).toString());
+    QCOMPARE(fileActions[2]->shortcut().toString(), QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S).toString());
+    // Beenden: kein Shortcut (User-Entscheid 2026-12-19, globale Shortcut-Regel)
+    QVERIFY(fileActions[3]->shortcut().isEmpty());
+}
+
+void TestMainWindow::toolBarTooltipsShowShortcuts()
+{
+    // Phase 9 AG1: Toolbar-Buttons zeigen den Shortcut zusätzlich im Tooltip.
+    MainWindow w;
+    const QList<QPair<QString, QString>> buttons = {
+        { QStringLiteral("autoStretchBtn"), QStringLiteral("Strg+A") },
+        { QStringLiteral("histogramBtn"), QStringLiteral("Strg+H") },
+        { QStringLiteral("clippingBtn"), QStringLiteral("Strg+C") },
+        { QStringLiteral("starsBtn"), QStringLiteral("Strg+Shift+S") },
+    };
+    for (const auto &entry : buttons) {
+        QPushButton *btn = w.findChild<QPushButton *>(entry.first);
+        QVERIFY2(btn != nullptr, qPrintable(entry.first));
+        QVERIFY2(btn->toolTip().contains(entry.second),
+                 qPrintable(QStringLiteral("Tooltip von %1 enthält %2 nicht: %3")
+                                .arg(entry.first, entry.second, btn->toolTip())));
+    }
+}
+
+void TestMainWindow::phase9Ag2MenuEntries()
+{
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): alle fensterweiten Phase-6/7-Actions
+    // hängen als sichtbare Menüeinträge mit Shortcut-Hinweis in den Menüs.
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+
+    auto findMenu = [&w](const QString &de, const QString &en) -> QMenu * {
+        const auto menus = w.menuBar()->findChildren<QMenu *>();
+        for (QMenu *menu : menus)
+            if (menu->title() == de || menu->title() == en)
+                return menu;
+        return nullptr;
+    };
+    QMenu *viewMenu = findMenu(QStringLiteral("Anzeige"), QStringLiteral("View"));
+    QMenu *functionsMenu = findMenu(QStringLiteral("Funktionen"), QStringLiteral("Functions"));
+    QVERIFY2(viewMenu != nullptr, "Menü Anzeige fehlt");
+    QVERIFY2(functionsMenu != nullptr, "Menü Funktionen fehlt");
+
+    // Menü „Anzeige“: Farbkanäle Strg+1–4 (checkable, exklusiv) + Einpassen Strg+L
+    QList<QAction *> viewActions;
+    for (QAction *a : viewMenu->actions())
+        if (!a->isSeparator() && !qobject_cast<QMenu *>(a->menu()) && a->isEnabled())
+            viewActions.append(a);
+    QCOMPARE(viewActions.size(), 5);
+    const QList<QKeySequence> viewKeys = {
+        QKeySequence(Qt::CTRL | Qt::Key_1), QKeySequence(Qt::CTRL | Qt::Key_2),
+        QKeySequence(Qt::CTRL | Qt::Key_3), QKeySequence(Qt::CTRL | Qt::Key_4),
+        QKeySequence(Qt::CTRL | Qt::Key_L),
+    };
+    for (int i = 0; i < 5; ++i)
+        QCOMPARE(viewActions[i]->shortcut().toString(), viewKeys[i].toString());
+    for (int i = 0; i < 4; ++i)
+        QVERIFY(viewActions[i]->isCheckable());
+    QVERIFY(!viewActions[4]->isCheckable());
+
+    // Kanal-Menüeinträge schalten die Anzeige und sind exklusiv
+    ImageView *view = w.findChild<ImageView *>();
+    QVERIFY(view != nullptr);
+    QCOMPARE(view->channel(), ImageView::Channel::RGB);
+    QVERIFY(viewActions[0]->isChecked());
+    viewActions[1]->trigger(); // Strg+2 = Rot
+    QCOMPARE(view->channel(), ImageView::Channel::R);
+    QVERIFY(viewActions[1]->isChecked());
+    QVERIFY(!viewActions[0]->isChecked());
+
+    // Menü „Funktionen“: keine redundanten An/Aus-Einträge mehr (User-Entscheid
+    // 2026-12-19) — nur das Submenü „Transformation“.
+    int directActions = 0;
+    for (QAction *a : functionsMenu->actions())
+        if (!a->isSeparator() && a->menu() == nullptr)
+            ++directActions;
+    QCOMPARE(directActions, 0);
+
+    // Stattdessen Shortcut-Hinweise an den Einstellungs-Zeilen:
+    // Einstellungen → Stretch: Strg+A; Einstellungen → Overlay: Strg+H/C/P + Strg+Shift+S (Sterne)
+    QMenu *settingsMenu = findMenu(QStringLiteral("Einstellungen"), QStringLiteral("Settings"));
+    QVERIFY2(settingsMenu != nullptr, "Menü Einstellungen fehlt");
+    QMenu *stretchMenu = nullptr;
+    QMenu *overlayMenu = nullptr;
+    for (QMenu *m : settingsMenu->findChildren<QMenu *>()) {
+        if (m->title() == QStringLiteral("Stretch"))
+            stretchMenu = m;
+        if (m->title() == QStringLiteral("Overlay"))
+            overlayMenu = m;
+    }
+    QVERIFY(stretchMenu && overlayMenu);
+    auto shortcutOfEnabledAction = [](QMenu *menu) -> QKeySequence {
+        for (QAction *a : menu->actions())
+            if (!a->isSeparator() && a->isEnabled() && !a->shortcut().isEmpty())
+                return a->shortcut();
+        return {};
+    };
+    QCOMPARE(shortcutOfEnabledAction(stretchMenu).toString(), QKeySequence(Qt::CTRL | Qt::Key_A).toString());
+    const QList<QKeySequence> overlayKeys = {
+        QKeySequence(Qt::CTRL | Qt::Key_H), QKeySequence(Qt::CTRL | Qt::Key_C),
+        QKeySequence(Qt::CTRL | Qt::Key_P), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S),
+    };
+    int overlayIdx = 0;
+    for (QAction *a : overlayMenu->actions()) {
+        if (a->isSeparator() || !a->isEnabled() || a->shortcut().isEmpty())
+            continue;
+        QCOMPARE(a->shortcut().toString(), overlayKeys[overlayIdx].toString());
+        ++overlayIdx;
+    }
+    QCOMPARE(overlayIdx, 4); // Histogramm, Clipping, Messen, Sterne
+
+    // Sichtbarer grauer Shortcut-Hinweis in den Sektions-Zeilen: QWidgetActions
+    // rendern bei Qt keinen Hinweis — daher eigenes graues Label im Row-Widget.
+    auto checkHintLabel = [](QMenu *menu, const QKeySequence &key) {
+        for (QAction *a : menu->actions()) {
+            if (a->isSeparator() || !a->isEnabled() || a->shortcut() != key)
+                continue;
+            QWidget *rowWidget = qobject_cast<QWidgetAction *>(a) ? qobject_cast<QWidgetAction *>(a)->defaultWidget() : nullptr;
+            QVERIFY2(rowWidget != nullptr, "Sektions-Zeile ohne Row-Widget");
+            const QString expected = key.toString(QKeySequence::NativeText);
+            bool found = false;
+            for (QLabel *l : rowWidget->findChildren<QLabel *>()) {
+                if (l->text() != expected)
+                    continue;
+                found = true;
+                // Schriftfarbe des Hinweises muss grau sein (User-Entscheid 2026-12-19)
+                QCOMPARE(l->palette().color(QPalette::Text), QColor(Qt::gray));
+                QCOMPARE(l->palette().color(QPalette::WindowText), QColor(Qt::gray));
+                QCOMPARE(l->foregroundRole(), QPalette::Text);
+                // Layout-Reihenfolge: Checkbox links, Stretch, Hinweis rechts
+                QCheckBox *check = rowWidget->findChild<QCheckBox *>();
+                QVERIFY(check != nullptr);
+                const QHBoxLayout *row = qobject_cast<const QHBoxLayout *>(l->parentWidget() ? l->parentWidget()->layout() : nullptr);
+                if (row) {
+                    QVERIFY2(row->indexOf(l) > row->indexOf(check),
+                             "Shortcut-Hinweis muss rechts der Checkbox liegen");
+                }
+            }
+            QVERIFY2(found, qPrintable(QStringLiteral("Grauer Hinweis „%1“ fehlt in der Sektions-Zeile").arg(expected)));
+        }
+    };
+    checkHintLabel(stretchMenu, QKeySequence(Qt::CTRL | Qt::Key_A));
+    checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_H));
+    checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_C));
+    checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_P));
+    checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
+
+    // Einstellungs-Zeile (Menü/Shortcut) persistiert und spiegelt sich im Toolbar-Button
+    QPushButton *autoBtn = w.findChild<QPushButton *>(QStringLiteral("autoStretchBtn"));
+    QVERIFY(autoBtn != nullptr);
+    QVERIFY(!w.autoStretch());
+    QAction *autoAction = nullptr;
+    for (QAction *a : stretchMenu->actions())
+        if (!a->isSeparator() && a->isEnabled())
+            autoAction = a;
+    QVERIFY(autoAction != nullptr);
+    autoAction->trigger(); // Autostretch an via Einstellungs-Zeile
+    QVERIFY(w.autoStretch());
+    QVERIFY(autoBtn->isChecked());
+    {
+        QSettings settings;
+        QCOMPARE(settings.value(QStringLiteral("autostretch/enabled"), false).toBool(), true);
+    }
+    autoAction->trigger(); // wieder aus
+    QVERIFY(!w.autoStretch());
+    QVERIFY(!autoBtn->isChecked());
+}
+
+void TestMainWindow::grayShortcutHintPaintedInFileMenu()
+{
+    // Phase 9 AG2: Der graue, rechtsbündige Shortcut-Hinweis muss tatsächlich gemalt
+    // werden (QProxyStyle auf dem Menü-Widget, CE_MenuItem mit Tab-Split).
+    MainWindow w;
+    QMenu *fileMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus)
+        if (menu->title() == QStringLiteral("Datei") || menu->title() == QStringLiteral("File"))
+            fileMenu = menu;
+    QVERIFY2(fileMenu != nullptr, "Datei-Menü fehlt");
+    QVERIFY2(qobject_cast<QProxyStyle *>(fileMenu->style()) != nullptr,
+             "QProxyStyle ist nicht auf dem Datei-Menü gesetzt");
+    // Deterministisch: CE_MenuItem direkt mit unserem Style auf ein Bild malen
+    QImage img(240, 30, QImage::Format_ARGB32);
+    img.fill(Qt::white);
+    QPainter painter(&img);
+    QStyleOptionMenuItem opt;
+    opt.rect = img.rect();
+    opt.text = QStringLiteral("Öffnen…\tCtrl+O"); // wie QMenu::initStyleOption (Label\tShortcut)
+    opt.font = QFont();
+    opt.fontMetrics = QFontMetrics(opt.font);
+    opt.state = QStyle::State_Enabled;
+    fileMenu->style()->drawControl(QStyle::CE_MenuItem, &opt, &painter, fileMenu);
+    painter.end();
+    // Graue Hinweis-Pixel: Qt::gray = (160,160,160); anti-aliased → Umgebung von 160
+    int grayRight = 0, maxGrayX = -1;
+    for (int y = 0; y < img.height(); ++y)
+        for (int x = 0; x < img.width(); ++x) {
+            const QColor c = img.pixelColor(x, y);
+            if (qAbs(c.red() - 160) <= 12 && qAbs(c.green() - 160) <= 12 && qAbs(c.blue() - 160) <= 12) {
+                if (x >= img.width() / 2)
+                    ++grayRight;
+                maxGrayX = qMax(maxGrayX, x);
+            }
+        }
+    QVERIFY2(grayRight > 0, "Kein grauer Shortcut-Hinweis (Qt::gray) gemalt (CE_MenuItem mit Tab)");
+    QVERIFY2(maxGrayX > img.width() * 3 / 4,
+             "Shortcut-Hinweis nicht rechtsbündig (rechtestes graues Pixel nicht im rechten Viertel)");
+}
+
+void TestMainWindow::grayHintPaintedInSectionRows()
+{
+    // Phase 9 AG2: Sektions-Zeilen (QWidgetAction + Row-Widget) — der graue Shortcut-Text
+    // muss rechtsbündig in der Zeile gemalt werden (Checkbox links, Hinweis rechts).
+    MainWindow w;
+    QMenu *settingsMenu = nullptr;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("Einstellungen"))
+            settingsMenu = m;
+    QVERIFY(settingsMenu != nullptr);
+    QList<QMenu *> subMenus = settingsMenu->findChildren<QMenu *>();
+    int checkedRows = 0;
+    for (QMenu *menu : subMenus) {
+        for (QAction *a : menu->actions()) {
+            auto *wa = qobject_cast<QWidgetAction *>(a);
+            if (!wa || a->isSeparator() || !a->isEnabled() || a->shortcut().isEmpty())
+                continue;
+            QWidget *row = wa->defaultWidget();
+            QVERIFY(row != nullptr);
+            row->setParent(nullptr); // als Top-Level rendern, damit das Layout die volle Breite nutzt
+            row->resize(260, row->sizeHint().height());
+            row->show();
+            QVERIFY(QTest::qWaitForWindowExposed(row));
+            // User-Entscheid 2026-12-19: In der Stretch-Zeile liegt „Link“ UNTER „auto“
+            const auto checks = row->findChildren<QCheckBox *>();
+            if (checks.size() == 2)
+                QVERIFY2(checks[1]->y() > checks[0]->y(), "„Link“ muss unterhalb von „auto“ liegen");
+            const QPixmap pm = row->grab();
+            const QImage img = pm.toImage();
+            // Qt::gray = (160,160,160); anti-aliased → Kernpixel nahe 160
+            int grayRight = 0, maxGrayX = -1;
+            for (int y = 0; y < img.height(); ++y)
+                for (int x = 0; x < img.width(); ++x) {
+                    const QColor c = img.pixelColor(x, y);
+                    if (qAbs(c.red() - 160) <= 12 && qAbs(c.green() - 160) <= 12 && qAbs(c.blue() - 160) <= 12) {
+                        if (x >= img.width() / 2)
+                            ++grayRight;
+                        maxGrayX = qMax(maxGrayX, x);
+                    }
+                }
+            QVERIFY2(grayRight > 0, qPrintable(QStringLiteral("Kein grauer Hinweis in Zeile „%1“").arg(a->shortcut().toString())));
+            QVERIFY2(maxGrayX > img.width() * 3 / 4,
+                     qPrintable(QStringLiteral("Hinweis in Zeile „%1“ nicht rechtsbündig").arg(a->shortcut().toString())));
+            ++checkedRows;
+        }
+    }
+    QCOMPARE(checkedRows, 5); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S)
 }
 
 QTEST_MAIN(TestMainWindow)

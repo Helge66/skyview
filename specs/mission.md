@@ -34,6 +34,12 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Quantisierung kumuliert mit jeder Anwendung). Autostretch wird daher immer
    auf das unveränderte Original angewendet, nie auf ein gestrecktes
    Zwischenprodukt.
+6. **Bedienungsanleitung in der README (2026-12-19).** In der `README.md` unter
+   `## Kurzanleitung` wird eine kurze, für Menschen lesbare Beschreibung der
+   Bedienung von skyview geführt. **Jede Änderung, die eine neue Bedienung
+   durch den Anwender erfährt (neue Features, Menüs, Shortcuts,
+   UI-Verhalten), wird dort sofort dokumentiert** — die Kurzanleitung ist
+   immer aktuell zu halten (siehe auch `roadmap.md` Querschnitt).
 
 ## Erfolg sieht so aus
 

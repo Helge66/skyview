@@ -12,6 +12,7 @@ class ImageView;
 class StretchDialog;
 class QAction;
 class QCheckBox;
+class QMenu;
 class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
@@ -157,4 +158,16 @@ private:
     QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
 
     bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
+
+    // Phase 9 AG2: Menü-Actions der fensterweiten Shortcuts (sichtbarer Menü-Hinweis)
+    QMenu *m_viewMenu = nullptr;        // Menü „Anzeige“ (Farbkanal, Einpassen)
+    QAction *m_channelRgbAction = nullptr;  // Strg+1
+    QAction *m_channelRAction = nullptr;    // Strg+2
+    QAction *m_channelGAction = nullptr;    // Strg+3
+    QAction *m_channelBAction = nullptr;    // Strg+4
+    QAction *m_fitModeAction = nullptr;     // Strg+L (Letterbox/Pillarbox umschalten)
+    // An/Aus-Toggles (Strg+A/H/C/Shift+S/P) hängen an den Einstellungs-Zeilen in
+    // Einstellungen → Stretch/Overlay (User-Entscheid 2026-12-19, keine Redundanz
+    // unter „Funktionen“); Sterne-Sektion: Checkbox + Shortcut Strg+Shift+S.
+    QCheckBox *m_starsVisibleCheck = nullptr; // Einstellungen → Overlay → Sektion „Sternanalyse“
 };

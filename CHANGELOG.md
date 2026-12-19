@@ -2,6 +2,55 @@
 
 ## 2026-12-19
 
+- Doku-Regel (User-Entscheid 2026-12-19): README `## Kurzanleitung` ist die
+  kurze, menschenlesbare Bedienungsbeschreibung; jede neue Bedienung durch den
+  Anwender (Features, Menüs, Shortcuts, UI-Verhalten) wird dort sofort
+  dokumentiert — als Kernprinzip 6 in `specs/mission.md` und als Regel im
+  Querschnitt von `specs/roadmap.md` aufgenommen; Kurzanleitung um einen
+  kompakten Ablauf-Überblick ergänzt
+
+## 2026-12-19
+
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG1
+  Datei-Menü mit Shortcut-Hinweisen (grau rechts im Menü, Qt-Standard via
+  `QAction::setShortcut`): Öffnen **Strg+O**, Speichern **Strg+S**, Speichern
+  unter **Strg+Alt+S** (User-Entscheid 2026-12-18); Beenden ohne Shortcut
+  (User-Entscheid 2026-12-19); Toolbar-Buttons zeigen Shortcut im Tooltip;
+  Unit-Tests fileMenuShortcuts + toolBarTooltipsShowShortcuts; CTest 7/7 grün
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG2
+  alle fensterweiten Phase-6/7-Shortcuts als sichtbare Menüeinträge — Menü
+  **„Anzeige“** (Farbkanäle RGB/Rot/Grün/Blau Strg+1–4 exklusiv checkable,
+  Einpassen Letterbox/Pillarbox Strg+L) und Menü **„Funktionen“** (An/Aus:
+  Autostretch Strg+A, Histogramm Strg+H, Clipping Strg+C, Sterne-Detection
+  Strg+Shift+S, Pixelanzeige Strg+P); Menü/Shortcut persistiert wie bisher,
+  Toolbar-Button bleibt entkoppelt (User-Entscheid 2026-12-19);
+  Unit-Test phase9Ag2MenuEntries; CTest 7/7 grün
+- Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis im Menü **grau**
+  (QProxyStyle nur auf den Menü-Widgets, nur Shortcut-Text grau — App-Stil bleibt
+  plattform-nativ); An/Aus-Toggles statt unter „Funktionen“ direkt an den
+  Einstellungs-Zeilen (Strg+A → Einstellungen → Stretch; Strg+H/C/P → Sektionen
+  in Einstellungen → Overlay; neue Sektion „Sterne“ mit Strg+Shift+S);
+  User-Entscheid 2026-12-19: keine weiteren Shortcutkeys unter Einstellungen
+  (Untermenüs sowie Sprachwahl/Werkzeugleiste/Tastaturkurzbefehle ohne Taste,
+  „linked“ ohne Shortcut); sichtbarer grauer Shortcut-Hinweis auch in den
+  Sektions-Zeilen — inline rechts direkt hinter der Funktions-Checkbox (graues
+  Label im Row-Widget, da Qt bei QWidgetActions keinen Hinweis malt); CTest 7/7 grün
+- Phase 9 AG2 Bugfix: GrayShortcutMenuStyle als static-Objekt crashte beim Exit
+  (Zerstörung nach QApplication) — jetzt intentional geleakt (`new`); grauer
+  Shortcut-Hinweis im Datei-Menü per Test deterministisch verifiziert (gemalt in
+  Qt::gray = 160, rechtsbündig via CE_MenuItem-Tab-Split); Sektions-Zeilen: graues
+  Label über beide Palettenrollen (Text + WindowText, foregroundRole=Text), HBox
+  über volle Parent-Breite mit Checkbox links + Stretch + Hinweis rechts — per
+  Pixel-Test verifiziert (Test rendert die Zeile als Top-Level); User-Entscheid
+  2026-12-19: in Einstellungen → Stretch liegt „Link“ unterhalb von „auto“
+  (vertikal); CTest 7/7 grün
+- Phase 9 (User-Entscheid 2026-12-19): Umbenennungen — Checkbox „linked“ →
+  **„Link“** (Einstellungen → Stretch) und Sektion „Sterne“ → **„Sternanalyse“**
+  (Einstellungen → Overlay); inkl. Tests, .ts-Übersetzungen, README, Roadmap;
+  CTest 7/7 grün
+
+## 2026-12-19
+
 - Phase 8 abgeschlossen (Release 0.8.0): Werkzeugleiste unten mit Toggle-Buttons
   (A/H/●/★), zentriertem Bildwechsel < / > (Wrap-Around), Werkzeugmenü (🖌,
   Platzhalter) und Pixelanzeige rechts; Persistierungsregel für Toggles

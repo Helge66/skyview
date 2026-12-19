@@ -1,6 +1,7 @@
 #include "MainWindow.h"
 
 #include <QAction>
+#include <QActionGroup>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -15,6 +16,8 @@
 #include <QMenuBar>
 #include <QPainter>
 #include <QPixmap>
+#include <QProxyStyle>
+#include <QStyleOption>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QWidgetAction>
@@ -71,6 +74,69 @@ QAction *menuHeading(QMenu *menu, const QString &text)
     menu->addAction(heading);
     return heading;
 }
+
+// Phase 9 AG2 (User-Entscheid 2026-12-19): Sektions-Zeilen in „Einstellungen“ sind
+// QWidgetActions — Qt zeichnet dafür KEINEN Shortcut-Hinweis (nur bei Text-Actions).
+// Damit die Regel „Sektion mit Shortcut zeigt den Hinweis grau rechts“ erfüllt ist,
+// wird hier ein eigenes graues Label mit dem Shortcut-Text in die Zeile gesetzt.
+QLabel *shortcutHintLabel(QWidget *parent, const QKeySequence &key)
+{
+    auto *label = new QLabel(key.toString(QKeySequence::NativeText), parent);
+    // QLabel nutzt je nach Stil WindowText oder Text als foregroundRole — beide grau setzen,
+    // damit der Hinweis garantiert grau gezeichnet wird (User-Entscheid 2026-12-19).
+    label->setForegroundRole(QPalette::Text);
+    QPalette pal = label->palette();
+    pal.setColor(QPalette::Text, QColor(Qt::gray));
+    pal.setColor(QPalette::WindowText, QColor(Qt::gray));
+    label->setPalette(pal);
+    return label;
+}
+
+// Grauen Shortcut-Hinweis in einer Zeile über die GANZE Breite des Parent-Widgets:
+// Checkbox linksbündig, Shortcut-Text rechtsbündig (Stretch dazwischen).
+void addShortcutHintBesideCheckBox(QVBoxLayout *boxLayout, QCheckBox *check, QWidget *parent,
+                                   const QKeySequence &key)
+{
+    auto *row = new QHBoxLayout();
+    row->setContentsMargins(0, 0, 0, 0);
+    row->addWidget(check);                          // Checkbox links
+    row->addStretch(1);                             // volle Breite des Parent-Widgets
+    row->addWidget(shortcutHintLabel(parent, key)); // Shortcut-Text rechts, grau
+    boxLayout->addLayout(row);
+}
+
+// Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis im Menü GRAU zeichnen.
+// Qt-Standard (CE_MenuItem) zeichnet den Shortcut in Textfarbe (schwarz); hier wird
+// nur der Shortcut-Teil (rechts, im Text nach Tab) grau gezeichnet — das restliche
+// Painting delegiert der QProxyStyle an den Plattform-Stil (kein setStyle auf App-Ebene).
+class GrayShortcutMenuStyle : public QProxyStyle
+{
+public:
+    using QProxyStyle::QProxyStyle;
+    void drawControl(ControlElement element, const QStyleOption *option,
+                     QPainter *painter, const QWidget *widget = nullptr) const override
+    {
+        if (element == CE_MenuItem) {
+            if (auto *mo = qstyleoption_cast<const QStyleOptionMenuItem *>(option)) {
+                const int tab = mo->text.indexOf(QLatin1Char('\t'));
+                if (tab >= 0) {
+                    QStyleOptionMenuItem opt = *mo;
+                    const QString shortcut = opt.text.mid(tab + 1);
+                    opt.text = opt.text.left(tab); // Basis zeichnet nur den Label-Teil
+                    QProxyStyle::drawControl(element, &opt, painter, widget);
+                    painter->save();
+                    painter->setPen(QColor(Qt::gray)); // grauer Hinweis (User-Entscheid 2026-12-19)
+                    QRect r = opt.rect;
+                    r.setRight(r.right() - 6);
+                    painter->drawText(r, Qt::AlignRight | Qt::AlignVCenter, shortcut);
+                    painter->restore();
+                    return;
+                }
+            }
+        }
+        QProxyStyle::drawControl(element, option, painter, widget);
+    }
+};
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
@@ -182,6 +248,10 @@ void MainWindow::setupMenuBar()
 {
     QMenu *fileMenu = menuBar()->addMenu(tr("Datei"));
     QAction *openAction = fileMenu->addAction(tr("Öffnen…"));
+    // Phase 9 AG1: Shortcut als grauer Hinweis rechts im Menü (Qt-Standard via
+    // QAction::setShortcut); Belegung gemäß Shortcut-Tabelle README.md
+    // (User-Entscheid 2026-12-18: Öffnen Strg+O).
+    openAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_O));
     connect(openAction, &QAction::triggered, this, [this] {
         const QString path = QFileDialog::getOpenFileName(
             this, tr("Bilddatei öffnen"), m_workingDir, openFileFilter());
@@ -190,8 +260,12 @@ void MainWindow::setupMenuBar()
     });
     fileMenu->addSeparator();
     QAction *saveAction = fileMenu->addAction(tr("Speichern"));
+    saveAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_S)); // Phase 9 AG1, User-Entscheid 2026-12-18
     connect(saveAction, &QAction::triggered, this, &MainWindow::save);
     QAction *saveAsAction = fileMenu->addAction(tr("Speichern unter…"));
+    // Phase 9 AG1: Speichern unter Strg+Alt+S (zuvor Strg+Shift+S — seit
+    // 2026-12-18 an Sterne-Detection vergeben, User-Entscheid 2026-12-18)
+    saveAsAction->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_S));
     connect(saveAsAction, &QAction::triggered, this, &MainWindow::saveAs);
     fileMenu->addSeparator();
     QAction *quitAction = fileMenu->addAction(tr("Beenden"));
@@ -203,6 +277,10 @@ void MainWindow::setupMenuBar()
     QMenu *transformationMenu = functionsMenu->addMenu(tr("Transformation"));
     QAction *histoAction = transformationMenu->addAction(tr("Histogrammtransformation…"));
     connect(histoAction, &QAction::triggered, this, &MainWindow::openStretchDialog);
+
+    // Phase 9 AG2: Menü „Anzeige“ — Farbkanäle (Strg+1–4) und Einpassen (Strg+L)
+    // werden in setupViewShortcuts mit den Shortcut-Actions verdrahtet.
+    m_viewMenu = menuBar()->addMenu(tr("Anzeige"));
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
     QMenu *infoMenu = menuBar()->addMenu(tr("Information"));
@@ -219,25 +297,42 @@ void MainWindow::setupMenuBar()
     QMenu *stretchMenu = settingsMenu->addMenu(tr("Stretch"));
     menuHeading(stretchMenu, tr("Stretch")); // zentrierte Kurzüberschrift der Sektion
     auto *autoStretchRow = new QWidget(stretchMenu);
-    auto *rowLayout = new QHBoxLayout(autoStretchRow);
-    rowLayout->setContentsMargins(6, 2, 6, 2);
+    // User-Entscheid 2026-12-19: „Link“ UNTER „auto“ (vertikal wie andere Sektionen).
+    auto *stretchLayout = new QVBoxLayout(autoStretchRow);
+    stretchLayout->setContentsMargins(6, 2, 6, 2);
     auto *autoLabel = new QLabel(tr("auto"), autoStretchRow);
     auto *autoCheck = new QCheckBox(autoStretchRow);
     autoCheck->setChecked(m_autoStretch);
     m_autoStretchCheck = autoCheck;
-    auto *linkedLabel = new QLabel(tr("linked"), autoStretchRow);
+    auto *linkedLabel = new QLabel(tr("Link"), autoStretchRow); // User-Entscheid 2026-12-19: „linked“ heißt „Link“
     auto *linkedCheck = new QCheckBox(autoStretchRow);
     linkedCheck->setChecked(m_linkedAutoStretch);
-    rowLayout->addWidget(autoLabel);
-    rowLayout->addWidget(autoCheck);
-    rowLayout->addWidget(linkedLabel);
-    rowLayout->addWidget(linkedCheck);
-    rowLayout->addStretch(1);
+    // Zeile 1: auto links, grauer Shortcut-Hinweis Strg+A rechts (volle Breite)
+    auto *autoRow = new QHBoxLayout();
+    autoRow->setContentsMargins(0, 0, 0, 0);
+    autoRow->addWidget(autoLabel);
+    autoRow->addWidget(autoCheck);
+    autoRow->addStretch(1);
+    autoRow->addWidget(shortcutHintLabel(autoStretchRow, QKeySequence(Qt::CTRL | Qt::Key_A))); // grau, rechts (Phase 9 AG2)
+    stretchLayout->addLayout(autoRow);
+    // Zeile 2: linked darunter (kein Shortcut — User-Entscheid 2026-12-19)
+    auto *linkedRow = new QHBoxLayout();
+    linkedRow->setContentsMargins(0, 0, 0, 0);
+    linkedRow->addWidget(linkedLabel);
+    linkedRow->addWidget(linkedCheck);
+    linkedRow->addStretch(1);
+    stretchLayout->addLayout(linkedRow);
     auto *autoStretchAction = new QWidgetAction(stretchMenu);
     autoStretchAction->setDefaultWidget(autoStretchRow);
     stretchMenu->addAction(autoStretchAction);
     connect(autoCheck, &QCheckBox::toggled, this, [this](bool on) { setAutoStretch(on, /*persist=*/true); }); // Menü persistiert (Querschnitt)
     connect(linkedCheck, &QCheckBox::toggled, this, &MainWindow::setLinkedAutoStretch);
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis direkt an der
+    // Einstellungs-Zeile (grau rechts im Menü) statt redundantem Eintrag unter
+    // „Funktionen“. Menü/Shortcut persistiert wie die Checkbox.
+    autoStretchAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_A));
+    connect(autoStretchAction, &QAction::triggered, this,
+            [this] { setAutoStretch(!m_autoStretch, /*persist=*/true); });
     settingsMenu->addSeparator(); // nächste Sektion (Overlay) sichtbar getrennt
 
     // Phase 6 AG2: Einstellungen → Overlay → Sektion „Histogramm" (globale
@@ -251,13 +346,14 @@ void MainWindow::setupMenuBar()
     histRowLayout->setContentsMargins(6, 2, 6, 2);
     m_histogramVisibleCheck = new QCheckBox(tr("an/aus"), histRow);
     m_histogramVisibleCheck->setChecked(m_histogramVisible); // Default aus
+    // (Hint Strg+H hängt inline an der Checkbox — siehe addShortcutHintBesideCheckBox unten)
     m_histogramLogCheck = new QCheckBox(tr("Log10"), histRow); // linear/log10 (Korrektur 2026-12-17, zuvor „Skalierung“)
     m_histogramLogCheck->setChecked(m_histogramLog); // Default linear (log10 aus)
     m_histogram16BitCheck = new QCheckBox(tr("16Bit"), histRow); // 2026-12-18: 65536 Bins statt 256
     m_histogram16BitCheck->setChecked(m_histogram16Bit); // Default aus (256 Bins)
     m_histogramCombCheck = new QCheckBox(tr("Kammfilter"), histRow); // 2026-12-18: Medianfilter Anzeige
     m_histogramCombCheck->setChecked(m_histogramCombFilter); // Default aus
-    histRowLayout->addWidget(m_histogramVisibleCheck);
+    addShortcutHintBesideCheckBox(histRowLayout, m_histogramVisibleCheck, histRow, QKeySequence(Qt::CTRL | Qt::Key_H)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
     histRowLayout->addWidget(m_histogramLogCheck);
     histRowLayout->addWidget(m_histogram16BitCheck);
     histRowLayout->addWidget(m_histogramCombCheck);
@@ -279,6 +375,11 @@ void MainWindow::setupMenuBar()
     connect(m_histogram16BitCheck, &QCheckBox::toggled, this, &MainWindow::setHistogram16Bit); // 2026-12-18
     connect(m_histogramCombCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramCombFilter); // 2026-12-18
     connect(m_histogramHeightSpin, &QSpinBox::valueChanged, this, &MainWindow::setHistogramHeight);
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis an der Sektions-Zeile
+    histAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
+    connect(histAction, &QAction::triggered, this,
+            [this] { setHistogramBarVisible(!m_histogramVisible, /*persist=*/true); });
+
 
     // Phase 6 AG5: Sektion „Clipping" (sichtbar getrennt + zentrierte Kurzüberschrift)
     overlayMenu->addSeparator();
@@ -288,7 +389,7 @@ void MainWindow::setupMenuBar()
     clipLayout->setContentsMargins(6, 2, 6, 2);
     m_clippingVisibleCheck = new QCheckBox(tr("an/aus"), clipRow);
     m_clippingVisibleCheck->setChecked(m_clippingVisible); // Default aus
-    clipLayout->addWidget(m_clippingVisibleCheck);
+    addShortcutHintBesideCheckBox(clipLayout, m_clippingVisibleCheck, clipRow, QKeySequence(Qt::CTRL | Qt::Key_C)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
     auto addPctRow = [clipRow, clipLayout](const QString &label, double value, QDoubleSpinBox **spin) {
         auto *row = new QHBoxLayout();
         row->setContentsMargins(0, 0, 0, 0);
@@ -311,6 +412,11 @@ void MainWindow::setupMenuBar()
     connect(m_clippingVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setClippingVisible(on, /*persist=*/true); }); // Menü persistiert
     connect(m_clipBlackSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingBlackPct);
     connect(m_clipWhiteSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingWhitePct);
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis an der Sektions-Zeile
+    clipAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_C));
+    connect(clipAction, &QAction::triggered, this,
+            [this] { setClippingVisible(!m_clippingVisible, /*persist=*/true); });
+
 
     // Phase 7: Sektion „Messen" (Pixelanzeige an/aus)
     overlayMenu->addSeparator();
@@ -320,16 +426,46 @@ void MainWindow::setupMenuBar()
     measureLayout->setContentsMargins(6, 2, 6, 2);
     m_pixelValuesCheck = new QCheckBox(tr("Pixel"), measureRow); // User-Entscheid 2026-12-18: Benennung „Pixel“
     m_pixelValuesCheck->setChecked(m_pixelValuesVisible); // Default an (User-Entscheid 2026-12-18)
-    measureLayout->addWidget(m_pixelValuesCheck);
+    addShortcutHintBesideCheckBox(measureLayout, m_pixelValuesCheck, measureRow, QKeySequence(Qt::CTRL | Qt::Key_P)); // grau rechts hinter „Pixel“ (Phase 9 AG2)
     auto *measureAction = new QWidgetAction(overlayMenu);
     measureAction->setDefaultWidget(measureRow);
     overlayMenu->addAction(measureAction);
     connect(m_pixelValuesCheck, &QCheckBox::toggled, this, &MainWindow::setPixelValuesVisible);
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis an der Sektions-Zeile
+    measureAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_P));
+    connect(measureAction, &QAction::triggered, this,
+            [this] { setPixelValuesVisible(!m_pixelValuesVisible); });
+
+
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): neue Sektion „Sternanalyse“ mit an/aus +
+    // Shortcut-Hinweis Strg+Shift+S (bis Phase 10 nicht persistiert, immer aus beim Start).
+    overlayMenu->addSeparator();
+    menuHeading(overlayMenu, tr("Sternanalyse")); // User-Entscheid 2026-12-19: Sektion heißt „Sternanalyse“
+    auto *starsRow = new QWidget(overlayMenu);
+    auto *starsLayout = new QVBoxLayout(starsRow);
+    starsLayout->setContentsMargins(6, 2, 6, 2);
+    m_starsVisibleCheck = new QCheckBox(tr("an/aus"), starsRow);
+    m_starsVisibleCheck->setChecked(m_starsVisible); // Default aus (Phase 8: bis Phase 10 immer aus)
+    addShortcutHintBesideCheckBox(starsLayout, m_starsVisibleCheck, starsRow, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
+    auto *starsRowAction = new QWidgetAction(overlayMenu);
+    starsRowAction->setDefaultWidget(starsRow);
+    starsRowAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
+    overlayMenu->addAction(starsRowAction);
+    connect(starsRowAction, &QAction::triggered, this, [this] { setStarsVisible(!m_starsVisible); });
+    connect(m_starsVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setStarsVisible(on); });
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
     QAction *aboutAction = helpMenu->addAction(tr("Über skyview"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
+
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweise in ALLEN Menüs grau
+    // (Proxy-Style nur auf den Menü-Widgets, App-Stil bleibt plattform-nativ).
+    // Intentional geleakt: static-Objekt würde nach QApplication zerstört → Crash beim Exit.
+    static auto *grayShortcutStyle = new GrayShortcutMenuStyle;
+    const auto allMenus = menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : allMenus)
+        menu->setStyle(grayShortcutStyle);
 }
 
 QString MainWindow::versionString()
@@ -371,36 +507,69 @@ void MainWindow::setupViewShortcuts()
 {
     // Phase 6 AG1: Shortcut-Migration auf regelkonforme Tasten gemäß globaler
     // Shortcut-Regel (roadmap.md Querschnitt: nur Strg/Alt/Shift + Buchstabe/Zahl
-    // oder F1–F12). Dauerhafte Verdrahtung in Menü/Werkzeugleiste folgt in Phase 8.
-    auto addShortcut = [this](const QKeySequence &key, const std::function<void()> &fn) {
-        QAction *action = new QAction(this);
+    // oder F1–F12). Phase 9 AG2: die Actions hängen zusätzlich in Menüs
+    // (m_viewMenu „Anzeige“ bzw. m_functionsMenu „Funktionen"), sodass der
+    // Shortcut als grauer Hinweis rechts im Menü sichtbar ist (User-Entscheid
+    // 2026-12-19: alle fensterweiten Actions erhalten sichtbare Menüeinträge).
+    auto addShortcut = [this](const QKeySequence &key, const std::function<void()> &fn,
+                              QAction *action = nullptr) {
+        if (!action)
+            action = new QAction(this);
         action->setShortcut(key);
         connect(action, &QAction::triggered, this, fn);
-        addAction(action); // fensterweit wirksam, ohne Menü-Eintrag
+        addAction(action); // fensterweit wirksam
+        return action;
     };
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_1), [this] { m_view->setChannel(ImageView::Channel::RGB); });
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_2), [this] { m_view->setChannel(ImageView::Channel::R); });
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_3), [this] { m_view->setChannel(ImageView::Channel::G); });
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_4), [this] { m_view->setChannel(ImageView::Channel::B); });
+
+    // Phase 9 AG2: Menü „Anzeige" — Sektion „Farbkanal" (exklusiv, checkable)
+    auto *channelGroup = new QActionGroup(this);
+    channelGroup->setExclusive(true);
+    auto addChannel = [this, channelGroup, addShortcut](const QString &text, const QKeySequence &key,
+                                           ImageView::Channel channel, QAction **member) {
+        QAction *action = addShortcut(key, [this, channel] { m_view->setChannel(channel); });
+        action->setText(text);
+        action->setCheckable(true);
+        action->setChecked(m_view->channel() == channel);
+        channelGroup->addAction(action);
+        m_viewMenu->addAction(action);
+        *member = action;
+    };
+    menuHeading(m_viewMenu, tr("Farbkanal"));
+    addChannel(tr("RGB"), QKeySequence(Qt::CTRL | Qt::Key_1), ImageView::Channel::RGB, &m_channelRgbAction);
+    addChannel(tr("Rot"), QKeySequence(Qt::CTRL | Qt::Key_2), ImageView::Channel::R, &m_channelRAction);
+    addChannel(tr("Grün"), QKeySequence(Qt::CTRL | Qt::Key_3), ImageView::Channel::G, &m_channelGAction);
+    addChannel(tr("Blau"), QKeySequence(Qt::CTRL | Qt::Key_4), ImageView::Channel::B, &m_channelBAction);
+    // Kanal-Anzeige spiegelt sich in den Menü-Actions (z. B. nach Shortcut Strg+1–4)
+    connect(m_view, &ImageView::channelChanged, this, [this](ImageView::Channel channel) {
+        const QList<QAction *> channelActions = { m_channelRgbAction, m_channelRAction,
+                                                  m_channelGAction, m_channelBAction };
+        const QList<ImageView::Channel> channels = { ImageView::Channel::RGB, ImageView::Channel::R,
+                                                      ImageView::Channel::G, ImageView::Channel::B };
+        for (int i = 0; i < channelActions.size(); ++i) {
+            if (channelActions[i] && channelActions[i]->isChecked() != (channels[i] == channel)) {
+                const QSignalBlocker b(channelActions[i]);
+                channelActions[i]->setChecked(channels[i] == channel);
+            }
+        }
+    });
+
     // Einpassen Letterbox/Pillarbox: Strg+L (User-Entscheid 2026-12-18; zuvor
     // Strg+P, das jetzt die Pixelanzeige belegt — keine Doppelbelegung möglich).
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_L), [this] {
+    m_viewMenu->addSeparator();
+    menuHeading(m_viewMenu, tr("Einpassen"));
+    m_fitModeAction = addShortcut(QKeySequence(Qt::CTRL | Qt::Key_L), [this] {
         m_view->setFitMode(m_view->fitMode() == ImageView::FitMode::Letterbox
                                ? ImageView::FitMode::Pillarbox
                                : ImageView::FitMode::Letterbox);
     });
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { setAutoStretch(!m_autoStretch); });
-    // 2026-12-18: Histogramm-Leiste an/aus auf Strg+H (zuvor F2 geplant, User-Entscheid)
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_H), [this] { setHistogramBarVisible(!m_histogramVisible); });
-    // Phase 8 AG2: Clipping an/aus auf Strg+C (User-Entscheid 2026-12-18)
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_C), [this] { setClippingVisible(!m_clippingVisible); });
-    // Phase 8 AG2: Sterne-Detection an/aus auf Strg+Shift+S (User-Entscheid 2026-12-18;
-    // zuvor Strg+S — Kollision mit Speichern, Speichern unter wechselt auf Strg+Alt+S)
-    addShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), [this] { setStarsVisible(!m_starsVisible); });
-    // Phase 7: Pixelanzeige (Messen) an/aus auf Strg+P (User-Entscheid 2026-12-18;
-    // zuvor Strg+M, da Strg+P zuvor Einpassen belegte — Entscheid 2026-12-18: Strg+P
-    // geht an die Pixelanzeige, Einpassen wechselt auf Strg+L)
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_P), [this] { setPixelValuesVisible(!m_pixelValuesVisible); });
+    m_fitModeAction->setText(tr("Letterbox/Pillarbox umschalten"));
+    m_viewMenu->addAction(m_fitModeAction);
+
+    // Phase 9 AG2 (User-Entscheid 2026-12-19): Die An/Aus-Toggles (Autostretch Strg+A,
+    // Histogramm Strg+H, Clipping Strg+C, Sterne Strg+Shift+S, Pixelanzeige Strg+P)
+    // hängen NICHT unter „Funktionen“, sondern direkt an den Einstellungs-Zeilen in
+    // setupMenuBar (Einstellungen → Stretch bzw. → Overlay) — keine Redundanz.
+    // Die Shortcuts bleiben fensterweit wirksam, weil die Actions in der Menüleiste liegen.
 }
 
 void MainWindow::setupToolBar()
@@ -704,6 +873,7 @@ void MainWindow::setPixelValuesVisible(bool on)
         const QSignalBlocker b(m_pixelValuesCheck);
         m_pixelValuesCheck->setChecked(on);
     }
+
     if (m_pixelLabel) {
         if (m_pixelAction)
             m_pixelAction->setVisible(on);

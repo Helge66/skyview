@@ -56,8 +56,18 @@ Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest geset
 
 ## Kurzanleitung
 
-Bedienung von skyview (Kurzanleitung — bei Änderungen an Bedienung oder
-Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
+Bedienung von skyview. **Regel (mission.md Kernprinzip 6):** Diese Kurzanleitung
+ist die kurze, für Menschen lesbare Bedienungsbeschreibung — jede Änderung,
+die eine neue Bedienung durch den Anwender erfährt (neue Features, Menüs,
+Shortcuts, sichtbares UI-Verhalten), wird hier sofort dokumentiert
+(siehe auch `specs/roadmap.md` Querschnitt).
+
+**Ablauf im Überblick:** Bild öffnen (Datei → Öffnen… oder per Dateizuordnung)
+→ Bild wird linear angezeigt, zoomen/verschieben mit der Maus → optional
+Stretch (Autostretch oder Histogrammtransformation), Overlays und Messungen
+zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
+(Datei → Speichern / Speichern unter…); nichts wird ohne Rückfrage
+überschrieben. Alle Details und Shortcuts siehe Liste unten.
 
 - **Bild öffnen:** Datei → Öffnen… (Filter auf Bildformate, im Dialog auf
   „Alle Dateien (*)" umstellbar) oder Datei direkt über die Dateizuordnung
@@ -79,7 +89,7 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Autostretch
   schaltet die automatische Histogramm-Transformation an/aus (keine
   Manipulation, wird nicht gespeichert) — Shortcut **Strg+A**, Toolbar-Button
-  **A** (Phase 8), Einstellung **auto/linked** unter Einstellungen → Stretch.
+  **A** (Phase 8), Einstellung **auto/Link** unter Einstellungen → Stretch.
 - **Histogramm (Phase 5):** Im MTF-Funktionsfenster wird oberhalb der Schieberegler
   das Histogramm des aktuell dargestellten Bildes als Liniengraph angezeigt
   (256 Bins, Kanal wählbar RGB oder einzeln R/G/B — bei Monobildern keine
@@ -115,6 +125,17 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
 - Alle Einstellungen (inkl. Autostretch unter Einstellungen → Stretch) werden
   persistiert (QSettings). Sektionen im Menü „Einstellungen" sind sichtbar
   getrennt und tragen zentrierte Kurzüberschriften.
+- **Menü-Verdrahtung (Phase 9):** Jeder Menüpunkt mit Shortcut zeigt die
+  Tastenkombination als **grauen** Hinweis rechts im Menü (User-Entscheid
+  2026-12-19). Menü **„Anzeige“**: Farbkanäle RGB/Rot/Grün/Blau (**Strg+1–4**,
+  exklusiv) und Einpassen Letterbox/Pillarbox (**Strg+L**). Die An/Aus-Toggles
+  sitzen direkt an den Einstellungs-Zeilen (keine Dopplung unter „Funktionen“):
+  **Strg+A** an der „auto“-Zeile in Einstellungen → Stretch („Link“ liegt
+  darunter, ohne Shortcut), **Strg+H**/**Strg+C**/**Strg+P** an den
+  Sektionen Histogramm/Clipping/Messen unter Einstellungen → Overlay,
+  **Strg+Shift+S** an der neuen Sektion „Sternanalyse“ unter Einstellungen → Overlay.
+  Datei-Menü: Öffnen **Strg+O**, Speichern **Strg+S**, Speichern unter
+  **Strg+Alt+S**.
 
 ### Shortcut-Tabelle
 
@@ -136,6 +157,14 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Clipping-Overlay an/aus | Strg+C | Phase 6 (Shortcut), Phase 9 (Menü-Hinweis); zuvor F3, Änderung 2026-12-18 |
 | Sterne-Detection an/aus | Strg+Shift+S | Phase 8 (Toolbar), Phase 9 (Menü-Hinweis); User-Entscheid 2026-12-18: zuvor Strg+S — Kollision mit Speichern |
 | Pixelanzeige (Messen) an/aus | Strg+P | Phase 7 (zuvor Strg+M, Änderung 2026-12-18) |
+
+Hinweis (User-Entscheid 2026-12-19): Unter **Einstellungen** tragen nur die
+Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S) — als grauer Hinweis
+**inline rechts direkt hinter der Funktions-Checkbox** sichtbar (bei Sektions-Zeilen
+als graues Label im Zeilen-Widget, da Qt für Widget-Actions keinen Hinweis malt);
+die Untermenüs (Stretch, Overlay)
+und die Einträge Sprachwahl / Werkzeugleiste / Tastaturkurzbefehle haben keine
+eigenen Shortcutkeys.
 
 ## CI
 

@@ -8,8 +8,8 @@
         <translation>Autostretch</translation>
     </message>
     <message>
-        <source>linked</source>
-        <translation>linked</translation>
+        <source>Link</source>
+        <translation>Link</translation>
     </message>
     <message>
         <source>Datei</source>

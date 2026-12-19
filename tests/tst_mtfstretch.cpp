@@ -211,7 +211,7 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
             hasHisto = true;
     }
     QVERIFY2(hasHisto, "Eintrag Histogrammtransformation fehlt");
-    // Zeile „auto <✓> linked <✓>" liegt als EINE Zeile in der Sektion „Stretch"
+    // Zeile „auto <✓> Link <✓>" in der Sektion „Stretch"
     // innerhalb des Menüs Einstellungen → Stretch (User-Entscheid 2026-12-17).
     QMenu *settings = nullptr;
     for (QMenu *menu : w.menuBar()->findChildren<QMenu *>()) {
@@ -239,7 +239,7 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
     for (QLabel *l : labels) {
         if (l->text().contains(QStringLiteral("auto"))) // „Autostretch" heißt jetzt „auto" (User-Entscheid 2026-12-17)
             hasAutoLabel = true;
-        if (l->text().contains(QStringLiteral("linked")))
+        if (l->text().contains(QStringLiteral("Link")))
             hasLinkedLabel = true;
     }
     QVERIFY2(hasAutoLabel && hasLinkedLabel, "Zeile muss Autostretch + linked enthalten");

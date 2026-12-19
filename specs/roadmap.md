@@ -41,9 +41,13 @@ vorausgesetzt:
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
-- Kurzanleitung in der README des Projekts: verständlich kurz gehaltene
-  Bedienungsanleitung (Wie zu bedienen, Shortcutkeys etc.) — wird bei jeder
-  Änderung der Bedienung (neue Features, Shortcuts) immer aktuell gehalten.
+- Kurzanleitung in der README des Projekts: verständlich kurz gehaltene,
+  für Menschen lesbare Bedienungsanleitung (Wie zu bedienen, Shortcutkeys
+  etc.) unter `## Kurzanleitung`. **Regel (2026-12-19, siehe mission.md
+  Kernprinzip 6): Jede Änderung, die eine neue Bedienung durch den Anwender
+  erfährt (neue Features, Menüs, Shortcuts, sichtbares UI-Verhalten), wird
+  dort sofort dokumentiert** — die Kurzanleitung ist bei jeder solchen Änderung
+  immer aktuell zu halten.
 - **Globale Shortcut-Regel (alle Phasen, 2026-12-13):** Jede Funktion
   (Menüpunkt) und jedes Ein-/Ausschalten soll über einen **Shortcutkey**
   aufrufbar sein. Zulässige Shortcutkeys: Tastenkombinationen aus
@@ -53,10 +57,12 @@ vorausgesetzt:
   zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle in
   `README.md` (Abschnitt Kurzanleitung)** gepflegt; individuelle Belegung über
   Einstellungen → Tastaturkurzbefehle (Phase 9).
-  Hat ein Menüpunkt einen Shortcut, wird die Tastenkombination **als Hinweis im
-  Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
-  `QAction::setShortcut`, kein eigenes Painting); Änderungen der Belegung
-  aktualisieren den Hinweis automatisch über die `QAction`.
+  Hat ein Menüpunkt oder eine Sektion einen Shortcut, wird die Tastenkombination **als Hinweis im Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
+  `QAction::setShortcut`; **Abweichung (User-Entscheid 2026-12-19):** zeichnet
+  der Plattform-Stil den Hinweis nicht grau, wird nur der Shortcut-Text über
+  einen `QProxyStyle` auf den Menü-Widgets grau gezeichnet — kein `setStyle`
+  auf App-Ebene, das restliche Painting bleibt Plattform-Stil); Änderungen
+  der Belegung aktualisieren den Hinweis automatisch über die `QAction`.
 - **Rückfrage-Regel (alle Phasen, 2026-12-15):** Konstruktive Entscheidungen
   von Tragweite werden **vor der Umsetzung** dem User als Vorschlag mit
   Alternativen zur Zustimmung vorgelegt. Das betrifft insbesondere:
@@ -485,7 +491,11 @@ Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
 Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
-- *(leer — Einträge werden hier gesammelt)*
+- **Fehler: Histogramm bei Anzeige von Mono-Bildern (2026-12-19):** Wird ein
+  Monobild angezeigt, soll nur **ein** Histogramm-Graph angezeigt werden
+  (schwarz). Wird im Menü MTF-Transformation ein oder mehrere Kanäle zur
+  Bearbeitung deaktiviert, sollen die deaktivierten Kanäle **dunkler in der
+  Kanal-Farbe** dargestellt werden (wie bisher umgesetzt).
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
 - **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
