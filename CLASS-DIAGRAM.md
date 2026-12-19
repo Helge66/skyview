@@ -147,7 +147,8 @@ classDiagram
   (rahmenlos, nahtlos zur Histogramm-Leiste). Verbindet GUI mit `ImageIO`
   (`openFile`/`saveTo`), fängt `SkyviewError` ab, verwaltet
   Arbeitsverzeichnis, Rückfragen (ungespeicherte Änderungen, Überschreiben),
-  Shortcuts Strg+1–4/Strg+P/Strg+A (Phase 6 AG1), Histogramm-Leiste
+  Shortcuts Strg+1–4/Strg+L/Strg+A (Phase 6 AG1; Strg+L seit 2026-12-18, zuvor
+  Strg+P — Strg+P ist Pixelanzeige Phase 7), Histogramm-Leiste
   (Phase 6 AG2, Einstellungen → Overlay → Histogramm, persistiert) und
   Zoom-Prozentanzeige (Phase 6 AG4, Debounce 300 ms, 1 s zentral) und
   Pixelanzeige (Phase 7: R/G/B relativ 0,000–1,000 rechts in der

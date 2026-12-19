@@ -76,9 +76,10 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
 - **Stretch (Phase 4):** Funktionen → Transformation → Histogrammtransformation
   öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
   Parameter Schwarzpunkt/Mitteltöne/Weißpunkt mit 6 Nachkommastellen, Live-Vorschau,
-  Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Funktionen →
-  Autostretch schaltet die automatische Histogramm-Transformation an/aus (keine
-  Manipulation, wird nicht gespeichert).
+  Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Autostretch
+  schaltet die automatische Histogramm-Transformation an/aus (keine
+  Manipulation, wird nicht gespeichert) — Shortcut **Strg+A**, Toolbar-Button
+  **A** (Phase 8), Einstellung **auto/linked** unter Einstellungen → Stretch.
 - **Histogramm (Phase 5):** Im MTF-Funktionsfenster wird oberhalb der Schieberegler
   das Histogramm des aktuell dargestellten Bildes als Liniengraph angezeigt
   (256 Bins, Kanal wählbar RGB oder einzeln R/G/B — bei Monobildern keine
@@ -121,10 +122,11 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Letterbox/Pillarbox umschalten | Strg+L | Phase 6 (zuvor `P`, dann Strg+P; seit 2026-12-18 Strg+L, da Strg+P an Pixelanzeige) |
 | Datei → Öffnen | Strg+O | Phase 9 |
 | Datei → Speichern | Strg+S | Phase 9 |
-| Datei → Speichern unter | Strg+Shift+S | Phase 9 |
-| Autostretch an/aus | Strg+A | Phase 6 (AG1) |
-| Histogramm an/aus | Strg+H | Phase 6/9 (zuvor F2, Änderung 2026-12-18) |
-| Clipping-Overlay an/aus | F3 | Phase 6/9 |
+| Datei → Speichern unter | Strg+Alt+S | Phase 9 (zuvor Strg+Shift+S, Änderung 2026-12-18: Strg+Shift+S geht an Sterne-Detection) |
+| Autostretch an/aus | Strg+A | Phase 6 (AG1); Menü-Hinweis Phase 9 |
+| Histogramm an/aus | Strg+H | Phase 6 (Shortcut), Phase 9 (Menü-Hinweis); zuvor F2, Änderung 2026-12-18 |
+| Clipping-Overlay an/aus | Strg+C | Phase 6 (Shortcut), Phase 9 (Menü-Hinweis); zuvor F3, Änderung 2026-12-18 |
+| Sterne-Detection an/aus | Strg+Shift+S | Phase 8 (Toolbar), Phase 9 (Menü-Hinweis); User-Entscheid 2026-12-18: zuvor Strg+S — Kollision mit Speichern |
 | Pixelanzeige (Messen) an/aus | Strg+P | Phase 7 (zuvor Strg+M, Änderung 2026-12-18) |
 
 ## CI

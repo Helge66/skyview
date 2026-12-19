@@ -127,12 +127,14 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Loader/Writer XISF (eigener Parser/Serializer) | `src/XisfLoader.*`, `src/XisfWriter.*` | 2 |
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 9 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 10 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 11 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 12 |
-| Histogramm / Tilt / Platesolve | Analyse-Overlays auf `ImageDocument` | 5 / 13 / 14 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 7 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 12 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 14 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 15 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 16 |
+| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 10 |
+| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 10) | 11 |
+| Platesolve | Analyse-Overlay auf `ImageDocument` | 17 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 13 |
 
 ## Datenformate und Persistenz
 
@@ -168,8 +170,8 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
   - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
   - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
     Umsetzung einer neuen Phase. Releases (Minor) werden für die
-    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 8–14 bündeln
-    erst mit Phase 9 (Abschluss) in einem gemeinsamen Release
+    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 10–17 bündeln
+    erst mit Phase 9 (Menü-Verdrahtung) in einem gemeinsamen Release
     (User-Entscheid 2026-12-16).
   - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
     neuem Git-Commit.

@@ -38,5 +38,5 @@ werden die Farbwerte des Bildpunkts unter dem Cursor angezeigt.
 - User-Entscheid 2026-12-18 (nachträglich): Checkbox-Benennung **„Pixel“**
   statt „an/aus“, Default **an** statt aus (QSettings-Default für
   `overlay/pixelValuesVisible` = true).
-- Alle Phasen ab alt Phase 7 sind um eine Nummer verschoben (alt 7→8 …
-  alt 14→15); neue Phase 7 = Pixelanzeige (siehe `../roadmap.md`).
+- Historischer Vermerk (User-Entscheid 2026-12-18): Phase 7 = Pixelanzeige
+  ist neu eingeführt; siehe `../roadmap.md` für die aktuelle Phasenstruktur.

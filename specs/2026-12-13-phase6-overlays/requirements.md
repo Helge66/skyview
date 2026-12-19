@@ -8,8 +8,8 @@ Branch: `feature/2026-12-13-phase6-overlays`
 Umsetzung der **Phase 6** aus `../roadmap.md`: Shortcut-Migration auf
 regelkonforme Tasten (AG1, globale Shortcut-Regel), Histogramm-Leiste im
 Hauptfenster sowie Pan, Zoom-Prozentanzeige und Clipping-Overlay.
-**Platesolve und Tilt sind in eigene Phasen ausgelagert** (Phase 15 /
-Phase 14). Baut auf Phase 5 auf (`../2026-12-13-phase5-histogram/`):
+**Platesolve und Tilt sind in eigene Phasen ausgelagert** (Phase 17 /
+Phase 11). Baut auf Phase 5 auf (`../2026-12-13-phase5-histogram/`):
 die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
 
 ## Kontext
@@ -39,8 +39,9 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
 ## Entscheidungen (festgelegt 2026-12-13, Product Owner)
 
 - **Shortcut-Migration (2026-12-15, Phase 6 AG1):** Die provisorischen Tasten
-  `1`–`4`/`P` aus Phase 3 werden auf Strg+1–4/Strg+P migriert; zusätzlich
-  **Strg+A für Autostretch an/aus** (in Phase 6 AG1, nicht erst Phase 9) —
+  `1`–`4`/`P` aus Phase 3 werden auf Strg+1–4/Strg+L migriert (User-Entscheid
+  2026-12-18: Strg+L statt Strg+P, da Strg+P die Pixelanzeige Phase 7 belegt); zusätzlich
+  **Strg+A für Autostretch an/aus** (in Phase 6 AG1, nicht erst Phase 8) —
   globale Shortcut-Regel, `../roadmap.md` Querschnitt; Belegung gemäß
   Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
 - **Histogramm-Leiste (2026-12-15, 2026-12-16 präzisiert):** eigene Leiste
@@ -55,7 +56,7 @@ die `HistogramWidget`-Komponente mit Overlay-Modus ist wiederverwendbar.
   **linear / log10** (Default **linear**), **16Bit** (Default **aus** =
   256 Bins), **Kammfilter** (Default **aus**, 2026-12-18) und **Höhe 40–480 px**
   (Default **120 px**), persistiert (QSettings).
-- Platesolve (Phase 15) und Tilt (Phase 14) sind ausgelagert: Platesolve online
+- Platesolve (Phase 17) und Tilt (Phase 11) sind ausgelagert: Platesolve online
   via astrometry.net + manueller RA/Dec-Fallback, Kataloge als eingebettete
   Datei im Repo; Tilt per lokaler Peak-Detection.
 - **Pan (2026-12-13, geändert 2026-12-16):** Bildausschnitt per **linker

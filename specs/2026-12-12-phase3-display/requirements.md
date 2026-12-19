@@ -49,9 +49,9 @@ siehe `../tech-stack.md`.
 
 **Out of Scope:**
 
-- Stretch-Funktionen (Phase 4), Sättigung (Phase 10), Histogramm (Phase 5),
-  Platesolve/Tilt (Phase 15/13), Synchronbetrieb (Phase 8), finale
-  Menü-/Werkzeugleisten-Verdrahtung (Phase 9).
+- Stretch-Funktionen (Phase 4), Sättigung (Phase 12), Histogramm (Phase 5),
+  Platesolve/Tilt (Phase 17/11), Synchronbetrieb (Phase 13), finale
+  Menü-Verdrahtung (Phase 9).
 - Autostretch als Funktion selbst (Phase 4); Phase 3 liefert nur die
   skalierbare Anzeige, auf der es später arbeitet.
 

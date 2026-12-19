@@ -20,9 +20,10 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
 - User-Entscheid 2026-12-15: erste AG dieser Phase. Die provisorischen
   Phase-3-Tasten `1`–`4` (Kanalwahl RGB/R/G/B) und `P` (Letterbox/Pillarbox)
   in `MainWindow::setupViewShortcuts()` auf regelkonforme Combos migrieren:
-  **Strg+1 … Strg+4** und **Strg+P**; zusätzlich **Strg+A** für
+  **Strg+1 … Strg+4** und **Strg+L** (User-Entscheid 2026-12-18: Strg+L statt
+  Strg+P, da Strg+P an die Pixelanzeige Phase 7 geht); zusätzlich **Strg+A** für
   **Autostretch an/aus** (User-Entscheid 2026-12-15: in Phase 6 AG1, nicht
-  erst Phase 9) und **Strg+H** für **Histogramm an/aus** (User-Entscheid
+  erst Phase 8) und **Strg+H** für **Histogramm an/aus** (User-Entscheid
   2026-12-18: F2 → Strg+H) — globale Shortcut-Regel, roadmap.md Querschnitt:
   nur Strg/Alt/Shift + Buchstabe/Zahl oder F1–F12 zulässig.
 - Belegung gemäß Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung),
@@ -94,5 +95,5 @@ wiederverwendbare Komponente vorhanden und im MTF-Funktionsfenster eingebunden.
 - `CLASS-DIAGRAM.md` (neue Klassen), `README.md`, `CHANGELOG.md`.
 - Version auf 0.6.0 (CMakeLists.txt).
 
-Platesolve und Tilt sind in eigene Phasen ausgelagert (Phase 15 / Phase 14,
+Platesolve und Tilt sind in eigene Phasen ausgelagert (Phase 17 / Phase 11,
 siehe `../roadmap.md`).

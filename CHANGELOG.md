@@ -2,6 +2,63 @@
 
 ## 2026-12-18
 
+- Specs (User-Entscheid 2026-12-18): **Phasen umstrukturiert** in
+  `specs/roadmap.md` — neue **Phase 10 Sternenerkennung** (Peak-Detection +
+  Vermessung FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung an
+  linearen und gestreckten Bildern), **Phase 11 Tilt** (direkt im Anschluss,
+  nutzt Sternenerkennung), Phase 12/13 getauscht (Sättigung / Synchronbetrieb),
+  alle weiteren +1 (Curves 14, GHS 15, Arc-Sinus 16, Platesolve 17);
+  Menü-Verdrahtung als eigene **Phase 9**; Toolbar-Button Sterne-Detection
+  (Phase 8) verweist auf Phase 10; Querverweise in roadmap.md, tech-stack.md,
+  README.md und Phasen-Specs 1–7 konsistent angepasst
+- Specs (User-Entscheid 2026-12-18): **Backlog-Regel** eingeführt
+  (roadmap.md Querschnitt + `## Backlog` am Ende); erster Backlog-Eintrag:
+  Bildbearbeitung Ausschneiden (Crop)
+- Specs (User-Entscheid 2026-12-18): Phase 8 verschlankt — Werkzeugleiste
+  konkret spezifiziert (Toggle-Buttons A/H/Clipping/Sterne ohne Persistierung,
+  zentrierte Bildwechsel-Buttons, Werkzeugmenü-Button, Pixelanzeige rechts);
+  Shortcuts ergänzt: Clipping **Strg+C**, Sterne-Detection **Strg+Shift+S**,
+  Datei-Menü **Strg+O / Strg+S / Strg+Alt+S** (Speichern unter zuvor
+  Strg+Shift+S); historische User-Entscheide als „historisch, überholt"
+  markiert
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Phase 8 umbenannt** in
+  „Oberfläche und Werkzeugleiste" (zuvor „Oberfläche und Abschluss") —
+  `specs/roadmap.md` (Überschrift + Entscheid-Vermerk) und
+  `specs/tech-stack.md` angepasst
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): Phase 8 in `specs/roadmap.md` neu
+  sortiert — ✅ bereits erledigte Anforderungen zuerst (sortiert nach
+  Erledigungsphase: 1, 2, 4, 6, 6/7, Querschnitt), darunter das ⚠️ offene
+  Delta (Menü-Shortcut-Hinweise, Werkzeugleiste, Sprach-/Tastatur-Menüs,
+  Sättigungs-Menüeintrag, Abschlussprüfung). Keine Implementierungs-Änderung
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Statusprüfung Phase 8** in
+  `specs/roadmap.md` — bereits in Phase 1–7 erledigte Anforderungen (Layout,
+  Datei-Menü, Histogrammtransformation, Stretch/Overlay-Menüs, Hilfe→Über,
+  Fenstergrößen-Persistenz, Fehlerbehandlung) bleiben in Phase 8 stehen und
+  sind mit „✅ bereits umgesetzt (Phase X)" markiert; offen markiert (⚠️):
+  Werkzeugleiste bestücken, Shortcut-Hinweise im Menü, Einstellungen→
+  Sprache/Werkzeugleiste/Tastaturkurzbefehle, Abschluss-Gesamtprüfung.
+  Keine Implementierungs-Änderung
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Phase 8 und Phase 9 vertauscht** —
+  „Oberfläche und Abschluss" ist jetzt **Phase 8**, „Synchronbetrieb
+  mehrerer Instanzen" jetzt **Phase 9**. Nur Dokument-Reihenfolge in
+  `specs/roadmap.md` (Abschnitte getauscht, Entscheid vermerkt) und
+  Querverweise in README.md, tech-stack.md sowie den Phase-3/4/6-Specs
+  angepasst; keine Implementierungs-Änderung
+
+## 2026-12-18
+
 - Phase 7 Änderung (User-Entscheid 2026-12-18): Shortcut der Pixelanzeige von
   **Strg+M auf Strg+P** (Strg+P war mit Einpassen belegt; Einpassen
   Letterbox/Pillarbox wechselt auf **Strg+L**); Pixelwerte R/G/B werden rechts

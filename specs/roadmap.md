@@ -4,6 +4,14 @@ Umsetzungsplan in kleinen Phasen — orientiert am Lastenheft. Phase 0 richtet
 die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar
 (SemVer-Versionierung ab Phase 1, siehe `tech-stack.md` „Versionierung").
 
+**User-Entscheid 2026-12-18 (historisch, inzwischen überholt):** Phase 8 und
+Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfläche
+und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
+mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
+Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
+Synchronbetrieb inzwischen **Phase 13** (nur Spec-Reihenfolge, keine
+Implementierungs-Änderung).
+
 ## Phase 0 — Entwicklungsumgebung
 
 - CMake-Projektstruktur aufsetzen (plattformübergreifend: Linux, Windows,
@@ -29,7 +37,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–15 verdrahtet.
+  Phasen 2–17 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -103,6 +111,12 @@ vorausgesetzt:
 - Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI
   auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
   „Test und Validierung").
+- **Backlog-Regel (2026-12-18):** Am Ende dieser Roadmap wird ein **Backlog**
+  geführt (`## Backlog`). Darin werden fehlende Anforderungen und Wünsche
+  gesammelt — aus Konsistenzprüfungen (Vibe) oder Anweisungen des Users.
+  Sukzessive werden sie durch Vorschläge mit Rückfrage (Vibe während
+  Planungsphasen) oder direkte Anweisung (User) in konkrete Phasen
+  überführt. Erledigte Einträge werden gestrichen.
 
 ## Phase 1 (Release 0.1.0)
 
@@ -229,8 +243,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 10), Curves Transformation (Phase 11), Generalised Hyperbolic
-Stretch (GHS, Phase 12), Arc-Sinus-Transformation (Phase 13).
+Sättigung (Phase 12), Curves Transformation (Phase 14), Generalised Hyperbolic
+Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -314,8 +328,8 @@ Stretch (GHS, Phase 12), Arc-Sinus-Transformation (Phase 13).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 14 Tilt,
-  Phase 15 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 11 Tilt,
+  Phase 17 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -341,7 +355,89 @@ Stretch (GHS, Phase 12), Arc-Sinus-Transformation (Phase 13).
   und Zoom; funktioniert bei Letterbox/Pillarbox und gezoomtem Bild.
 - Details siehe `specs/2026-12-18-phase7-pixelanzeige/`.
 
-## Phase 8 — Synchronbetrieb mehrerer Instanzen
+## Phase 8 — Oberfläche und Werkzeugleiste
+
+**User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
+alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch den
+Folge-Entscheid unten weiter verschoben — siehe aktuelle Phasen 10–17.)*
+**User-Entscheid 2026-12-18:** Phase 10 = Sternenerkennung (neu, erweiterter
+Scope: FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung); Tilt rückt
+direkt im Anschluss auf Phase 11; Sättigung und Synchronbetrieb tauschen
+(Phase 12/13); alle weiteren Phasen +1 (Curves 14, GHS 15, Arc-Sinus 16,
+Platesolve 17).
+
+**Werkzeugleiste (unten):** Die Werkzeugleiste enthält von links nach rechts:
+
+- **Toggle-Buttons (ohne Persistierung — Zustand wird nicht via QSettings
+  gespeichert; Default beim Start aus den jeweiligen Overlay-Einstellungen):**
+  - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
+    Phase 6)
+  - **Histogramm** — Taste/Label `H`, An/Aus (verknüpft mit Shortcut Strg+H,
+    Phase 6; Histogramm-Parameter einschließlich Höhe ausschließlich im Menü
+    Einstellungen → Overlay → Sektion „Histogramm“, User-Entscheid 2026-12-16)
+  - **Clipping** — Icon roter Punkt, An/Aus, Shortcut **Strg+C**
+    (User-Entscheid 2026-12-18; Parameter persistiert in
+    Einstellungen → Overlay → Sektion „Clipping“, Phase 6)
+  - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
+    (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
+    Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
+    Peak-Detection folgt in Phase 10 (Sternenerkennung))
+- **Zentriert: Bildwechsel** — zwei kleine Buttons `<` und `>`, laden das
+  vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
+  lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
+  gemäß Phase 2)
+- **Rechts neben Bildwechsel:** kleiner Button **Werkzeugmenü** (Icon
+  Schraubenschlüssel, vorläufig ohne Funktion)
+- **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, drei Zeilen RGB,
+  8 pt
+
+## Phase 9 — Menü-Verdrahtung
+
+- Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen Hinweis
+  rechts im Menü (Qt-Standard, `QAction::setShortcut`); Toolbar-Buttons zeigen
+  den Shortcut zusätzlich im Tooltip. Belegung aus der Shortcut-Tabelle in
+  `README.md` (Abschnitt Kurzanleitung). Shortcut-Actions existieren (Phase 6/7),
+  sind aber fensterweit ohne Menü-Eintrag verdrahtet; der sichtbare Menü-Hinweis
+  wird in dieser Phase ergänzt.
+- **Datei-Menü mit Shortcuts (User-Entscheid 2026-12-18):** Öffnen **Strg+O**,
+  Speichern **Strg+S**, Speichern unter **Strg+Alt+S** (zuvor Strg+Shift+S —
+  seit 2026-12-18 an Sterne-Detection vergeben).
+- Einstellungen-Menü: **Sprachwahl** (nach Neuauswahl und Bestätigung werden
+  alle Dialoge in der neuen Sprache ausgegeben — de/en-Sprachdateien vorhanden,
+  Menü fehlt), **Werkzeugleiste**, **Tastaturkurzbefehle** (globale
+  Shortcut-Regel gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar,
+  neue Shortcutkeys nur mit User-Zustimmung).
+
+## Phase 10 — Sternenerkennung (Star Detection)
+
+**User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
+im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
+weiteren Phasen +1.
+
+- **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
+  aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
+  lokale Peak-Detection, dann Vermessung der erkannten Sterne.
+- **Vermessung pro Stern:** FWHM, HFR (Half Flux Radius), Elongation
+  (Achsenverhältnis), Roundness, Peak-Helligkeit, SNR, Hintergrundpegel.
+- **Aggregierte Statistik:** Sternanzahl, mittlere Helligkeit, Helligkeitsverteilung
+  (Histogramm der Sternhelligkeiten), mittlere FWHM/HFR/Elongation.
+- Ausgabe als Overlay (Markierung erkannter Sterne) und/oder Messtabelle;
+  Details siehe eigene Spec (anzulegen unter `specs/`).
+- Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
+  schaltet diese Funktion an/aus.
+
+## Phase 11 — Tilt
+
+- Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
+  aus Phase 10) und als Rechteck-Overlay anzeigen.
+
+## Phase 12 — Sättigung
+
+- Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
+  0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 13 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -352,71 +448,34 @@ Stretch (GHS, Phase 12), Arc-Sinus-Transformation (Phase 13).
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 9 — Oberfläche und Abschluss
-
-- Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
-  Werkzeugleiste (unten).
-- Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
-  Browser-Auswahlfenster, Speichern), Information (kein Funktionsfenster),
-  Funktionen (Submenü
-  „Transformation" mit „Histogrammtransformation" sowie „Sättigung"),
-  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle, **Menü
-  „Stretch“, darin eine Sektion „Stretch“ mit einer Zeile
-  „auto <Checkbox an/aus> linked <Checkbox gekettet>" — unbedingt in einer
-  Zeile**; die Sektion trägt eine zentrierte Kurzüberschrift gemäß Querschnitt
-  (User-Entscheid 2026-12-17: „Autostretch" umbenannt in „auto"; „linked" an =
-  verkettet, aus = ungerkettet, Default aus; steuert nur den Autostretch), Hilfe
-  („Über skyview" mit Programminformation und Versionsnummer gemäß
-  `tech-stack.md` „Versionierung").
-- Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen
-  Hinweis rechts im Menü (Qt-Standard, `QAction::setShortcut`) — Belegung aus
-  der Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
-- Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
-  Arbeitsverzeichnis), Autostretch an/aus, Histogramm an/aus (nur Toggle;
-  Histogramm-Parameter einschließlich Höhe ausschließlich im Menü
-  Einstellungen → Overlay → Sektion „Histogramm“, User-Entscheid 2026-12-16),
-  ViewSync, ProcSync, Platesolve, Tilt.
-- Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
-  (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
-  ausgegeben), Werkzeugleiste, Tastaturkurzbefehle (globale Shortcut-Regel
-  gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar, neue Shortcutkeys
-  nur mit User-Zustimmung) sowie das Untermenü **Overlay** (zentrale
-  Default-Einstellungen der Overlays, QSettings-persistiert — siehe
-  Querschnitt). Darstellung aller Einstellungs-Sektionen mit sichtbarer
-  Trennung (Separator) und kurzer Überschrift siehe Querschnitt
-  „Darstellung im Menü Einstellungen" (User-Entscheid 2026-12-17).
-- Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
-  final prüfen.
-
-## Phase 10 — Sättigung
-
-- Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
-  0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
-  schließt sich nach „OK“ oder „Abbrechen“.
-
-## Phase 11 — Curves Transformation
+## Phase 14 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 12 — Generalised Hyperbolic Stretch (GHS)
+## Phase 15 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 13 — Arc-Sinus-Transformation
+## Phase 16 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 14 — Tilt
-
-- Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection)
-  und als Rechteck-Overlay anzeigen.
-
-## Phase 15 — Platesolve
+## Phase 17 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
   SH2 — eingebettete Katalogdatei im Repo) identifizieren und per Kreis-Overlay
   markieren und beschriften.
+
+## Backlog
+
+Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
+Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
+User-Anweisung.
+
+- *(leer — Einträge werden hier gesammelt)*
+- **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
+  Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).

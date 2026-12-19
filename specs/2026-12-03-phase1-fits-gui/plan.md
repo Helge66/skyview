@@ -24,7 +24,7 @@ drei Plattformen) sind verifiziert — Phase 0 ist abgeschlossen.
 - Sprachunterstützung: i18n-Scaffolding für Deutsch (Default) und Englisch;
   alle Dialoge ab dem ersten Fenster sprachfähig.
 - Menüleisten-Grundgerüst mit Platzhalter-Einträgen (Menüpunkte werden in
-  Phasen 2–7 verdrahtet).
+  Phasen 2–17 verdrahtet).
 
 ## AG2 — GUI-Grundgerüst
 
