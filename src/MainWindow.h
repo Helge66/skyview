@@ -14,9 +14,11 @@ class QAction;
 class QCheckBox;
 class QDoubleSpinBox;
 class QLabel;
+class QPushButton;
 class QScrollArea;
 class QSpinBox;
 class QTimer;
+class QToolBar;
 class HistogramWidget;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
@@ -58,7 +60,7 @@ public:
     void openStretchDialog();
     void applyManualStretch(const MtfStretch::Parameters &p, int channelMask); // Live-Vorschau ab Arbeitsbild
     void applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask); // „Anwenden": kumulativ
-    void setAutoStretch(bool on);
+    void setAutoStretch(bool on, bool persist = true);
     bool autoStretch() const { return m_autoStretch; }
     void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
     bool linkedAutoStretch() const { return m_linkedAutoStretch; }
@@ -66,6 +68,10 @@ public:
     bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
     void setPixelValuesVisible(bool on); // Phase 7: Pixelanzeige (Messen) an/aus
     bool pixelValuesVisible() const { return m_pixelValuesVisible; } // Phase 7: für Tests
+    void setStarsVisible(bool on); // Phase 8 AG2: Sterne-Detection Toggle (UI only, keine Funktion bis Phase 10)
+    bool starsVisible() const { return m_starsVisible; } // Phase 8 AG2: für Tests
+    QStringList imageFilesInWorkingDir() const; // Phase 8 AG3: lesbare Bilder im Arbeitsverzeichnis (sortiert)
+    void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
@@ -80,13 +86,13 @@ private:
     void refreshView();
     void scheduleHistogramUpdate(); // Phase 6 AG2: Debounce 300 ms (Querschnitt)
     void updateHistogramBar();      // Phase 6 AG2: Histogramm des angezeigten Bildes
-    void setHistogramBarVisible(bool on);
+    void setHistogramBarVisible(bool on, bool persist = true);
     void setHistogramLogScale(bool on);
     void setHistogramHeight(int px);
     void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
     void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
     QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
-    void setClippingVisible(bool on);       // Phase 6 AG5
+    void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
     void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
     void applyClippingToView();             // Phase 6 AG5: an ImageView durchreichen
@@ -139,4 +145,16 @@ private:
     QLabel *m_pixelLabel = nullptr;          // Anzeige rechts in der Werkzeugleiste
     QAction *m_pixelAction = nullptr;        // Toolbar-Action des Labels (Sichtbarkeit)
     bool m_pixelValuesVisible = true;        // Default an (persistiert QSettings, User-Entscheid 2026-12-18)
+
+    // Phase 8 AG1: Werkzeugleisten-Grundgerüst (Layout, Funktion in AG2–AG4)
+    QToolBar *m_toolBar = nullptr;
+    QPushButton *m_autoStretchBtn = nullptr; // Toggle „A“ (Autostretch, AG2)
+    QPushButton *m_histogramBtn = nullptr;   // Toggle „H“ (Histogramm, AG2)
+    QPushButton *m_clippingBtn = nullptr;    // Toggle roter Punkt (Clipping, AG2)
+    QPushButton *m_starsBtn = nullptr;       // Toggle Stern (Sterne-Detection, AG2)
+    QPushButton *m_prevBtn = nullptr;        // Bildwechsel „<“ (AG3)
+    QPushButton *m_nextBtn = nullptr;        // Bildwechsel „>“ (AG3)
+    QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
+
+    bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
 };

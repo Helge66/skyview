@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-19
+
+- Phase 8 abgeschlossen (Release 0.8.0): Werkzeugleiste unten mit Toggle-Buttons
+  (A/H/●/★), zentriertem Bildwechsel < / > (Wrap-Around), Werkzeugmenü (🖌,
+  Platzhalter) und Pixelanzeige rechts; Persistierungsregel für Toggles
+  (User-Entscheid 2026-12-19); CTest 7/7 grün
+  (feature/2026-12-19-phase8-toolbar)
+
+## 2026-12-19
+
+- Phase 8 (Werkzeugleiste, Branch feature/2026-12-19-phase8-toolbar): AG1
+  Werkzeugleisten-Grundgerüst (Toggle-Gruppe A/H/●/★ links, zentriert < >,
+  ⚙ Werkzeugmenü, Pixelanzeige rechts); AG2 Toggle-Buttons mit Shortcuts
+  Strg+A/H/C/Shift+S verknüpft, Persistierungsregel (Button nicht persistiert,
+  ändert nicht Menü-Checkbox — User-Entscheid 2026-12-19); AG3 Bildwechsel
+  < / > mit Wrap-Around im Arbeitsverzeichnis; AG5 Unit-Tests toolBarToggles +
+  toolBarImageNavigation; CTest 7/7 grün
+
 ## 2026-12-18
 
 - Specs (User-Entscheid 2026-12-18): **Phasen umstrukturiert** in

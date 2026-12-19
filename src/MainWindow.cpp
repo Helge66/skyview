@@ -9,9 +9,13 @@
 #include <QDoubleSpinBox>
 #include <QFont>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPainter>
+#include <QPixmap>
+#include <QPushButton>
 #include <QSpinBox>
 #include <QWidgetAction>
 #include <QMessageBox>
@@ -232,7 +236,7 @@ void MainWindow::setupMenuBar()
     auto *autoStretchAction = new QWidgetAction(stretchMenu);
     autoStretchAction->setDefaultWidget(autoStretchRow);
     stretchMenu->addAction(autoStretchAction);
-    connect(autoCheck, &QCheckBox::toggled, this, &MainWindow::setAutoStretch);
+    connect(autoCheck, &QCheckBox::toggled, this, [this](bool on) { setAutoStretch(on, /*persist=*/true); }); // Menü persistiert (Querschnitt)
     connect(linkedCheck, &QCheckBox::toggled, this, &MainWindow::setLinkedAutoStretch);
     settingsMenu->addSeparator(); // nächste Sektion (Overlay) sichtbar getrennt
 
@@ -270,7 +274,7 @@ void MainWindow::setupMenuBar()
     auto *histAction = new QWidgetAction(overlayMenu);
     histAction->setDefaultWidget(histRow);
     overlayMenu->addAction(histAction);
-    connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramBarVisible);
+    connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setHistogramBarVisible(on, /*persist=*/true); }); // Menü persistiert
     connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
     connect(m_histogram16BitCheck, &QCheckBox::toggled, this, &MainWindow::setHistogram16Bit); // 2026-12-18
     connect(m_histogramCombCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramCombFilter); // 2026-12-18
@@ -304,7 +308,7 @@ void MainWindow::setupMenuBar()
     auto *clipAction = new QWidgetAction(overlayMenu);
     clipAction->setDefaultWidget(clipRow);
     overlayMenu->addAction(clipAction);
-    connect(m_clippingVisibleCheck, &QCheckBox::toggled, this, &MainWindow::setClippingVisible);
+    connect(m_clippingVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setClippingVisible(on, /*persist=*/true); }); // Menü persistiert
     connect(m_clipBlackSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingBlackPct);
     connect(m_clipWhiteSpin, &QDoubleSpinBox::valueChanged, this, &MainWindow::setClippingWhitePct);
 
@@ -388,6 +392,11 @@ void MainWindow::setupViewShortcuts()
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_A), [this] { setAutoStretch(!m_autoStretch); });
     // 2026-12-18: Histogramm-Leiste an/aus auf Strg+H (zuvor F2 geplant, User-Entscheid)
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_H), [this] { setHistogramBarVisible(!m_histogramVisible); });
+    // Phase 8 AG2: Clipping an/aus auf Strg+C (User-Entscheid 2026-12-18)
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_C), [this] { setClippingVisible(!m_clippingVisible); });
+    // Phase 8 AG2: Sterne-Detection an/aus auf Strg+Shift+S (User-Entscheid 2026-12-18;
+    // zuvor Strg+S — Kollision mit Speichern, Speichern unter wechselt auf Strg+Alt+S)
+    addShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S), [this] { setStarsVisible(!m_starsVisible); });
     // Phase 7: Pixelanzeige (Messen) an/aus auf Strg+P (User-Entscheid 2026-12-18;
     // zuvor Strg+M, da Strg+P zuvor Einpassen belegte — Entscheid 2026-12-18: Strg+P
     // geht an die Pixelanzeige, Einpassen wechselt auf Strg+L)
@@ -396,16 +405,73 @@ void MainWindow::setupViewShortcuts()
 
 void MainWindow::setupToolBar()
 {
-    QToolBar *toolBar = new QToolBar(tr("Werkzeuge"), this);
-    toolBar->setObjectName(QStringLiteral("toolsToolBar"));
-    addToolBar(Qt::BottomToolBarArea, toolBar); // Werkzeugleiste unten (AG2)
-    QAction *placeholder = toolBar->addAction(tr("(Platzhalter)"));
-    placeholder->setEnabled(false);
+    // Phase 8 AG1: Werkzeugleisten-Grundgerüst — Layout von links nach rechts:
+    // Toggle-Gruppe (A/H/Clipping/Sterne) | stretch | < > | stretch | Werkzeugmenü | Pixelanzeige
+    m_toolBar = new QToolBar(tr("Werkzeuge"), this);
+    m_toolBar->setObjectName(QStringLiteral("toolsToolBar"));
+    addToolBar(Qt::BottomToolBarArea, m_toolBar); // Werkzeugleiste unten
+
+    // Toggle-Buttons links (checkable; Funktion/Verknüpfung in AG2)
+    m_autoStretchBtn = new QPushButton(tr("A"), m_toolBar);
+    m_autoStretchBtn->setObjectName(QStringLiteral("autoStretchBtn"));
+    m_autoStretchBtn->setCheckable(true);
+    m_autoStretchBtn->setToolTip(tr("Autostretch an/aus (Strg+A)"));
+    m_toolBar->addWidget(m_autoStretchBtn);
+
+    m_histogramBtn = new QPushButton(tr("H"), m_toolBar);
+    m_histogramBtn->setObjectName(QStringLiteral("histogramBtn"));
+    m_histogramBtn->setCheckable(true);
+    m_histogramBtn->setToolTip(tr("Histogramm an/aus (Strg+H)"));
+    m_toolBar->addWidget(m_histogramBtn);
+
+    // Clipping: Icon roter Punkt
+    m_clippingBtn = new QPushButton(m_toolBar);
+    m_clippingBtn->setObjectName(QStringLiteral("clippingBtn"));
+    m_clippingBtn->setCheckable(true);
+    QPixmap redDot(12, 12);
+    redDot.fill(Qt::transparent);
+    {
+        QPainter p(&redDot);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setBrush(Qt::red);
+        p.setPen(Qt::NoPen);
+        p.drawEllipse(1, 1, 10, 10);
+    }
+    m_clippingBtn->setIcon(QIcon(redDot));
+    m_clippingBtn->setToolTip(tr("Clipping an/aus (Strg+C)"));
+    m_toolBar->addWidget(m_clippingBtn);
+
+    // Sterne-Detection: Icon Stern
+    m_starsBtn = new QPushButton(QStringLiteral("★"), m_toolBar);
+    m_starsBtn->setObjectName(QStringLiteral("starsBtn"));
+    m_starsBtn->setCheckable(true);
+    m_starsBtn->setToolTip(tr("Sterne-Detection an/aus (Strg+Shift+S)"));
+    m_toolBar->addWidget(m_starsBtn);
+
+    // Zentriert: Bildwechsel < > (Funktion in AG3)
+    auto *leftStretch = new QWidget(m_toolBar);
+    leftStretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(leftStretch);
+    m_prevBtn = new QPushButton(QStringLiteral("<"), m_toolBar);
+    m_prevBtn->setObjectName(QStringLiteral("prevBtn"));
+    m_prevBtn->setToolTip(tr("Vorheriges Bild im Arbeitsverzeichnis"));
+    m_toolBar->addWidget(m_prevBtn);
+    m_nextBtn = new QPushButton(QStringLiteral(">"), m_toolBar);
+    m_nextBtn->setObjectName(QStringLiteral("nextBtn"));
+    m_nextBtn->setToolTip(tr("Nächstes Bild im Arbeitsverzeichnis"));
+    m_toolBar->addWidget(m_nextBtn);
+    auto *rightStretch = new QWidget(m_toolBar);
+    rightStretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(rightStretch);
+
+    // Werkzeugmenü (AG4: reiner Platzhalter ohne Popup, User-Entscheid 2026-12-19)
+    m_toolsMenuBtn = new QPushButton(QStringLiteral("🖌"), m_toolBar);
+    m_toolsMenuBtn->setObjectName(QStringLiteral("toolsMenuBtn"));
+    m_toolsMenuBtn->setToolTip(tr("Werkzeugmenü"));
+    m_toolBar->addWidget(m_toolsMenuBtn);
+
     // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
-    auto *stretch = new QWidget(toolBar);
-    stretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    toolBar->addWidget(stretch);
-    m_pixelLabel = new QLabel(toolBar);
+    m_pixelLabel = new QLabel(m_toolBar);
     m_pixelLabel->setObjectName(QStringLiteral("pixelLabel"));
     // User-Entscheid 2026-12-18: R/G/B übereinander (3 Zeilen), Schrift klein (8 pt)
     m_pixelLabel->setMinimumWidth(70);
@@ -413,11 +479,26 @@ void MainWindow::setupToolBar()
     QFont pixelFont = m_pixelLabel->font();
     pixelFont.setPointSize(8);
     m_pixelLabel->setFont(pixelFont);
-    m_pixelAction = toolBar->addWidget(m_pixelLabel);
+    m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
     // Sichtbarkeit über die Action steuern — QToolBar zeigt Widgets beim
     // Anzeigen der Leiste sonst unabhängig von setVisible() erneut an.
     m_pixelAction->setVisible(m_pixelValuesVisible);
     m_pixelLabel->setVisible(m_pixelValuesVisible);
+
+    // Phase 8 AG2: Toggle-Buttons mit Zustand verknüpfen. Button-Klick persistiert
+    // NICHT (User-Entscheid 2026-12-19), Shortcut/Menu persistiert (Default true).
+    connect(m_autoStretchBtn, &QPushButton::toggled, this, [this](bool on) { setAutoStretch(on, /*persist=*/false); });
+    connect(m_histogramBtn, &QPushButton::toggled, this, [this](bool on) { setHistogramBarVisible(on, /*persist=*/false); });
+    connect(m_clippingBtn, &QPushButton::toggled, this, [this](bool on) { setClippingVisible(on, /*persist=*/false); });
+    connect(m_starsBtn, &QPushButton::toggled, this, [this](bool on) { setStarsVisible(on); });
+    connect(m_prevBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(-1); });
+    connect(m_nextBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(+1); });
+
+    // Initialer Zustand: Default aus Overlay-Einstellungen (nicht persistiert in Toolbar)
+    m_autoStretchBtn->setChecked(m_autoStretch);
+    m_histogramBtn->setChecked(m_histogramVisible);
+    m_clippingBtn->setChecked(m_clippingVisible);
+    m_starsBtn->setChecked(false); // Sterne-Detection: immer aus beim Start
 }
 
 void MainWindow::setupHistogramBar()
@@ -486,15 +567,24 @@ void MainWindow::updateHistogramBar()
     m_histogramBar->show();
 }
 
-void MainWindow::setHistogramBarVisible(bool on)
+void MainWindow::setHistogramBarVisible(bool on, bool persist)
 {
     m_histogramVisible = on;
-    QSettings settings;
-    settings.setValue(QStringLiteral("overlay/histogramVisible"), on); // persistiert (Querschnitt)
-    // Schalter synchronisieren (Signal blockiert gegen Rekursion).
-    if (m_histogramVisibleCheck && m_histogramVisibleCheck->isChecked() != on) {
-        const QSignalBlocker b(m_histogramVisibleCheck);
-        m_histogramVisibleCheck->setChecked(on);
+    if (persist) { // Phase 8 AG2 (User-Entscheid 2026-12-19): nur Menü/Shortcut persistiert,
+                   // Toolbar-Button nicht (persist=false)
+        QSettings settings;
+        settings.setValue(QStringLiteral("overlay/histogramVisible"), on);
+        // Menü-Checkbox nur bei Menü/Shortcut-Änderung syncen — Toolbar-Button
+        // ändert die Menü-Checkbox NICHT (User-Entscheid 2026-12-19).
+        if (m_histogramVisibleCheck && m_histogramVisibleCheck->isChecked() != on) {
+            const QSignalBlocker b(m_histogramVisibleCheck);
+            m_histogramVisibleCheck->setChecked(on);
+        }
+    }
+    // Phase 8 AG2: Toolbar-Toggle synchronisieren (nicht persistiert, Default aus QSettings)
+    if (m_histogramBtn && m_histogramBtn->isChecked() != on) {
+        const QSignalBlocker b(m_histogramBtn);
+        m_histogramBtn->setChecked(on);
     }
     updateHistogramBar(); // Sichtbarkeitswechsel sofort, Inhalt ggf. per Debounce
 }
@@ -559,14 +649,23 @@ void MainWindow::setHistogramHeight(int px)
         m_histogramBar->setFixedHeight(m_histogramHeight);
 }
 
-void MainWindow::setClippingVisible(bool on)
+void MainWindow::setClippingVisible(bool on, bool persist)
 {
     m_clippingVisible = on;
-    QSettings settings;
-    settings.setValue(QStringLiteral("overlay/clippingVisible"), on); // persistiert (Querschnitt)
-    if (m_clippingVisibleCheck && m_clippingVisibleCheck->isChecked() != on) {
-        const QSignalBlocker b(m_clippingVisibleCheck);
-        m_clippingVisibleCheck->setChecked(on);
+    if (persist) { // Phase 8 AG2 (User-Entscheid 2026-12-19): nur Menü/Shortcut persistiert
+        QSettings settings;
+        settings.setValue(QStringLiteral("overlay/clippingVisible"), on);
+        // Menü-Checkbox nur bei Menü/Shortcut-Änderung syncen — Toolbar-Button
+        // ändert die Menü-Checkbox NICHT (User-Entscheid 2026-12-19).
+        if (m_clippingVisibleCheck && m_clippingVisibleCheck->isChecked() != on) {
+            const QSignalBlocker b(m_clippingVisibleCheck);
+            m_clippingVisibleCheck->setChecked(on);
+        }
+    }
+    // Phase 8 AG2: Toolbar-Toggle synchronisieren
+    if (m_clippingBtn && m_clippingBtn->isChecked() != on) {
+        const QSignalBlocker b(m_clippingBtn);
+        m_clippingBtn->setChecked(on);
     }
     applyClippingToView();
 }
@@ -702,6 +801,34 @@ bool MainWindow::openFile(const QString &path)
     return true;
 }
 
+QStringList MainWindow::imageFilesInWorkingDir() const
+{
+    // Phase 8 AG3: alle von skyview lesbaren Bilder im Arbeitsverzeichnis, sortiert.
+    QStringList filters;
+    for (const QString &ext : ImageIO::supportedExtensions())
+        filters << QStringLiteral("*.") + ext;
+    QDir dir(m_workingDir);
+    return dir.entryList(filters, QDir::Files, QDir::Name);
+}
+
+void MainWindow::loadAdjacentImage(int direction)
+{
+    // Phase 8 AG3: Bildwechsel < / > im Arbeitsverzeichnis mit Wrap-Around
+    // (User-Entscheid 2026-12-19). Dirty-Flag-Rückfrage + Busy-Cursor in openFile.
+    if (m_workingDir.isEmpty() || !m_document)
+        return;
+    const QStringList files = imageFilesInWorkingDir();
+    if (files.isEmpty())
+        return;
+    const QString current = QFileInfo(m_document->sourcePath()).fileName();
+    int index = files.indexOf(current);
+    if (index < 0)
+        index = 0;
+    // Wrap-Around: am Ende wieder zum Anfang, am Anfang zum Ende
+    index = (index + direction + files.size()) % files.size();
+    openFile(QDir(m_workingDir).absoluteFilePath(files.at(index)));
+}
+
 void MainWindow::refreshView()
 {
     // Zoom bleibt erhalten, solange sich die Bildgröße nicht ändert
@@ -817,18 +944,35 @@ void MainWindow::openStretchDialog()
     dialog->setPreviewImage(m_document->image()); // Phase 5: initiales Histogramm
 }
 
-void MainWindow::setAutoStretch(bool on)
+void MainWindow::setStarsVisible(bool on)
+{
+    // Phase 8 AG2: Sterne-Detection — nur Toggle-UI ohne Funktion (User-Entscheid
+    // 2026-12-19; eigentliche Peak-Detection folgt in Phase 10). Nicht persistiert.
+    m_starsVisible = on;
+    if (m_starsBtn && m_starsBtn->isChecked() != on) {
+        const QSignalBlocker b(m_starsBtn);
+        m_starsBtn->setChecked(on);
+    }
+}
+
+void MainWindow::setAutoStretch(bool on, bool persist)
 {
     m_autoStretch = on;
-    {
+    if (persist) { // Phase 8 AG2 (User-Entscheid 2026-12-19): nur Menü/Shortcut persistiert
         QSettings settings;
-        settings.setValue(QStringLiteral("autostretch/enabled"), on); // persistiert (Querschnitt: alle Einstellungen)
+        settings.setValue(QStringLiteral("autostretch/enabled"), on);
+        // Phase 6 AG1: Checkbox in Einstellungen → Autostretch nur bei Menü/Shortcut
+        // syncen (signals blockiert) — Toolbar-Button ändert die Menü-Checkbox NICHT
+        // (User-Entscheid 2026-12-19).
+        if (m_autoStretchCheck && m_autoStretchCheck->isChecked() != on) {
+            const QSignalBlocker blocker(m_autoStretchCheck);
+            m_autoStretchCheck->setChecked(on);
+        }
     }
-    // Phase 6 AG1: Checkbox in Einstellungen → Autostretch synchronisieren
-    // (signals blockiert, damit setChecked nicht erneut setAutoStretch feuert).
-    if (m_autoStretchCheck && m_autoStretchCheck->isChecked() != on) {
-        const QSignalBlocker blocker(m_autoStretchCheck);
-        m_autoStretchCheck->setChecked(on);
+    // Phase 8 AG2: Toolbar-Toggle synchronisieren
+    if (m_autoStretchBtn && m_autoStretchBtn->isChecked() != on) {
+        const QSignalBlocker blocker(m_autoStretchBtn);
+        m_autoStretchBtn->setChecked(on);
     }
     if (!m_document)
         return;

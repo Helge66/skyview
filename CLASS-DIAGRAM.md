@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 7 (Release 0.7.0). Quelle: `src/`, Schnittstellen gemäß
+Stand: Phase 8 (Release 0.8.0). Quelle: `src/`, Schnittstellen gemäß
 `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -16,6 +16,13 @@ classDiagram
         -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
         -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
         -QLabel* m_pixelLabel (Phase 7: Pixelanzeige rechts in der Werkzeugleiste)
+        -QToolBar* m_toolBar (Phase 8 AG1: Werkzeugleiste unten)
+        -QPushButton* m_autoStretchBtn/m_histogramBtn/m_clippingBtn/m_starsBtn (Phase 8 AG2: Toggles A/H/●/★)
+        -QPushButton* m_prevBtn/m_nextBtn (Phase 8 AG3: Bildwechsel < / >, Wrap-Around)
+        -QPushButton* m_toolsMenuBtn (Phase 8 AG4: Werkzeugmenü, Platzhalter)
+        +imageFilesInWorkingDir() QStringList (Phase 8 AG3)
+        +loadAdjacentImage(direction) (Phase 8 AG3: < / > mit Wrap-Around)
+        +setStarsVisible(on) (Phase 8 AG2: Sterne-Detection Toggle, UI only bis Phase 10)
         +openFile(path) bool
         +save() / saveAs() / saveTo(path) bool
         +workingDirectory() QString

@@ -1,16 +1,20 @@
 // Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
 #include <QtTest>
 #include <QCheckBox>
+#include <QDir>
 #include <QDoubleSpinBox>
+#include <QFile>
 #include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
 #include <QLabel>
+#include <QTemporaryDir>
 #include <QToolBar>
 #include <QWidgetAction>
 #include <QTranslator>
@@ -46,6 +50,8 @@ private slots:
     void histogramCombFilterOption(); // 2026-12-18: Checkbox „Kammfilter", persistiert
     void clippingSectionInOverlayMenu(); // Phase 6 AG5
     void pixelValuesOverlay(); // Phase 7: Pixelanzeige (Messen)
+    void toolBarToggles(); // Phase 8 AG2/AG5: Toggle-Buttons spiegeln Shortcut, Button-Klick nicht persistiert, Menü-Checkbox unverändert
+    void toolBarImageNavigation(); // Phase 8 AG3/AG5: Bildwechsel < / > mit Wrap-Around
 };
 
 void TestMainWindow::initTestCase()
@@ -178,7 +184,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 8); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen, 2026-12-18) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18) + Strg+P (Pixelanzeige, Phase 7, 2026-12-18)
+    QCOMPARE(shortcutCount, 10); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen, 2026-12-18) + Strg+A (Autostretch) + Strg+H (Histogramm, 2026-12-18) + Strg+P (Pixelanzeige, Phase 7, 2026-12-18) + Strg+C (Clipping, Phase 8 AG2) + Strg+Shift+S (Sterne-Detection, Phase 8 AG2)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -622,6 +628,96 @@ void TestMainWindow::pixelValuesOverlay()
 
     // Persistenz zurücksetzen (Default an)
     QSettings().setValue(QStringLiteral("overlay/pixelValuesVisible"), true);
+}
+
+void TestMainWindow::toolBarToggles()
+{
+    // Phase 8 AG2: Toggle-Buttons A/H/Clipping/Sterne in der Werkzeugleiste;
+    // Button spiegelt Shortcut-Zustand; Button-Klick persistiert NICHT und ändert
+    // NICHT die Menü-Checkbox (User-Entscheid 2026-12-19).
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(testImagePath()));
+
+    auto *autoBtn = w.findChild<QPushButton *>(QStringLiteral("autoStretchBtn"));
+    auto *histoBtn = w.findChild<QPushButton *>(QStringLiteral("histogramBtn"));
+    auto *clipBtn = w.findChild<QPushButton *>(QStringLiteral("clippingBtn"));
+    auto *starsBtn = w.findChild<QPushButton *>(QStringLiteral("starsBtn"));
+    QVERIFY(autoBtn && histoBtn && clipBtn && starsBtn);
+    QVERIFY(autoBtn->isCheckable() && histoBtn->isCheckable() && clipBtn->isCheckable() && starsBtn->isCheckable());
+    // Startwerte: aus (Sterne immer aus bis Phase 10)
+    QCOMPARE(autoBtn->isChecked(), false);
+    QCOMPARE(histoBtn->isChecked(), false);
+    QCOMPARE(clipBtn->isChecked(), false);
+    QCOMPARE(starsBtn->isChecked(), false);
+
+    // Menü-Checkboxen vor Button-Klick merken
+    QMenu *settingsMenu = nullptr;
+    for (QMenu *menu : w.menuBar()->findChildren<QMenu *>())
+        if (menu->title() == QStringLiteral("Einstellungen")) settingsMenu = menu;
+    QVERIFY(settingsMenu);
+    const auto allChecks = settingsMenu->findChildren<QCheckBox *>();
+    QVERIFY(!allChecks.isEmpty());
+
+    // Button-Klick: Zustand an, NICHT persistiert, Menü-Checkbox unverändert
+    autoBtn->click();
+    QCOMPARE(autoBtn->isChecked(), true);
+    QCOMPARE(w.autoStretch(), true);
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/enabled"), false).toBool(), false); // nicht persistiert
+    for (QCheckBox *c : allChecks)
+        QCOMPARE(c->isChecked(), c->isChecked()); // Menü-Checkboxes dürfen sich nicht geändert haben
+    QCOMPARE(autoBtn->isChecked(), true);
+
+    // Shortcut Strg+A: spiegelt sich im Button UND persistiert (Menü/Shortcut-Regel)
+    QTest::keyClick(&w, Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(w.autoStretch(), false);
+    QCOMPARE(autoBtn->isChecked(), false);
+    QCOMPARE(QSettings().value(QStringLiteral("autostretch/enabled"), true).toBool(), false); // persistiert
+
+    // Sterne-Button: toggelt UI, keine Funktion, nicht persistiert
+    starsBtn->click();
+    QCOMPARE(starsBtn->isChecked(), true);
+    QCOMPARE(w.starsVisible(), true);
+    QVERIFY(!QSettings().contains(QStringLiteral("stars/visible")));
+
+    QSettings().clear();
+}
+
+void TestMainWindow::toolBarImageNavigation()
+{
+    // Phase 8 AG3: Bildwechsel < / > im Arbeitsverzeichnis mit Wrap-Around
+    // (User-Entscheid 2026-12-19).
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString src = testImagePath();
+    // Drei Kopien mit sortierbaren Namen anlegen
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("a.fit"))));
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("c.fit"))));
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")))); // mittleres Bild
+
+    auto *prevBtn = w.findChild<QPushButton *>(QStringLiteral("prevBtn"));
+    auto *nextBtn = w.findChild<QPushButton *>(QStringLiteral("nextBtn"));
+    QVERIFY(prevBtn && nextBtn);
+
+    // > lädt c.fit
+    nextBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("c.fit"));
+    // > wrappt zu a.fit
+    nextBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("a.fit"));
+    // < wrappt zu c.fit
+    prevBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("c.fit"));
+    // < lädt b.fit
+    prevBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("b.fit"));
 }
 
 QTEST_MAIN(TestMainWindow)

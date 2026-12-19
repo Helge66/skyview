@@ -104,6 +104,14 @@ Shortcuts immer aktuell halten, siehe `specs/roadmap.md` Querschnitt):
   (R/G/B 0,000–1,000, 3 Nachkommastellen, **übereinander in drei Zeilen, 8 pt**;
   Graustufen R=G=B) — an/aus per **Strg+P** oder Checkbox „Pixel“ in
   Einstellungen → Overlay → Sektion „Messen“ (Default **an**).
+- **Werkzeugleiste (Phase 8):** unten im Hauptfenster — links Toggle-Buttons
+  **A** (Autostretch), **H** (Histogramm), **●** (Clipping, rot), **★**
+  (Sterne-Detection, Funktion folgt in Phase 10); zentriert **<** **>**
+  (vorheriges/nächstes Bild im Arbeitsverzeichnis, Wrap-Around); rechts daneben
+  **🖌** (Werkzeugmenü, vorläufig ohne Funktion); ganz rechts die Pixelanzeige.
+  Toggle-Buttons übernehmen beim Start den persistierten Menü-Wert; ein Klick
+  auf einen Button wird nicht persistiert und ändert nicht die Menü-Checkbox
+  (User-Entscheid 2026-12-19).
 - Alle Einstellungen (inkl. Autostretch unter Einstellungen → Stretch) werden
   persistiert (QSettings). Sektionen im Menü „Einstellungen" sind sichtbar
   getrennt und tragen zentrierte Kurzüberschriften.

@@ -93,7 +93,11 @@ vorausgesetzt:
 - **Einstellungen (global, User-Entscheid 2026-12-16):** Alle Einstellungen
   im Menü „Einstellungen" werden via QSettings persistiert (plattformüblich) —
   unabhängig davon, ob die Änderung über das Menü oder über einen Shortcut
-  erfolgt. **Untermenü Einstellungen → Overlay:** zentrales Menü für änderbare
+  erfolgt. **Ausnahme (User-Entscheid 2026-12-19):** Toolbar-Toggle-Buttons
+  (Phase 8) übernehmen beim Start den persistierten Menü-Wert; ihre eigene
+  Änderung wird nicht persistiert und ändert **nicht** die Menü-Checkbox
+  (Button und Menü sind nach dem Start entkoppelt); Änderung über Menü oder
+  Shortcut persistiert und spiegelt sich im Button. **Untermenü Einstellungen → Overlay:** zentrales Menü für änderbare
   Default-Einstellungen der Overlays. Eine Sektion pro Overlay; zukünftige
   Overlays bzw. Anzeige-Panels ergänzen dort ihre Parameter (z. B. Histogramm:
   an/aus, linear/log10, Höhe 40–480 px Default 120 px; Clipping: Schwarzpunkt-/
@@ -368,8 +372,12 @@ Platesolve 17).
 
 **Werkzeugleiste (unten):** Die Werkzeugleiste enthält von links nach rechts:
 
-- **Toggle-Buttons (ohne Persistierung — Zustand wird nicht via QSettings
-  gespeichert; Default beim Start aus den jeweiligen Overlay-Einstellungen):**
+- **Toggle-Buttons (Persistierungsregel User-Entscheid 2026-12-19:** Startwert
+  aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
+  Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
+  Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
+  Sterne-Detection bis Phase 10 immer aus beim Start, danach gleiche Regel
+  wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
   - **Histogramm** — Taste/Label `H`, An/Aus (verknüpft mit Shortcut Strg+H,
@@ -387,7 +395,8 @@ Platesolve 17).
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
   gemäß Phase 2)
 - **Rechts neben Bildwechsel:** kleiner Button **Werkzeugmenü** (Icon
-  Schraubenschlüssel, vorläufig ohne Funktion)
+  Pinsel, vorläufig ohne Funktion; User-Entscheid 2026-12-19: Pinsel statt
+  Schraubenschlüssel)
 - **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, drei Zeilen RGB,
   8 pt
 
@@ -479,3 +488,15 @@ User-Anweisung.
 - *(leer — Einträge werden hier gesammelt)*
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
+- **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
+  (90°/180°/270°); setzt Dirty-Flag (Manipulation).
+- **Bildbearbeitung: Spiegeln** — horizontal und vertikal; setzt Dirty-Flag
+  (Manipulation).
+- **Ausgestaltung Werkzeugmenü** — Inhalt des Werkzeugmenü-Buttons (Phase 8,
+  Icon Pinsel) festlegen und umsetzen.
+- **Pixelmathematik** — Bildpunkt-Rechenoperationen (z. B. Addition,
+  Subtraktion, Multiplikation, Division mit Konstante oder zweitem Bild) auf
+  die 16-Bit-Pipeline; setzt Dirty-Flag (Manipulation).
+- **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
+  (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
+  Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.

@@ -23,11 +23,18 @@ Werkzeugleiste ist vorhanden.
 
 ## AG2 — Toggle-Buttons (A / H / Clipping / Sterne)
 
-- Vier Toggle-Buttons mit Icons/Labels; kein QSettings-Eintrag für Zustand.
+- Vier Toggle-Buttons mit Icons/Labels.
 - Verknüpfung mit bestehenden Shortcut-Actions (Strg+A, Strg+H, Strg+C,
   Strg+Shift+S) — Button-Status spiegelt Action-Zustand.
+- **Persistierung (User-Entscheid 2026-12-19):** Startwert aus persistierten
+  Menü-Einstellungen; Änderung über Button nicht persistiert UND ändert nicht
+  die Menü-Checkbox (Button/Menü nach Start entkoppelt); Änderung über Menü
+  oder Shortcut persistiert und spiegelt sich im Button. Im Setter: QSettings
+  und Menü-Checkbox nur bei persist=true (Menü/Shortcut), Button-Sync immer.
 - Sterne-Detection: **nur Toggle-UI ohne Funktion** (User-Entscheid
-  2026-12-19; eigentliche Funktion folgt in Phase 10).
+  2026-12-19; eigentliche Funktion folgt in Phase 10); bis dahin immer aus
+  beim Start, nicht persistiert. Ab Phase 10 gleiche Persistierungsregel wie
+  andere Toggles.
 - Default beim Start aus Overlay-Einstellungen (Autostretch aus, Histogramm
   aus, Clipping aus, Sterne aus).
 
@@ -40,8 +47,8 @@ Werkzeugleiste ist vorhanden.
 
 ## AG4 — Werkzeugmenü-Button
 
-- Button mit Schraubenschlüssel-Icon, **reiner Platzhalter ohne Popup**
-  (User-Entscheid 2026-12-19).
+- Button mit Pinsel-Icon, **reiner Platzhalter ohne Popup**
+  (User-Entscheid 2026-12-19; Icon 2026-12-19: Pinsel statt Schraubenschlüssel).
 
 ## AG5 — Tests und Doku
 
