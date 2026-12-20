@@ -2,6 +2,8 @@
 
 #include <memory>
 
+#include <QHash>
+#include <QList>
 #include <QMainWindow>
 
 #include "MtfStretch.h" // Phase 4: MTF-Parameter
@@ -20,6 +22,7 @@ class QScrollArea;
 class QSpinBox;
 class QTimer;
 class QToolBar;
+class QTranslator;
 class HistogramWidget;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
@@ -57,6 +60,14 @@ public:
     static QString aboutText();
     void showAbout();
 
+    // Phase 9 AG3: Sprachwahl (Einstellungen → Allgemein → Sektion „Sprache“).
+    // Default = Systemsprache (Fallback Deutsch); explizite Wahl persistiert (QSettings).
+    static void initLanguage(const QString &lang);   // Start: Translatoren installieren (nicht persistiert)
+    static void applyLanguage(const QString &lang, bool persist); // Translatoren live tauschen (+persistieren)
+    static QString language();                     // aktuelle UI-Sprache („de“/„en“)
+    void onLanguageChanged();                       // UI live neu übersetzen (Menüleiste/Werkzeugleiste)
+    void retranslateUi();                           // Menüleiste + Werkzeugleiste neu aufbauen (tr-Texte)
+
     // Phase 4: Manueller Stretch / Autostretch (testbar ohne modalen Dialog).
     void openStretchDialog();
     void applyManualStretch(const MtfStretch::Parameters &p, int channelMask); // Live-Vorschau ab Arbeitsbild
@@ -81,6 +92,7 @@ protected:
 private:
     void setupMenuBar();
     void setupToolBar();
+    void setupToolbarVisibilitySection(QMenu *generalMenu); // Phase 9 AG4
     void setupViewShortcuts(); // Phase 6 AG1: Kurzbefehle regelkonform Strg+1–4/Strg+P/Strg+A
     void setupHistogramBar();   // Phase 6 AG2: Histogramm-Leiste im Hauptfenster
     void applyInitialGeometry();
@@ -170,4 +182,17 @@ private:
     // Einstellungen → Stretch/Overlay (User-Entscheid 2026-12-19, keine Redundanz
     // unter „Funktionen“); Sterne-Sektion: Checkbox + Shortcut Strg+Shift+S.
     QCheckBox *m_starsVisibleCheck = nullptr; // Einstellungen → Overlay → Sektion „Sternanalyse“
+
+    // Phase 9 AG3: Einstellungen → Allgemein → Sektion „Sprache“
+    QAction *m_langDeAction = nullptr; // „Deutsch“ (checkable, exklusiv)
+    QAction *m_langEnAction = nullptr; // „English“ (checkable, exklusiv)
+
+    // Phase 9 AG4: Einstellungen → Allgemein → Sektion „Werkzeugleiste“ —
+    // Sichtbarkeit einzelner Toolbar-Buttons (persistiert QSettings, Default sichtbar)
+    void applyToolbarVisibility(const QString &key, bool on);
+    QHash<QString, QCheckBox *> m_toolVisChecks;    // QSettings-Key -> Checkbox
+    QHash<QString, QList<QAction *>> m_toolVisActions; // QSettings-Key -> Toolbar-Actions
+    static QTranslator *s_appTranslator;  // skyview_<lang>.qm (App-Texte)
+    static QTranslator *s_qtTranslator;   // qtbase_<lang>.qm (Qt-Standard-Buttons)
+    static QString s_language;            // „de“/„en“
 };

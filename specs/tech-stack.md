@@ -43,7 +43,9 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - **Programm-Icon:** eigenes Icon (`resources/icon.svg`, Motiv: Nachthimmel
   mit Sternen und Teleskop), eingebettet als Qt-Ressource; plattformspezifisch
   `icon.ico` (Windows, in die exe via .rc) und `icon.icns` (macOS).
-- UI-Sprachen: **Deutsch (Default)** und **Englisch**.
+- UI-Sprachen: **Deutsch** und **Englisch**; Default = **Systemspracheinstellung**
+  (Fallback Deutsch, User-Entscheid 2026-12-19); Wahl über
+  Einstellungen → Allgemein → Sektion „Sprache" (Phase 9).
 - Alle Dialogfenster werden in der gewählten UI-Sprache ausgegeben —
   einschließlich **Text, Buttons und Fehlermeldungen**. Auch die
   Qt-Standard-Buttons (OK, Abbrechen, Ja, Nein …) werden über die
@@ -55,7 +57,8 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 - Jede Funktion (Menüpunkt) und jedes Ein-/Ausschalten ist über einen
   Shortcutkey aufrufbar (roadmap.md Querschnitt): Strg/Alt/Shift + Buchstabe
   oder Zahl, oder F1–F12 (falls frei). Neue Shortcutkeys nur mit Zustimmung des
-  Users. Individuelle Belegung: Einstellungen → Tastaturkurzbefehle.
+  Users. **Individuelle Belegung gibt es nicht** — Shortcutkeys sind fest im
+  Programm vorgegeben (User-Entscheid 2026-12-19, Phase 9 AG5 gestrichen).
 
 ### Belegung
 

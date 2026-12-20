@@ -6,6 +6,7 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QApplication>
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QFont>
@@ -29,6 +30,10 @@
 #include <QSettings>
 #include <QTimer>
 #include <QToolBar>
+#include <QTranslator>
+#include <QLocale>
+#include <QLibraryInfo>
+#include <QEvent>
 
 #include "ErrorDialog.h"
 #include "Histogram.h"
@@ -137,7 +142,89 @@ public:
         QProxyStyle::drawControl(element, option, painter, widget);
     }
 };
+// Phase 9 AG3: Default-Sprache = Systemspracheinstellung (de/en, Fallback Deutsch).
+QString systemDefaultLanguage()
+{
+    const QString lang = QLocale::system().name().left(2); // z. B. "de_DE" -> "de"
+    return lang == QStringLiteral("en") ? QStringLiteral("en") : QStringLiteral("de");
+}
 } // namespace
+
+// Phase 9 AG3: Translatoren (app + qtbase) — static, leben bis App-Ende.
+QTranslator *MainWindow::s_appTranslator = nullptr;
+QTranslator *MainWindow::s_qtTranslator = nullptr;
+QString MainWindow::s_language = QStringLiteral("de");
+
+QString MainWindow::language()
+{
+    return s_language;
+}
+
+void MainWindow::initLanguage(const QString &lang)
+{
+    // Ressource :/i18n/skyview_i18n.qrc ist in skyview_core (statische Lib) —
+    // ohne Q_INIT_RESOURCE würde der Linker das qrc-Objekt in Test-Binaries drop.
+    Q_INIT_RESOURCE(skyview_i18n);
+    applyLanguage(lang, /*persist=*/false);
+}
+
+void MainWindow::applyLanguage(const QString &lang, bool persist)
+{
+    // Phase 9 AG3 (User-Entscheid 2026-12-19): Default Systemsprache, Fallback
+    // Deutsch; explizite Wahl persistiert (QSettings) und gewinnt gegenüber System.
+    const QString l = (lang == QLatin1String("en")) ? QStringLiteral("en") : QStringLiteral("de");
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("language"), l);
+    }
+    if (l == s_language && s_appTranslator)
+        return; // nichts zu tun (beim Start bereits installiert)
+    if (s_appTranslator) {
+        QApplication::removeTranslator(s_appTranslator);
+        delete s_appTranslator;
+        s_appTranslator = nullptr;
+    }
+    if (s_qtTranslator) {
+        QApplication::removeTranslator(s_qtTranslator);
+        delete s_qtTranslator;
+        s_qtTranslator = nullptr;
+    }
+    s_language = l;
+    s_appTranslator = new QTranslator;
+    if (s_appTranslator->load(QStringLiteral(":/i18n/skyview_%1.qm").arg(l)))
+        QApplication::installTranslator(s_appTranslator);
+    // Qt-Standard-Buttons (OK, Abbrechen, …) lokalisieren (tech-stack.md)
+    s_qtTranslator = new QTranslator;
+    const QString qtDir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+    if (s_qtTranslator->load(QStringLiteral("qtbase_%1.qm").arg(l), qtDir))
+        QApplication::installTranslator(s_qtTranslator);
+}
+
+void MainWindow::onLanguageChanged()
+{
+    // Live-Wechsel (User-Entscheid 2026-12-19): Menüleiste + Werkzeugleiste neu
+    // aufbauen (tr()-Texte), dann LanguageChange an alle Top-Level-Widgets
+    // (offene Dialoge) senden.
+    retranslateUi();
+    QEvent ev(QEvent::LanguageChange);
+    const auto tops = QApplication::topLevelWidgets();
+    for (QWidget *w : tops)
+        QCoreApplication::sendEvent(w, &ev);
+}
+
+void MainWindow::retranslateUi()
+{
+    const auto oldMenus = menuBar()->findChildren<QMenu *>();
+    menuBar()->clear();
+    for (QMenu *m : oldMenus)
+        m->deleteLater(); // NICHT qDeleteAll: das löschende Action-Objekt hängt selbst in einem alten Menü (Signal läuft noch)
+    setupMenuBar();
+    if (m_toolBar)
+        removeToolBar(m_toolBar);
+    setupToolBar();
+    if (m_document)
+        setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(m_document->sourcePath()).fileName()));
+}
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -291,6 +378,31 @@ void MainWindow::setupMenuBar()
     // gekettet>" (Spec Phase 8 — unbedingt in einer Zeile, aus Funktionen hierher
     // verschoben). Default: Autostretch aus, linked aus = ungerkettet.
     QMenu *settingsMenu = menuBar()->addMenu(tr("Einstellungen"));
+    // Phase 9 AG3 (User-Entscheid 2026-12-19): Untermenü „Allgemein" als ERSTES
+    // Untermenü (Reihenfolge: Allgemein, Stretch, Overlay) mit Sektion „Sprache“.
+    QMenu *generalMenu = settingsMenu->addMenu(tr("Allgemein"));
+    menuHeading(generalMenu, tr("Sprache"));
+    auto *langGroup = new QActionGroup(generalMenu);
+    langGroup->setExclusive(true);
+    m_langDeAction = generalMenu->addAction(tr("Deutsch"));
+    m_langDeAction->setCheckable(true);
+    m_langDeAction->setChecked(s_language == QStringLiteral("de"));
+    langGroup->addAction(m_langDeAction);
+    connect(m_langDeAction, &QAction::triggered, this, [this] {
+        applyLanguage(QStringLiteral("de"), /*persist=*/true); // explizite Wahl persistiert
+        onLanguageChanged();
+    });
+    m_langEnAction = generalMenu->addAction(tr("English"));
+    m_langEnAction->setCheckable(true);
+    m_langEnAction->setChecked(s_language == QStringLiteral("en"));
+    langGroup->addAction(m_langEnAction);
+    connect(m_langEnAction, &QAction::triggered, this, [this] {
+        applyLanguage(QStringLiteral("en"), /*persist=*/true);
+        onLanguageChanged();
+    });
+    // Phase 9 AG4: Sektion „Werkzeugleiste“ (Sichtbarkeit einzelner Buttons)
+    setupToolbarVisibilitySection(generalMenu);
+    settingsMenu->addSeparator(); // nächste Sektion (Stretch) sichtbar getrennt
     // Menü „Stretch" mit darinliegender Sektion „Stretch" (User-Entscheid
     // 2026-12-17): auto + linked in einer Zeile; „Autostretch" heißt hier
     // „auto". Steuert nur den Autostretch.
@@ -572,6 +684,47 @@ void MainWindow::setupViewShortcuts()
     // Die Shortcuts bleiben fensterweit wirksam, weil die Actions in der Menüleiste liegen.
 }
 
+// Phase 9 AG4 (User-Entscheid 2026-12-19): Einstellungen → Allgemein → Sektion
+// „Werkzeugleiste“ — pro Toolbar-Button eine persistierte Checkbox (Default sichtbar).
+void MainWindow::setupToolbarVisibilitySection(QMenu *generalMenu)
+{
+    generalMenu->addSeparator();
+    menuHeading(generalMenu, tr("Werkzeugleiste"));
+    auto *row = new QWidget(generalMenu);
+    auto *layout = new QVBoxLayout(row);
+    layout->setContentsMargins(6, 2, 6, 2);
+    auto addCheck = [this, row, layout](const QString &label, const QString &key) {
+        auto *cb = new QCheckBox(label, row);
+        cb->setChecked(QSettings().value(QStringLiteral("toolbar/") + key, true).toBool()); // Default sichtbar
+        layout->addWidget(cb);
+        m_toolVisChecks.insert(key, cb);
+        connect(cb, &QCheckBox::toggled, this, [this, key](bool on) {
+            QSettings().setValue(QStringLiteral("toolbar/") + key, on); // persistiert (Querschnitt)
+            applyToolbarVisibility(key, on);
+        });
+    };
+    addCheck(tr("Autostretch (A)"), QStringLiteral("autoStretch"));
+    addCheck(tr("Histogramm (H)"), QStringLiteral("histogram"));
+    addCheck(tr("Clipping (●)"), QStringLiteral("clipping"));
+    addCheck(tr("Sternanalyse (★)"), QStringLiteral("stars"));
+    addCheck(tr("Bildwechsel (< >)"), QStringLiteral("imageNav")); // beide Buttons gemeinsam
+    addCheck(tr("Werkzeugmenü (🖌)"), QStringLiteral("toolsMenu"));
+    // KEINE Pixelanzeige-Checkbox hier (User-Entscheid 2026-12-19): redundant zu
+    // Einstellungen → Overlay → Sektion „Messen“ (Checkbox „Pixel“ steuert die Anzeige).
+    auto *rowAction = new QWidgetAction(generalMenu);
+    rowAction->setDefaultWidget(row);
+    generalMenu->addAction(rowAction);
+}
+
+void MainWindow::applyToolbarVisibility(const QString &key, bool on)
+{
+    // Sichtbarkeit über die Toolbar-Action steuern (QToolBar zeigt Widgets sonst erneut an)
+    const auto actions = m_toolVisActions.value(key);
+    for (QAction *a : actions)
+        if (a)
+            a->setVisible(on);
+}
+
 void MainWindow::setupToolBar()
 {
     // Phase 8 AG1: Werkzeugleisten-Grundgerüst — Layout von links nach rechts:
@@ -585,13 +738,13 @@ void MainWindow::setupToolBar()
     m_autoStretchBtn->setObjectName(QStringLiteral("autoStretchBtn"));
     m_autoStretchBtn->setCheckable(true);
     m_autoStretchBtn->setToolTip(tr("Autostretch an/aus (Strg+A)"));
-    m_toolBar->addWidget(m_autoStretchBtn);
+    m_toolVisActions[QStringLiteral("autoStretch")] = { m_toolBar->addWidget(m_autoStretchBtn) }; // Phase 9 AG4
 
     m_histogramBtn = new QPushButton(tr("H"), m_toolBar);
     m_histogramBtn->setObjectName(QStringLiteral("histogramBtn"));
     m_histogramBtn->setCheckable(true);
     m_histogramBtn->setToolTip(tr("Histogramm an/aus (Strg+H)"));
-    m_toolBar->addWidget(m_histogramBtn);
+    m_toolVisActions[QStringLiteral("histogram")] = { m_toolBar->addWidget(m_histogramBtn) }; // Phase 9 AG4
 
     // Clipping: Icon roter Punkt
     m_clippingBtn = new QPushButton(m_toolBar);
@@ -608,14 +761,14 @@ void MainWindow::setupToolBar()
     }
     m_clippingBtn->setIcon(QIcon(redDot));
     m_clippingBtn->setToolTip(tr("Clipping an/aus (Strg+C)"));
-    m_toolBar->addWidget(m_clippingBtn);
+    m_toolVisActions[QStringLiteral("clipping")] = { m_toolBar->addWidget(m_clippingBtn) }; // Phase 9 AG4
 
     // Sterne-Detection: Icon Stern
     m_starsBtn = new QPushButton(QStringLiteral("★"), m_toolBar);
     m_starsBtn->setObjectName(QStringLiteral("starsBtn"));
     m_starsBtn->setCheckable(true);
     m_starsBtn->setToolTip(tr("Sterne-Detection an/aus (Strg+Shift+S)"));
-    m_toolBar->addWidget(m_starsBtn);
+    m_toolVisActions[QStringLiteral("stars")] = { m_toolBar->addWidget(m_starsBtn) }; // Phase 9 AG4
 
     // Zentriert: Bildwechsel < > (Funktion in AG3)
     auto *leftStretch = new QWidget(m_toolBar);
@@ -624,11 +777,12 @@ void MainWindow::setupToolBar()
     m_prevBtn = new QPushButton(QStringLiteral("<"), m_toolBar);
     m_prevBtn->setObjectName(QStringLiteral("prevBtn"));
     m_prevBtn->setToolTip(tr("Vorheriges Bild im Arbeitsverzeichnis"));
-    m_toolBar->addWidget(m_prevBtn);
+    QAction *prevAction = m_toolBar->addWidget(m_prevBtn);
     m_nextBtn = new QPushButton(QStringLiteral(">"), m_toolBar);
     m_nextBtn->setObjectName(QStringLiteral("nextBtn"));
     m_nextBtn->setToolTip(tr("Nächstes Bild im Arbeitsverzeichnis"));
-    m_toolBar->addWidget(m_nextBtn);
+    QAction *nextAction = m_toolBar->addWidget(m_nextBtn);
+    m_toolVisActions[QStringLiteral("imageNav")] = { prevAction, nextAction }; // Phase 9 AG4: < und > gemeinsam
     auto *rightStretch = new QWidget(m_toolBar);
     rightStretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_toolBar->addWidget(rightStretch);
@@ -637,7 +791,7 @@ void MainWindow::setupToolBar()
     m_toolsMenuBtn = new QPushButton(QStringLiteral("🖌"), m_toolBar);
     m_toolsMenuBtn->setObjectName(QStringLiteral("toolsMenuBtn"));
     m_toolsMenuBtn->setToolTip(tr("Werkzeugmenü"));
-    m_toolBar->addWidget(m_toolsMenuBtn);
+    m_toolVisActions[QStringLiteral("toolsMenu")] = { m_toolBar->addWidget(m_toolsMenuBtn) }; // Phase 9 AG4
 
     // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
     m_pixelLabel = new QLabel(m_toolBar);
@@ -649,6 +803,8 @@ void MainWindow::setupToolBar()
     pixelFont.setPointSize(8);
     m_pixelLabel->setFont(pixelFont);
     m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
+    // Phase 9 AG4: Pixelanzeige NICHT in der Werkzeugleiste-Sektion (redundant zu
+    // Overlay → Messen); Sichtbarkeit läuft weiter über m_pixelAction/setPixelValuesVisible.
     // Sichtbarkeit über die Action steuern — QToolBar zeigt Widgets beim
     // Anzeigen der Leiste sonst unabhängig von setVisible() erneut an.
     m_pixelAction->setVisible(m_pixelValuesVisible);
@@ -668,6 +824,11 @@ void MainWindow::setupToolBar()
     m_histogramBtn->setChecked(m_histogramVisible);
     m_clippingBtn->setChecked(m_clippingVisible);
     m_starsBtn->setChecked(false); // Sterne-Detection: immer aus beim Start
+
+    // Phase 9 AG4: persistierte Sichtbarkeit der Toolbar-Buttons anwenden
+    // (Default alle sichtbar; Checkboxen aus Einstellungen → Allgemein → Werkzeugleiste)
+    for (auto it = m_toolVisChecks.begin(); it != m_toolVisChecks.end(); ++it)
+        applyToolbarVisibility(it.key(), it.value()->isChecked());
 }
 
 void MainWindow::setupHistogramBar()

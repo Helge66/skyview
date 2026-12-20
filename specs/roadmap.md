@@ -32,7 +32,8 @@ vorausgesetzt:
   Schließen gemerkte Größe wird nach einem Neustart wieder angenommen.
 - Fehlerbehandlung: alle Fehler im Klartext mit Angabe der fehlerliefernden
   Funktion; die Anzeige ist bestätigungspflichtig und schließt nach Bestätigung.
-- Sprachunterstützung: Deutsch (Default) und Englisch; alle Dialoge sind ab dem
+- Sprachunterstützung: Deutsch und Englisch; Default = **Systemspracheinstellung**
+  (Fallback Deutsch, User-Entscheid 2026-12-19); alle Dialoge sind ab dem
   ersten Fenster sprachfähig. Dialogfenster werden samt Text, Buttons
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
@@ -417,11 +418,16 @@ Platesolve 17).
 - **Datei-Menü mit Shortcuts (User-Entscheid 2026-12-18):** Öffnen **Strg+O**,
   Speichern **Strg+S**, Speichern unter **Strg+Alt+S** (zuvor Strg+Shift+S —
   seit 2026-12-18 an Sterne-Detection vergeben).
-- Einstellungen-Menü: **Sprachwahl** (nach Neuauswahl und Bestätigung werden
-  alle Dialoge in der neuen Sprache ausgegeben — de/en-Sprachdateien vorhanden,
-  Menü fehlt), **Werkzeugleiste**, **Tastaturkurzbefehle** (globale
-  Shortcut-Regel gemäß Querschnitt: jede Funktion per Shortcutkey aufrufbar,
-  neue Shortcutkeys nur mit User-Zustimmung).
+- Einstellungen-Menü (User-Entscheid 2026-12-19): Menüreihenfolge **Allgemein,
+  Stretch, Overlay**. Untermenü **Allgemein** mit Sektion **„Sprache“**:
+  **Sprachwahl** de/en — Default = **Systemspracheinstellung** (Fallback
+  Deutsch); nach der Auswahl werden alle Dialoge **sofort live** in der neuen
+  Sprache ausgegeben und die Wahl via QSettings persistiert (de/en-Sprachdateien
+  vorhanden). Ebenfalls unter Allgemein: Sektion **Werkzeugleiste**.
+  **AG5 „Tastaturkurzbefehle“ ist gestrichen** (User-Entscheid 2026-12-19):
+  Shortcutkeys sind fest im Programm vorgegeben (Dokumentation in der
+  Shortcut-Tabelle `README.md`); Änderungen der Belegung nur mit User-Zustimmung
+  gemäß globaler Shortcut-Regel.
 
 ## Phase 10 — Sternenerkennung (Star Detection)
 
@@ -491,6 +497,11 @@ Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
 Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
+- **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
+  gewünscht (2026-12-19):** Analyse und Umsetzung einer besseren Lösung —
+  der Kammfilter (D-Medianfilter, Fenster 3 gegen Kammeffekt, nur Anzeige,
+  wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie
+  erwartet; Ursache analysieren und verbesserte Variante umsetzen.
 - **Fehler: Histogramm bei Anzeige von Mono-Bildern (2026-12-19):** Wird ein
   Monobild angezeigt, soll nur **ein** Histogramm-Graph angezeigt werden
   (schwarz). Wird im Menü MTF-Transformation ein oder mehrere Kanäle zur

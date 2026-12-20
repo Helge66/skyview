@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.19)
-project(skyview VERSION 0.8.0 LANGUAGES CXX)
+project(skyview VERSION 0.9.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -132,7 +132,9 @@ foreach(QM_FILE IN LISTS SKYVIEW_QM_FILES)
   file(APPEND ${SKYVIEW_QRC} "  <file alias=\"${QM_NAME}\">${QM_FILE}</file>\n")
 endforeach()
 file(APPEND ${SKYVIEW_QRC} "</qresource>\n</RCC>\n")
-target_sources(skyview PRIVATE ${SKYVIEW_QRC})
+# i18n-Ressourcen in skyview_core (nicht nur in der exe), damit auch die
+# Unit-Tests (tst_*) die .qm-Dateien unter :/i18n/ finden (Phase 9 AG3: Live-Sprachwechsel testen).
+target_sources(skyview_core PRIVATE ${SKYVIEW_QRC})
 set_source_files_properties(${SKYVIEW_QRC} PROPERTIES OBJECT_DEPENDS "${SKYVIEW_QM_FILES}")
 
 # Unit-Tests (Qt Test) — siehe specs/tech-stack.md "Test und Validierung"

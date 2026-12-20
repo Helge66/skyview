@@ -72,6 +72,11 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
 - **Bild öffnen:** Datei → Öffnen… (Filter auf Bildformate, im Dialog auf
   „Alle Dateien (*)" umstellbar) oder Datei direkt über die Dateizuordnung
   öffnen.
+- **Sprache (Phase 9):** Einstellungen → Allgemein → Sektion „Sprache":
+  Deutsch/Englisch wählbar; Default = Systemsprache (Fallback Deutsch); nach
+  der Auswahl werden alle Dialoge sofort live in der neuen Sprache ausgegeben,
+  die Wahl wird persistiert. Menüreihenfolge in Einstellungen: Allgemein,
+  Stretch, Overlay.
 - **Speichern:** Datei → Speichern bzw. Speichern unter…
 - **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
   Auswahlfensters mit **Strg + linker Maustaste** (links nach rechts); Reset
@@ -134,6 +139,10 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   darunter, ohne Shortcut), **Strg+H**/**Strg+C**/**Strg+P** an den
   Sektionen Histogramm/Clipping/Messen unter Einstellungen → Overlay,
   **Strg+Shift+S** an der neuen Sektion „Sternanalyse“ unter Einstellungen → Overlay.
+  Einstellungen → Allgemein enthält außerdem die Sektionen **„Sprache“** (Sprachwahl)
+  und **„Werkzeugleiste“** (pro Toolbar-Button — A, H, Clipping, Sternanalyse, Bildwechsel,
+  Werkzeugmenü — eine persistierte Checkbox zum Ein-/Ausblenden, Default alle
+  sichtbar; die Pixelanzeige steuerst du wie bisher über Overlay → Messen → „Pixel“).
   Datei-Menü: Öffnen **Strg+O**, Speichern **Strg+S**, Speichern unter
   **Strg+Alt+S**.
 
@@ -163,8 +172,9 @@ Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S) — als grauer Hinwe
 **inline rechts direkt hinter der Funktions-Checkbox** sichtbar (bei Sektions-Zeilen
 als graues Label im Zeilen-Widget, da Qt für Widget-Actions keinen Hinweis malt);
 die Untermenüs (Stretch, Overlay)
-und die Einträge Sprachwahl / Werkzeugleiste / Tastaturkurzbefehle haben keine
-eigenen Shortcutkeys.
+und die Einträge Sprachwahl / Werkzeugleiste haben keine eigenen Shortcutkeys.
+Shortcutkeys sind fest im Programm vorgegeben (User-Entscheid 2026-12-19) —
+die aktuelle Belegung steht in dieser Shortcut-Tabelle.
 
 ## CI
 
@@ -186,3 +196,5 @@ Linux, Windows und macOS.
 - `specs/2026-12-13-phase5-histogram/` — Feature-Doku Phase 5
 - `specs/2026-12-13-phase6-overlays/` — Feature-Doku Phase 6
 - `specs/2026-12-18-phase7-pixelanzeige/` — Feature-Doku Phase 7 (Pixelanzeige/Messen)
+- `specs/2026-12-19-phase8-toolbar/` — Feature-Doku Phase 8 (Werkzeugleiste)
+- `specs/2026-12-19-phase9-menu-wiring/` — Feature-Doku Phase 9 (Menü-Verdrahtung)

@@ -2,9 +2,8 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QIcon>
-#include <QLibraryInfo>
+#include <QLocale>
 #include <QSettings>
-#include <QTranslator>
 
 #include "MainWindow.h"
 
@@ -32,23 +31,21 @@ int main(int argc, char *argv[])
                                  QStringLiteral("Zu öffnende Bilddatei (optional)"));
     parser.process(app);
 
+    // Phase 9 AG3 (User-Entscheid 2026-12-19): Default = Systemspracheinstellung
+    // (Fallback Deutsch); explizite Wahl (--lang oder Menü) wird persistiert und
+    // gewinnt gegenüber dem System. Translatoren installiert MainWindow::initLanguage.
     QSettings settings;
-    QString language = parser.value(QStringLiteral("lang"));
-    if (parser.isSet(QStringLiteral("lang")))
+    QString language;
+    if (parser.isSet(QStringLiteral("lang"))) {
+        language = parser.value(QStringLiteral("lang"));
         settings.setValue(QStringLiteral("language"), language);
-    else
-        language = settings.value(QStringLiteral("language"), QStringLiteral("de")).toString();
-
-    QTranslator translator;
-    if (translator.load(QStringLiteral(":/i18n/skyview_%1.qm").arg(language)))
-        app.installTranslator(&translator);
-
-    // Qt-Standard-Buttons (OK, Abbrechen, Ja, Nein …) lokalisieren —
-    // tech-stack.md: Dialoge samt Buttons in der gewählten UI-Sprache.
-    QTranslator qtTranslator;
-    const QString qtTranslationsDir = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
-    if (qtTranslator.load(QStringLiteral("qtbase_%1.qm").arg(language), qtTranslationsDir))
-        app.installTranslator(&qtTranslator);
+    } else if (settings.contains(QStringLiteral("language"))) {
+        language = settings.value(QStringLiteral("language")).toString();
+    } else {
+        const QString sys = QLocale::system().name().left(2); // z. B. "de_DE" -> "de"
+        language = (sys == QStringLiteral("en")) ? QStringLiteral("en") : QStringLiteral("de");
+    }
+    MainWindow::initLanguage(language);
 
     MainWindow window;
     window.show();

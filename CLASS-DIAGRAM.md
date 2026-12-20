@@ -28,6 +28,11 @@ classDiagram
         +workingDirectory() QString
         +openFileFilter() QString
         +versionString() / aboutText() QString
+        +initLanguage(lang) / applyLanguage(lang,persist) / language() QString (Phase 9 AG3: statische Sprachverwaltung, Translatoren + Live-Wechsel; Default Systemsprache, persistiert QSettings)
+        -QMenu* m_viewMenu (Phase 9 AG2: Menü „Anzeige“: Farbkanäle Strg+1–4, Einpassen Strg+L)
+        -QAction* m_channelRgbAction…m_channelBAction/m_fitModeAction (Phase 9 AG2)
+        -QAction* m_langDeAction/m_langEnAction (Phase 9 AG3: Allgemein → Sprache)
+        -QHash~QString,QCheckBox*~ m_toolVisChecks / -QHash~QString,QList~QAction*~~ m_toolVisActions (Phase 9 AG4: Allgemein → Werkzeugleiste, persistierte Button-Sichtbarkeit)
         +setHistogramBarVisible(on) / setHistogramLogScale(on) / setHistogramHeight(px)
         +setPixelValuesVisible(on) (Phase 7: Pixelanzeige an/aus, Strg+P seit 2026-12-18, zuvor Strg+M)
         +showZoomPercent() (Phase 6 AG4, nach Debounce 300 ms, 1 s sichtbar)

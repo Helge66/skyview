@@ -60,6 +60,8 @@ private slots:
     void phase9Ag2MenuEntries(); // Phase 9 AG2: alle Phase-6/7-Shortcuts als sichtbare Menüeinträge mit Hint
     void grayShortcutHintPaintedInFileMenu(); // Phase 9 AG2: Datei-Menü malt Shortcut grau + rechts (QProxyStyle greift)
     void grayHintPaintedInSectionRows(); // Phase 9 AG2: Sektions-Zeilen malen den Shortcut grau + rechtsbündig (Label im Row-Widget)
+    void languageSelectionAg3(); // Phase 9 AG3: Einstellungen → Allgemein → Sprache, Default System, live-Wechsel, persistiert
+    void toolBarVisibilityAg4(); // Phase 9 AG4: Allgemein → Werkzeugleiste, pro Button persistierte Checkbox
 };
 
 void TestMainWindow::initTestCase()
@@ -230,9 +232,21 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
             settingsMenu = menu;
     }
     QVERIFY2(settingsMenu != nullptr, "Einstellungen-Menü fehlt");
-    const auto checkBoxes = settingsMenu->findChildren<QCheckBox *>();
-    QVERIFY2(!checkBoxes.isEmpty(), "Autostretch-Checkbox fehlt im Einstellungen-Menü");
-    QCheckBox *autoCheck = checkBoxes.first(); // zuerst eingefügte Checkbox = Autostretch an/aus
+    // Autostretch-Checkbox liegt in der Zeile des Untermenüs „Stretch“ (nicht in Allgemein/AG4)
+    QMenu *stretchMenu = nullptr;
+    for (QAction *a : settingsMenu->actions())
+        if (a->menu() && a->menu()->title().contains(QStringLiteral("Stretch")))
+            stretchMenu = a->menu();
+    QVERIFY2(stretchMenu != nullptr, "Untermenü Stretch fehlt");
+    QCheckBox *autoCheck = nullptr;
+    for (QWidgetAction *wa : stretchMenu->findChildren<QWidgetAction *>()) {
+        if (wa->defaultWidget()) {
+            const auto cbs = wa->defaultWidget()->findChildren<QCheckBox *>();
+            if (!cbs.isEmpty())
+                autoCheck = cbs.first();
+        }
+    }
+    QVERIFY2(autoCheck != nullptr, "Autostretch-Checkbox fehlt in Einstellungen → Stretch");
 
     QCOMPARE(w.autoStretch(), false);
     QCOMPARE(autoCheck->isChecked(), false);
@@ -1015,6 +1029,139 @@ void TestMainWindow::grayHintPaintedInSectionRows()
         }
     }
     QCOMPARE(checkedRows, 5); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S)
+}
+
+void TestMainWindow::languageSelectionAg3()
+{
+    // Phase 9 AG3 (User-Entscheid 2026-12-19): Einstellungen → Allgemein (erstes
+    // Untermenü) → Sektion „Sprache“ mit Deutsch/English; Default = Systemsprache
+    // (Fallback Deutsch); Wechsel live + persistiert.
+    QSettings().clear();
+    MainWindow w;
+    // Test-Umgebung: QLocale::system() = "C" -> Fallback Deutsch
+    QCOMPARE(MainWindow::language(), QStringLiteral("de"));
+
+    QMenu *settingsMenu = nullptr;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("Einstellungen") || m->title() == QStringLiteral("Settings"))
+            settingsMenu = m;
+    QVERIFY2(settingsMenu != nullptr, "Menü Einstellungen fehlt");
+    // „Allgemein“ ist das ERSTE Untermenü (Reihenfolge: Allgemein, Stretch, Overlay)
+    QMenu *firstSub = nullptr;
+    for (QAction *a : settingsMenu->actions())
+        if (a->menu()) { firstSub = a->menu(); break; }
+    QVERIFY2(firstSub != nullptr, "Untermenü fehlt in Einstellungen");
+    QCOMPARE(firstSub->title(), QStringLiteral("Allgemein"));
+
+    // Sektion „Sprache“ mit checkable Deutsch/English; Default de angehakt
+    QAction *deAction = nullptr, *enAction = nullptr;
+    for (QAction *a : firstSub->actions()) {
+        if (!a->isEnabled() || a->isSeparator())
+            continue;
+        if (a->text() == QStringLiteral("Deutsch") || a->text() == QStringLiteral("German"))
+            deAction = a;
+        if (a->text() == QStringLiteral("English"))
+            enAction = a;
+    }
+    QVERIFY2(deAction && enAction, "Spracheinträge Deutsch/English fehlen in Allgemein");
+    QVERIFY(deAction->isCheckable() && enAction->isCheckable());
+    QVERIFY(deAction->isChecked());
+    QVERIFY(!enAction->isChecked());
+
+    // Live-Wechsel nach Englisch: persistiert + Menüleiste live neu übersetzt („Datei“ -> „File“)
+    enAction->trigger();
+    QCOMPARE(MainWindow::language(), QStringLiteral("en"));
+    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("en"));
+    bool hasFileMenu = false;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("File"))
+            hasFileMenu = true;
+    QVERIFY2(hasFileMenu, "Live-Retranslate: Menü „File“ (en) fehlt nach Sprachwechsel");
+    // zuvor in skyview_en.ts fehlender String (lupdate-Nachzug): „Anzeige“ -> „View“
+    bool hasViewMenu = false;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("View"))
+            hasViewMenu = true;
+    QVERIFY2(hasViewMenu, "en-Übersetzung „Anzeige“→„View“ fehlt (skyview_en.ts unvollständig?)");
+
+    // Zurück auf Deutsch
+    QMenu *settingsMenu2 = nullptr;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("Einstellungen"))
+            settingsMenu2 = m;
+    QVERIFY(settingsMenu2 != nullptr);
+    QMenu *general2 = nullptr;
+    for (QAction *a : settingsMenu2->actions())
+        if (a->menu() && (a->menu()->title() == QStringLiteral("Allgemein") || a->menu()->title() == QStringLiteral("General")))
+            general2 = a->menu();
+    QVERIFY(general2 != nullptr);
+    for (QAction *a : general2->actions())
+        if (a->text() == QStringLiteral("Deutsch"))
+            a->trigger();
+    QCOMPARE(MainWindow::language(), QStringLiteral("de"));
+    QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
+    QSettings().clear();
+}
+
+void TestMainWindow::toolBarVisibilityAg4()
+{
+    // Phase 9 AG4 (User-Entscheid 2026-12-19): Einstellungen → Allgemein → Sektion
+    // „Werkzeugleiste“ — pro Button eine persistierte Checkbox, Default alle sichtbar.
+    QSettings().clear();
+    MainWindow w;
+    QMenu *general = nullptr;
+    for (QMenu *m : w.menuBar()->findChildren<QMenu *>()) {
+        if (m->title() == QStringLiteral("Allgemein") || m->title() == QStringLiteral("General"))
+            general = m;
+    }
+    QVERIFY2(general != nullptr, "Untermenü Allgemein fehlt");
+    const auto checks = general->findChildren<QCheckBox *>();
+    int toolChecks = 0;
+    QCheckBox *histCheck = nullptr;
+    for (QCheckBox *c : checks) {
+        const QString t = c->text();
+        if (t.contains(QStringLiteral("Histogramm")) || t.contains(QStringLiteral("Histogram")))
+            histCheck = c;
+        if (t.contains(QStringLiteral("(A)")) || t.contains(QStringLiteral("(H)")) || t.contains(QStringLiteral("Clipping"))
+            || t.contains(QStringLiteral("★")) || t.contains(QStringLiteral("< >")) || t.contains(QStringLiteral("🖌")))
+            ++toolChecks;
+    }
+    QCOMPARE(toolChecks, 6); // A, H, Clipping, Sternanalyse, Bildwechsel, Werkzeugmenü (Pixelanzeige redundant zu Overlay → Messen)
+    QVERIFY(histCheck != nullptr);
+    QVERIFY(histCheck->isChecked()); // Default sichtbar
+
+    // Ausblenden persistiert und blendet die Toolbar-Action aus
+    histCheck->setChecked(false);
+    QCOMPARE(QSettings().value(QStringLiteral("toolbar/histogram"), true).toBool(), false);
+    QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QPushButton *histBtn = w.findChild<QPushButton *>(QStringLiteral("histogramBtn"));
+    QVERIFY(tb && histBtn);
+    bool actionHidden = false;
+    for (QAction *a : tb->actions())
+        if (qobject_cast<QWidgetAction *>(a) && qobject_cast<QWidgetAction *>(a)->defaultWidget() == histBtn && !a->isVisible())
+            actionHidden = true;
+    QVERIFY2(actionHidden, "Histogramm-Button muss nach Deselektieren unsichtbar sein");
+
+    // Neustart: persistierte Sichtbarkeit wird übernommen (Checkbox aus, Action hidden)
+    MainWindow w2;
+    QMenu *general2 = nullptr;
+    for (QMenu *m : w2.menuBar()->findChildren<QMenu *>())
+        if (m->title() == QStringLiteral("Allgemein"))
+            general2 = m;
+    QVERIFY(general2 != nullptr);
+    bool foundUnchecked = false;
+    for (QCheckBox *c : general2->findChildren<QCheckBox *>())
+        if ((c->text().contains(QStringLiteral("Histogramm")) || c->text().contains(QStringLiteral("Histogram"))) && !c->isChecked())
+            foundUnchecked = true;
+    QVERIFY2(foundUnchecked, "Nach Neustart muss die Histogramm-Checkbox deaktiviert sein (persistiert)");
+    QToolBar *tb2 = w2.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QPushButton *histBtn2 = w2.findChild<QPushButton *>(QStringLiteral("histogramBtn"));
+    bool hidden2 = false;
+    for (QAction *a : tb2->actions())
+        if (qobject_cast<QWidgetAction *>(a) && qobject_cast<QWidgetAction *>(a)->defaultWidget() == histBtn2 && !a->isVisible())
+            hidden2 = true;
+    QVERIFY2(hidden2, "Nach Neustart muss der Histogramm-Button unsichtbar sein (persistiert)");
+    QSettings().clear();
 }
 
 QTEST_MAIN(TestMainWindow)

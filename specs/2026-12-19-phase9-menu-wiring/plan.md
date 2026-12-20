@@ -41,28 +41,30 @@ Toggle-Buttons, Bildwechsel, Werkzeugmenü und Pixelanzeige ist vorhanden.
   für Widget-Actions keinen Hinweis malt.
 - „Beenden" bleibt **ohne Shortcut** (User-Entscheid 2026-12-19).
 
-## AG3 — Einstellungen → Sprachwahl
+## AG3 — Einstellungen → Allgemein → Sektion „Sprache“
 
-- Menüpunkt zur Sprachwahl (de/en) ergänzen; Wechsel **sofort nach Auswahl
-  (live)** (User-Entscheid 2026-12-19): QTranslator + qtbase_de.qm/
-  qtbase_en.qm gemäß `../tech-stack.md`, alle offenen Dialoge schalten
-  direkt um; Persistierung via QSettings.
+- Neues Untermenü **„Allgemein“** als ERSTES Untermenü von Einstellungen
+  (Menüreihenfolge: **Allgemein, Stretch, Overlay** — User-Entscheid
+  2026-12-19); darin Sektion „Sprache" mit der Sprachwahl de/en.
+- **Default = Systemspracheinstellung** (QLocale::system(), Fallback Deutsch,
+  User-Entscheid 2026-12-19); eine explizite Wahl wird via QSettings
+  persistiert und gewinnt gegenüber dem System.
+- Wechsel **sofort nach Auswahl (live)** (User-Entscheid 2026-12-19):
+  QTranslator + qtbase_de.qm/qtbase_en.qm gemäß `../tech-stack.md`, alle offenen
+  Dialoge schalten direkt um.
+- Sektion **Werkzeugleiste** (AG4) landet ebenfalls unter „Allgemein".
+- **AG5 (Tastaturkurzbefehle) ist gestrichen** (User-Entscheid 2026-12-19):
+  Shortcutkeys sind fest im Programm vorgegeben; kein Menüpunkt zur Belegung.
 
 ## AG4 — Einstellungen → Werkzeugleiste
 
 - **Sichtbarkeit einzelner Buttons** (User-Entscheid 2026-12-19): pro
-  Toolbar-Button (A/H/Clipping/Sterne/Bildwechsel/Werkzeugmenü/
-  Pixelanzeige) eine persistierte Checkbox zum Ein-/Ausblenden
-  (QSettings), Default alle sichtbar.
+  Toolbar-Button (A/H/Clipping/Sternanalyse/Bildwechsel/Werkzeugmenü) eine
+  persistierte Checkbox zum Ein-/Ausblenden (QSettings), Default alle sichtbar.
+  **Keine Pixelanzeige-Checkbox** (User-Entscheid 2026-12-19): redundant zu
+  Einstellungen → Overlay → Sektion „Messen“ (Checkbox „Pixel“).
 
-## AG5 — Einstellungen → Tastaturkurzbefehle
-
-- Dialog, der die **aktuelle Belegung nur anzeigt** (User-Entscheid
-  2026-12-19) — Belegung aus der Shortcut-Tabelle `README.md`; kein
-  Umbelegen (globale Shortcut-Regel: neue Shortcutkeys nur mit
-  User-Zustimmung).
-
-## AG6 — Tests und Doku
+## AG5 — Tests und Doku
 
 - Unit-Tests: Menü-Actions tragen korrekte Shortcuts, Sprachwahl
   persistiert, neue Menüeinträge verdrahtet.

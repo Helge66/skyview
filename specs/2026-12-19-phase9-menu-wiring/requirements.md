@@ -7,8 +7,9 @@ Branch: `feature/2026-12-19-phase9-menu-wiring`
 
 Umsetzung der **Phase 9** aus `../roadmap.md`: Menü-Verdrahtung —
 Shortcuts als graue Hinweise in den Menüpunkten, Datei-Menü mit
-Shortcuts, Einstellungen-Menü um Sprachwahl / Werkzeugleiste /
-Tastaturkurzbefehle ergänzen.
+Shortcuts, Einstellungen-Menü um Sprachwahl / Werkzeugleiste ergänzen.
+(AG5 „Tastaturkurzbefehle“ ist gestrichen — User-Entscheid 2026-12-19:
+Shortcutkeys sind fest im Programm vorgegeben.)
 
 Referenzen: `../mission.md` (Kernprinzipien), `../roadmap.md` (Phase 9 +
 Querschnitt), `../tech-stack.md` (Architektur, GUI, Shortcuts,
@@ -45,9 +46,8 @@ Versionierung).
    - **Sprachwahl** — nach Neuauswahl und Bestätigung werden alle Dialoge
      in der neuen Sprache ausgegeben (de/en-Sprachdateien vorhanden).
    - **Werkzeugleiste** — Einstellungen zur Werkzeugleiste (Phase 8).
-   - **Tastaturkurzbefehle** — globale Shortcut-Regel gemäß Querschnitt:
-     jede Funktion per Shortcutkey aufrufbar, neue Shortcutkeys nur mit
-     User-Zustimmung.
+   - ~~**Tastaturkurzbefehle**~~ — gestrichen (User-Entscheid 2026-12-19):
+     Shortcutkeys fest im Programm vorgegeben, Doku in Shortcut-Tabelle `README.md`.
 
 ## Entscheidungen (User-Entscheid 2026-12-19)
 
@@ -55,15 +55,17 @@ Versionierung).
   bzw. `QToolButton::setToolTip`) — kein eigenes Painting.
 - Alle Einstellungen der neuen Menüeinträge werden via QSettings
   persistiert (Querschnitt „Einstellungen (global)").
-- **Sprachwahl:** Wechsel **sofort nach Auswahl (live)** — QTranslator wird
-  direkt umgeschaltet, alle offenen Dialoge zeigen sofort die neue Sprache;
-  persistiert via QSettings.
+- **Sprachwahl (User-Entscheid 2026-12-19):** Menü **Einstellungen → Allgemein →
+  Sektion „Sprache"**; Menüreihenfolge Einstellungen = **Allgemein, Stretch,
+  Overlay**. Default = **Systemspracheinstellung** (Fallback Deutsch); explizite
+  Wahl persistiert via QSettings und gewinnt gegenüber dem System. Wechsel
+  **sofort nach Auswahl (live)** — QTranslator wird direkt umgeschaltet, alle
+  offenen Dialoge zeigen sofort die neue Sprache.
+- Sektion „Werkzeugleiste" (AG4) liegt ebenfalls unter „Allgemein"
+  (User-Entscheid 2026-12-19). AG5 (Tastaturkurzbefehle) ist gestrichen.
 - **Einstellungen → Werkzeugleiste:** **Sichtbarkeit einzelner Buttons** —
   pro Toolbar-Button (A/H/Clipping/Sterne/Bildwechsel/Werkzeugmenü/
   Pixelanzeige) einzeln ein-/ausblenden, persistiert via QSettings.
-- **Einstellungen → Tastaturkurzbefehle:** **nur Belegung anzeigen** —
-  Dialog zeigt die aktuelle Belegung (Shortcut-Tabelle `README.md`); kein
-  Umbelegen, konsistent mit der globalen Shortcut-Regel.
 - **Menü-Einträge für Phase-6/7-Shortcuts:** **alle** fensterweiten Actions
   (Strg+1–4, Strg+L, Strg+A, Strg+H, Strg+C, Strg+Shift+S, Strg+P) erhalten
   sichtbare Menü-Einträge in passenden Menüs.
@@ -90,6 +92,8 @@ Versionierung).
 - **Shortcutkeys unter Einstellungen (User-Entscheid 2026-12-19):** nur die
   Sektions-Zeilen tragen Shortcuts — Strg+A (Stretch), Strg+H (Histogramm),
   Strg+C (Clipping), Strg+P (Messen), Strg+Shift+S (Sterne). Die Untermenüs
-  (Stretch, Overlay) und die geplanten Einträge Sprachwahl / Werkzeugleiste /
-  Tastaturkurzbefehle (AG3–5) erhalten **keine** eigenen Shortcutkeys;
+  (Stretch, Overlay) und die Einträge Sprachwahl / Werkzeugleiste (AG3/AG4)
+  erhalten **keine** eigenen Shortcutkeys;
   „Link“ in Einstellungen → Stretch ebenfalls ohne Shortcut.
+- **Shortcutkeys fest vorgegeben** (User-Entscheid 2026-12-19): keine
+  individuelle Belegung; AG5 (Tastaturkurzbefehle) entfällt ersatzlos.

@@ -2,6 +2,51 @@
 
 ## 2026-12-19
 
+- Phase 9 abgeschlossen (Release 0.9.0): Menü-Verdrahtung — Datei-Menü
+  Strg+O/S/Alt+S, Menü „Anzeige“ (Strg+1–4, Strg+L), Shortcut-Hinweise grau
+  rechts (QProxyStyle + graue Labels in Sektions-Zeilen), Einstellungen →
+  Allgemein (Sprache: Default Systemsprache, live-Wechsel; Werkzeugleiste:
+  Button-Sichtbarkeit persistiert), Sektion „Sternanalyse" in Overlay,
+  AG5 Tastaturkurzbefehle gestrichen (Shortcuts fest vorgegeben);
+  CTest 7/7 grün (feature/2026-12-19-phase9-menu-wiring)
+
+## 2026-12-19
+
+- Spec (User-Entscheid 2026-12-19): **Phase 9 AG5 „Tastaturkurzbefehle“ gestrichen** —
+  Shortcutkeys sind fest im Programm vorgegeben (Doku: Shortcut-Tabelle README.md);
+  AG5 aus Phase-9-Spec, roadmap.md Phase 9 und tech-stack.md entfernt, AG6 → AG5
+  umnummeriert; globale Shortcut-Regel im Querschnitt bleibt unverändert
+
+## 2026-12-19
+
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG3
+  Sprachwahl — Einstellungen → **Allgemein** (erstes Untermenü; Reihenfolge
+  Allgemein, Stretch, Overlay) → Sektion „Sprache“ mit Deutsch/English
+  (User-Entscheid 2026-12-19). Default = **Systemsprache** (Fallback Deutsch),
+  explizite Wahl persistiert (QSettings) und gewinnt gegenüber System;
+  Wechsel **live** (Translator-Tausch + Menüleiste/Werkzeugleiste neu aufgebaut,
+  LanguageChange an Top-Level-Widgets); i18n-qrc in skyview_core verlagert +
+  Q_INIT_RESOURCE (sonst fehlen .qm in Test-Binaries); Unit-Test
+  languageSelectionAg3; CTest 7/7 grün
+- Phase 9 AG3 i18n-Fix: lupdate über alle Sources — 80 fehlende Strings in
+  skyview_en.ts übersetzt (en) bzw. Source übernommen (de); lrelease baut .qm neu;
+  Test prüft „Anzeige“→„View“ nach Live-Wechsel; CTest 7/7 grün
+- Phase 9 (Menü-Verdrahtung): AG4 — Einstellungen → Allgemein → Sektion
+  **„Werkzeugleiste“**: pro Toolbar-Button (A/H/Clipping/Sternanalyse/Bildwechsel/
+  Werkzeugmenü) persistierte Checkbox (QSettings `toolbar/<key>`,
+  Default sichtbar), Sichtbarkeit über die Toolbar-Actions, wird nach Neustart
+  übernommen (User-Entscheid 2026-12-19); Pixelanzeige-Checkbox entfernt — redundant
+  zu Overlay → Messen (User-Entscheid 2026-12-19); Unit-Test toolBarVisibilityAg4
+  (6 Checkboxen); CTest 7/7 grün
+
+## 2026-12-19
+
+- Spec Phase 9 AG3 (User-Entscheid 2026-12-19): Sprachwahl in
+  Einstellungen → **Allgemein** → Sektion **„Sprache“**; Default =
+  **Systemspracheinstellung** (Fallback Deutsch), Wahl persistiert und
+  gewinnt gegenüber System, Wechsel live; Menüreihenfolge Einstellungen:
+  **Allgemein, Stretch, Overlay** — in roadmap.md (Phase 9 + Querschnitt),
+  tech-stack.md, Phase-9-Spec und README dokumentiert
 - Doku-Regel (User-Entscheid 2026-12-19): README `## Kurzanleitung` ist die
   kurze, menschenlesbare Bedienungsbeschreibung; jede neue Bedienung durch den
   Anwender (Features, Menüs, Shortcuts, UI-Verhalten) wird dort sofort
