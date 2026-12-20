@@ -20,29 +20,43 @@ brew install cmake ninja qt6 cfitsio libtiff libheif libraw  # libheif inkl. ffm
 
 ### Windows
 
-- CMake + Ninja (z. B. `choco install cmake ninja`)
+- CMake und Visual Studio 2022 mit C++-Buildtools (MSVC); Ninja wird in der CI verwendet
 - Qt6 (z. B. `pip install aqtinstall` und
   `aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt`)
-- cfitsio (z. B. vcpkg: `vcpkg install cfitsio:x64-windows`)
-- Bildformat-Bibliotheken (Phase 2): `vcpkg install libtiff:x64-windows libheif:x64-windows libraw:x64-windows` (JPG/PNG/BMP über Qt, XISF mit eigenem Parser)
+- vcpkg mit `VCPKG_ROOT` als Pfad zum vcpkg-Verzeichnis
+- Bibliotheken (PowerShell):
+  `& "$env:VCPKG_ROOT\vcpkg.exe" install cfitsio:x64-windows tiff:x64-windows libheif:x64-windows libraw:x64-windows`
+  (JPG/PNG/BMP über Qt, XISF mit eigenem Parser)
 
 ## Build
+
+Unter Windows in PowerShell (für die VS-Code-Tasks muss `VCPKG_ROOT` ebenfalls
+in der Umgebung gesetzt sein):
+
+```powershell
+cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
+  "-DCMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64" `
+  "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows
+cmake --build build --config Debug
+```
+
+Unter Linux/macOS:
 
 ```sh
 cmake -S . -B build -G Ninja
 cmake --build build
 ```
 
-Ausführbare Datei: `build/skyview` (Linux/macOS) bzw. `build/Debug/skyview.exe` (Windows, Multi-Config).
+Ausführbare Datei: `build/skyview` (Linux/macOS), `build/Debug/skyview.exe`
+(Windows mit Visual-Studio-Generator) bzw. `build/skyview.exe` (Windows mit Ninja).
 
 ## Tests
 
 Unit-Tests (Qt Test, siehe `specs/tech-stack.md` „Test und Validierung"):
 
 ```sh
-cmake -S . -B build -G Ninja
-cmake --build build
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -C Debug --output-on-failure
 ```
 
 Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest gesetzt). In der CI laufen die Tests automatisch nach dem Build auf Linux, Windows und macOS.

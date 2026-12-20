@@ -26,10 +26,10 @@ void HistogramWidget::setHistogram(const Histogram::ChannelData16 &data)
 {
     // 65536 Bins, 16-Bit-Histogramm (2026-12-18)
     m_bins = Histogram::kBins16;
-    m_mono = QVector<quint32>(data.mono.begin(), data.mono.end());
-    m_r = QVector<quint32>(data.r.begin(), data.r.end());
-    m_g = QVector<quint32>(data.g.begin(), data.g.end());
-    m_b = QVector<quint32>(data.b.begin(), data.b.end());
+    m_mono = data.mono;
+    m_r = data.r;
+    m_g = data.g;
+    m_b = data.b;
     update();
 }
 

@@ -42,13 +42,17 @@ jobs:
           aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
           echo "CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64" >> "$GITHUB_ENV"
           # cfitsio über vcpkg
-          git clone https://github.com/microsoft/vcpkg C:\vcpkg
-          C:\vcpkg\bootstrap-vcpkg.bat
-          C:\vcpkg\vcpkg install cfitsio:x64-windows libtiff:x64-windows libheif:x64-windows libraw:x64-windows
-          echo "VCPKG_ROOT=C:\vcpkg" >> "$GITHUB_ENV"
+          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
+          git clone --depth 1 https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          & "$env:VCPKG_ROOT\vcpkg.exe" install cfitsio:x64-windows tiff:x64-windows libheif:x64-windows libraw:x64-windows
+          echo "VCPKG_ROOT=$env:VCPKG_ROOT" >> "$GITHUB_ENV"
 
       - name: CMake konfigurieren
-        run: cmake -S . -B build -G Ninja
+        run: >
+          cmake -S . -B build -G Ninja
+          "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
         run: cmake --build build
