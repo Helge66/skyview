@@ -4,7 +4,7 @@
 
 skyview ist ein Bilddatei-Viewer zur vorwiegend Darstellung von
 Astronomiebilddateien. Langfristig sollen alle Bildformate eingelesen, angezeigt
-und bearbeitet werden können (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW) — sowohl
+und bearbeitet werden können (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW) — sowohl
 Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten.
 
 ## Kernprinzipien
@@ -24,6 +24,22 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
 4. **Dateiauswahl mit Formatfilter.** Bei der Auswahl einer Bilddatei wird
    ein Filter der möglichen Bildformate (Extension) verwendet. Dieser Filter
    muss während der Auswahl auf alle Formate (*) umstellbar sein.
+5. **Verlustfreiheit in der Bearbeitungskette.** Vom Einlesen über das
+   Bearbeiten bis zum Ausgeben/Speichern darf kein Verlust in Auflösung oder
+   Qualität der Bildinformationen auftreten. Einzige Ausnahme ist die Anzeige
+   auf dem Monitor, die durch den Monitor vorgegeben ist.
+   Präzisierung (2026-12-17): Die 16-Bit-Pipeline quantisiert jede Streck-Ausgabe
+   auf 16-Bit-Ganzzahlen; **iteratives Strecken auf Basis dieser Ganzzahlen
+   führt zu Qualitätsverlusten durch die Auflösungsbegrenzung** (die
+   Quantisierung kumuliert mit jeder Anwendung). Autostretch wird daher immer
+   auf das unveränderte Original angewendet, nie auf ein gestrecktes
+   Zwischenprodukt.
+6. **Bedienungsanleitung in der README (2026-12-19).** In der `README.md` unter
+   `## Kurzanleitung` wird eine kurze, für Menschen lesbare Beschreibung der
+   Bedienung von skyview geführt. **Jede Änderung, die eine neue Bedienung
+   durch den Anwender erfährt (neue Features, Menüs, Shortcuts,
+   UI-Verhalten), wird dort sofort dokumentiert** — die Kurzanleitung ist
+   immer aktuell zu halten (siehe auch `roadmap.md` Querschnitt).
 
 ## Erfolg sieht so aus
 

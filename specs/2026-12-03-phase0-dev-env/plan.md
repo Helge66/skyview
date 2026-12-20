@@ -15,12 +15,17 @@ Aufgabengruppen in Umsetzungsreihenfolge. Referenzen: `../mission.md`,
   `.github/workflows/`.
 - Leeres Hauptprogramm (Hallo-Fenster oder Konsole) als Build-Nachweis.
 
-## AG2 — Abhängigkeiten (Qt6, cfitsio)
+## AG2 — Abhängigkeiten (Qt6, cfitsio, Phase-2-Bibliotheken)
 
 - Qt6 pro Plattform über System-/Paketverwaltung installieren und per
-  `find_package(Qt6 REQUIRED COMPONENTS Widgets)` einbinden.
+  `find_package(Qt6 REQUIRED COMPONENTS Widgets Test)` einbinden (Test für
+  Unit-Tests, siehe `../tech-stack.md` „Test und Validierung").
 - cfitsio als Systempaket installieren und per `find_library`/`find_path`
   einbinden.
+- Phase-2-Bildformat-Bibliotheken als Systempakete installieren und je per
+  `find_library`/`find_path` einbinden: **libtiff** (TIFF), **libheif**
+  (HEIF), **libraw** (ARW). JPG/PNG/BMP laufen über Qt `QImage`, XISF über
+  eigenen Parser (keine Bibliothek nötig).
 - Einrichtungsschritte pro Plattform im README dokumentieren.
 
 ## AG3 — VS-Code-Konfiguration
@@ -32,7 +37,8 @@ Aufgabengruppen in Umsetzungsreihenfolge. Referenzen: `../mission.md`,
 ## AG4 — CI (GitHub Actions)
 
 - Workflow `.github/workflows/build.yml`: Build-Matrix für Linux, Windows,
-  macOS; Qt6 und cfitsio installieren; CMake configure + build ausführen.
+  macOS; Qt6, cfitsio sowie libtiff/libheif/libraw installieren; CMake
+  configure + build + CTest ausführen.
 - Lauf auf `main` und Feature-Branches (Push/PR).
 
 ## AG5 — Prüfung und Abschluss

@@ -83,12 +83,17 @@ QMap<QString, QString> readHeader(fitsfile *fptr, int &status)
     return metadata;
 }
 
-uchar toByte(float value, float minValue, double scale)
+// 16-Bit-Pipeline: voller BITPIX-Bereich linear auf [0, 65535] (kein min-max-Crush,
+// dunkler Hintergrund bleibt > 0 — Siril-kompatibel).
+quint16 toWord(float value, double scale, bool clamp01 = false)
 {
     if (std::isnan(value))
         return 0;
-    const double v = (value - minValue) * scale;
-    return static_cast<uchar>(v < 0.0 ? 0 : (v > 255.0 ? 255.0 : v));
+    double v = value;
+    if (clamp01 && (v < 0.0 || v > 1.0))
+        v = v < 0.0 ? 0.0 : 1.0; // float-Daten außerhalb [0,1] clampen
+    v *= scale;
+    return static_cast<quint16>(v < 0.0 ? 0 : (v > 65535.0 ? 65535.0 : v));
 }
 
 } // namespace
@@ -143,43 +148,37 @@ std::unique_ptr<ImageDocument> FitsLoader::load(const QString &path)
     if (fits_read_pixll(guard.fptr, TFLOAT, firstPixel, total, &nullValue, data.data(), &anyNull, &status) != 0)
         throwFits(tr("Bilddaten lesen fehlgeschlagen"), status);
 
-    // Lineare (rohe) Darstellung ohne Stretch: affine Abbildung des
-    // Datenbereichs [min, max] auf [0, 255].
-    float minValue = std::numeric_limits<float>::infinity();
-    float maxValue = -std::numeric_limits<float>::infinity();
-    for (float v : data) {
-        if (!std::isnan(v)) {
-            if (v < minValue)
-                minValue = v;
-            if (v > maxValue)
-                maxValue = v;
-        }
+    // Lineare (rohe) Darstellung ohne Stretch: volle BITPIX-Range linear auf
+    // [0, 65535] (16-Bit-Pipeline, kein min-max-Crush).
+    double scale = 1.0;
+    bool clamp01 = false;
+    switch (bitpix) {
+    case 8: scale = 65535.0 / 255.0; break;
+    case 16: scale = 1.0; break;
+    case 32: scale = 65535.0 / 2147483647.0; break;
+    default: scale = 65535.0; clamp01 = true; break; // -32/-64 float: Werte in [0,1]
     }
-    if (!std::isfinite(minValue) || !std::isfinite(maxValue) || maxValue <= minValue) {
-        minValue = 0.0f;
-        maxValue = 1.0f;
-    }
-    const double scale = 255.0 / static_cast<double>(maxValue - minValue);
 
     QImage image;
     if (channels == 3)
-        image = QImage(static_cast<int>(width), static_cast<int>(height), QImage::Format_RGB888);
+        image = QImage(static_cast<int>(width), static_cast<int>(height), QImage::Format_RGBX64);
     else
-        image = QImage(static_cast<int>(width), static_cast<int>(height), QImage::Format_Grayscale8);
+        image = QImage(static_cast<int>(width), static_cast<int>(height), QImage::Format_Grayscale16);
 
     for (long long y = 0; y < height; ++y) {
         // FITS-Standard: erste Zeile unten — für QImage spiegeln (außer TOP-DOWN).
         const long long srcY = topDown ? y : height - 1 - y;
-        uchar *dst = image.scanLine(static_cast<int>(y));
+        quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(static_cast<int>(y)));
         for (long long x = 0; x < width; ++x) {
             const long long base = srcY * width + x;
             if (channels == 3) {
                 // FITS-Ebenen liegen getrennt (R, G, B), nicht pro Pixel verschachtelt.
-                dst[3 * x + 0] = toByte(data[base], minValue, scale);
-                dst[3 * x + 1] = toByte(data[base + planeSize], minValue, scale);
-                dst[3 * x + 2] = toByte(data[base + 2 * planeSize], minValue, scale);
+                dst[4 * x + 0] = toWord(data[base], scale, clamp01);
+                dst[4 * x + 1] = toWord(data[base + planeSize], scale, clamp01);
+                dst[4 * x + 2] = toWord(data[base + 2 * planeSize], scale, clamp01);
+                dst[4 * x + 3] = 65535; // X Kanal
             } else {
-                dst[x] = toByte(data[base], minValue, scale);
+                dst[x] = toWord(data[base], scale, clamp01);
             }
         }
     }

@@ -1,5 +1,469 @@
 # Changelog
 
+## 2026-12-19
+
+- Phase 9 abgeschlossen (Release 0.9.0): Menü-Verdrahtung — Datei-Menü
+  Strg+O/S/Alt+S, Menü „Anzeige“ (Strg+1–4, Strg+L), Shortcut-Hinweise grau
+  rechts (QProxyStyle + graue Labels in Sektions-Zeilen), Einstellungen →
+  Allgemein (Sprache: Default Systemsprache, live-Wechsel; Werkzeugleiste:
+  Button-Sichtbarkeit persistiert), Sektion „Sternanalyse" in Overlay,
+  AG5 Tastaturkurzbefehle gestrichen (Shortcuts fest vorgegeben);
+  CTest 7/7 grün (feature/2026-12-19-phase9-menu-wiring)
+
+## 2026-12-19
+
+- Spec (User-Entscheid 2026-12-19): **Phase 9 AG5 „Tastaturkurzbefehle“ gestrichen** —
+  Shortcutkeys sind fest im Programm vorgegeben (Doku: Shortcut-Tabelle README.md);
+  AG5 aus Phase-9-Spec, roadmap.md Phase 9 und tech-stack.md entfernt, AG6 → AG5
+  umnummeriert; globale Shortcut-Regel im Querschnitt bleibt unverändert
+
+## 2026-12-19
+
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG3
+  Sprachwahl — Einstellungen → **Allgemein** (erstes Untermenü; Reihenfolge
+  Allgemein, Stretch, Overlay) → Sektion „Sprache“ mit Deutsch/English
+  (User-Entscheid 2026-12-19). Default = **Systemsprache** (Fallback Deutsch),
+  explizite Wahl persistiert (QSettings) und gewinnt gegenüber System;
+  Wechsel **live** (Translator-Tausch + Menüleiste/Werkzeugleiste neu aufgebaut,
+  LanguageChange an Top-Level-Widgets); i18n-qrc in skyview_core verlagert +
+  Q_INIT_RESOURCE (sonst fehlen .qm in Test-Binaries); Unit-Test
+  languageSelectionAg3; CTest 7/7 grün
+- Phase 9 AG3 i18n-Fix: lupdate über alle Sources — 80 fehlende Strings in
+  skyview_en.ts übersetzt (en) bzw. Source übernommen (de); lrelease baut .qm neu;
+  Test prüft „Anzeige“→„View“ nach Live-Wechsel; CTest 7/7 grün
+- Phase 9 (Menü-Verdrahtung): AG4 — Einstellungen → Allgemein → Sektion
+  **„Werkzeugleiste“**: pro Toolbar-Button (A/H/Clipping/Sternanalyse/Bildwechsel/
+  Werkzeugmenü) persistierte Checkbox (QSettings `toolbar/<key>`,
+  Default sichtbar), Sichtbarkeit über die Toolbar-Actions, wird nach Neustart
+  übernommen (User-Entscheid 2026-12-19); Pixelanzeige-Checkbox entfernt — redundant
+  zu Overlay → Messen (User-Entscheid 2026-12-19); Unit-Test toolBarVisibilityAg4
+  (6 Checkboxen); CTest 7/7 grün
+
+## 2026-12-19
+
+- Spec Phase 9 AG3 (User-Entscheid 2026-12-19): Sprachwahl in
+  Einstellungen → **Allgemein** → Sektion **„Sprache“**; Default =
+  **Systemspracheinstellung** (Fallback Deutsch), Wahl persistiert und
+  gewinnt gegenüber System, Wechsel live; Menüreihenfolge Einstellungen:
+  **Allgemein, Stretch, Overlay** — in roadmap.md (Phase 9 + Querschnitt),
+  tech-stack.md, Phase-9-Spec und README dokumentiert
+- Doku-Regel (User-Entscheid 2026-12-19): README `## Kurzanleitung` ist die
+  kurze, menschenlesbare Bedienungsbeschreibung; jede neue Bedienung durch den
+  Anwender (Features, Menüs, Shortcuts, UI-Verhalten) wird dort sofort
+  dokumentiert — als Kernprinzip 6 in `specs/mission.md` und als Regel im
+  Querschnitt von `specs/roadmap.md` aufgenommen; Kurzanleitung um einen
+  kompakten Ablauf-Überblick ergänzt
+
+## 2026-12-19
+
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG1
+  Datei-Menü mit Shortcut-Hinweisen (grau rechts im Menü, Qt-Standard via
+  `QAction::setShortcut`): Öffnen **Strg+O**, Speichern **Strg+S**, Speichern
+  unter **Strg+Alt+S** (User-Entscheid 2026-12-18); Beenden ohne Shortcut
+  (User-Entscheid 2026-12-19); Toolbar-Buttons zeigen Shortcut im Tooltip;
+  Unit-Tests fileMenuShortcuts + toolBarTooltipsShowShortcuts; CTest 7/7 grün
+- Phase 9 (Menü-Verdrahtung, Branch feature/2026-12-19-phase9-menu-wiring): AG2
+  alle fensterweiten Phase-6/7-Shortcuts als sichtbare Menüeinträge — Menü
+  **„Anzeige“** (Farbkanäle RGB/Rot/Grün/Blau Strg+1–4 exklusiv checkable,
+  Einpassen Letterbox/Pillarbox Strg+L) und Menü **„Funktionen“** (An/Aus:
+  Autostretch Strg+A, Histogramm Strg+H, Clipping Strg+C, Sterne-Detection
+  Strg+Shift+S, Pixelanzeige Strg+P); Menü/Shortcut persistiert wie bisher,
+  Toolbar-Button bleibt entkoppelt (User-Entscheid 2026-12-19);
+  Unit-Test phase9Ag2MenuEntries; CTest 7/7 grün
+- Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis im Menü **grau**
+  (QProxyStyle nur auf den Menü-Widgets, nur Shortcut-Text grau — App-Stil bleibt
+  plattform-nativ); An/Aus-Toggles statt unter „Funktionen“ direkt an den
+  Einstellungs-Zeilen (Strg+A → Einstellungen → Stretch; Strg+H/C/P → Sektionen
+  in Einstellungen → Overlay; neue Sektion „Sterne“ mit Strg+Shift+S);
+  User-Entscheid 2026-12-19: keine weiteren Shortcutkeys unter Einstellungen
+  (Untermenüs sowie Sprachwahl/Werkzeugleiste/Tastaturkurzbefehle ohne Taste,
+  „linked“ ohne Shortcut); sichtbarer grauer Shortcut-Hinweis auch in den
+  Sektions-Zeilen — inline rechts direkt hinter der Funktions-Checkbox (graues
+  Label im Row-Widget, da Qt bei QWidgetActions keinen Hinweis malt); CTest 7/7 grün
+- Phase 9 AG2 Bugfix: GrayShortcutMenuStyle als static-Objekt crashte beim Exit
+  (Zerstörung nach QApplication) — jetzt intentional geleakt (`new`); grauer
+  Shortcut-Hinweis im Datei-Menü per Test deterministisch verifiziert (gemalt in
+  Qt::gray = 160, rechtsbündig via CE_MenuItem-Tab-Split); Sektions-Zeilen: graues
+  Label über beide Palettenrollen (Text + WindowText, foregroundRole=Text), HBox
+  über volle Parent-Breite mit Checkbox links + Stretch + Hinweis rechts — per
+  Pixel-Test verifiziert (Test rendert die Zeile als Top-Level); User-Entscheid
+  2026-12-19: in Einstellungen → Stretch liegt „Link“ unterhalb von „auto“
+  (vertikal); CTest 7/7 grün
+- Phase 9 (User-Entscheid 2026-12-19): Umbenennungen — Checkbox „linked“ →
+  **„Link“** (Einstellungen → Stretch) und Sektion „Sterne“ → **„Sternanalyse“**
+  (Einstellungen → Overlay); inkl. Tests, .ts-Übersetzungen, README, Roadmap;
+  CTest 7/7 grün
+
+## 2026-12-19
+
+- Phase 8 abgeschlossen (Release 0.8.0): Werkzeugleiste unten mit Toggle-Buttons
+  (A/H/●/★), zentriertem Bildwechsel < / > (Wrap-Around), Werkzeugmenü (🖌,
+  Platzhalter) und Pixelanzeige rechts; Persistierungsregel für Toggles
+  (User-Entscheid 2026-12-19); CTest 7/7 grün
+  (feature/2026-12-19-phase8-toolbar)
+
+## 2026-12-19
+
+- Phase 8 (Werkzeugleiste, Branch feature/2026-12-19-phase8-toolbar): AG1
+  Werkzeugleisten-Grundgerüst (Toggle-Gruppe A/H/●/★ links, zentriert < >,
+  ⚙ Werkzeugmenü, Pixelanzeige rechts); AG2 Toggle-Buttons mit Shortcuts
+  Strg+A/H/C/Shift+S verknüpft, Persistierungsregel (Button nicht persistiert,
+  ändert nicht Menü-Checkbox — User-Entscheid 2026-12-19); AG3 Bildwechsel
+  < / > mit Wrap-Around im Arbeitsverzeichnis; AG5 Unit-Tests toolBarToggles +
+  toolBarImageNavigation; CTest 7/7 grün
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Phasen umstrukturiert** in
+  `specs/roadmap.md` — neue **Phase 10 Sternenerkennung** (Peak-Detection +
+  Vermessung FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung an
+  linearen und gestreckten Bildern), **Phase 11 Tilt** (direkt im Anschluss,
+  nutzt Sternenerkennung), Phase 12/13 getauscht (Sättigung / Synchronbetrieb),
+  alle weiteren +1 (Curves 14, GHS 15, Arc-Sinus 16, Platesolve 17);
+  Menü-Verdrahtung als eigene **Phase 9**; Toolbar-Button Sterne-Detection
+  (Phase 8) verweist auf Phase 10; Querverweise in roadmap.md, tech-stack.md,
+  README.md und Phasen-Specs 1–7 konsistent angepasst
+- Specs (User-Entscheid 2026-12-18): **Backlog-Regel** eingeführt
+  (roadmap.md Querschnitt + `## Backlog` am Ende); erster Backlog-Eintrag:
+  Bildbearbeitung Ausschneiden (Crop)
+- Specs (User-Entscheid 2026-12-18): Phase 8 verschlankt — Werkzeugleiste
+  konkret spezifiziert (Toggle-Buttons A/H/Clipping/Sterne ohne Persistierung,
+  zentrierte Bildwechsel-Buttons, Werkzeugmenü-Button, Pixelanzeige rechts);
+  Shortcuts ergänzt: Clipping **Strg+C**, Sterne-Detection **Strg+Shift+S**,
+  Datei-Menü **Strg+O / Strg+S / Strg+Alt+S** (Speichern unter zuvor
+  Strg+Shift+S); historische User-Entscheide als „historisch, überholt"
+  markiert
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Phase 8 umbenannt** in
+  „Oberfläche und Werkzeugleiste" (zuvor „Oberfläche und Abschluss") —
+  `specs/roadmap.md` (Überschrift + Entscheid-Vermerk) und
+  `specs/tech-stack.md` angepasst
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): Phase 8 in `specs/roadmap.md` neu
+  sortiert — ✅ bereits erledigte Anforderungen zuerst (sortiert nach
+  Erledigungsphase: 1, 2, 4, 6, 6/7, Querschnitt), darunter das ⚠️ offene
+  Delta (Menü-Shortcut-Hinweise, Werkzeugleiste, Sprach-/Tastatur-Menüs,
+  Sättigungs-Menüeintrag, Abschlussprüfung). Keine Implementierungs-Änderung
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Statusprüfung Phase 8** in
+  `specs/roadmap.md` — bereits in Phase 1–7 erledigte Anforderungen (Layout,
+  Datei-Menü, Histogrammtransformation, Stretch/Overlay-Menüs, Hilfe→Über,
+  Fenstergrößen-Persistenz, Fehlerbehandlung) bleiben in Phase 8 stehen und
+  sind mit „✅ bereits umgesetzt (Phase X)" markiert; offen markiert (⚠️):
+  Werkzeugleiste bestücken, Shortcut-Hinweise im Menü, Einstellungen→
+  Sprache/Werkzeugleiste/Tastaturkurzbefehle, Abschluss-Gesamtprüfung.
+  Keine Implementierungs-Änderung
+
+## 2026-12-18
+
+- Specs (User-Entscheid 2026-12-18): **Phase 8 und Phase 9 vertauscht** —
+  „Oberfläche und Abschluss" ist jetzt **Phase 8**, „Synchronbetrieb
+  mehrerer Instanzen" jetzt **Phase 9**. Nur Dokument-Reihenfolge in
+  `specs/roadmap.md` (Abschnitte getauscht, Entscheid vermerkt) und
+  Querverweise in README.md, tech-stack.md sowie den Phase-3/4/6-Specs
+  angepasst; keine Implementierungs-Änderung
+
+## 2026-12-18
+
+- Phase 7 Änderung (User-Entscheid 2026-12-18): Shortcut der Pixelanzeige von
+  **Strg+M auf Strg+P** (Strg+P war mit Einpassen belegt; Einpassen
+  Letterbox/Pillarbox wechselt auf **Strg+L**); Pixelwerte R/G/B werden rechts
+  in der Werkzeugleiste **übereinander in drei Zeilen mit 8 pt** Schrift
+  angezeigt (zuvor nebeneinander in einer Zeile); README-Shortcut-Tabelle,
+  roadmap.md, Phase-7-Specs, CLASS-DIAGRAM.md und Tests angepasst
+
+## 2026-12-18
+
+- Phase 7 (Release 0.7.0) **„Pixelanzeige (Messen)“** umgesetzt: `ImageView`
+  meldet per Signal `pixelHovered(imagePos, r, g, b)` die relativen RGB-Werte
+  (0,000–1,000) des Bildpunkts unter dem Mauszeiger (`pixelValueAt`,
+  Widget-Koordinaten / m_scale, Graustufen R=G=B, Wert/65535);
+  Anzeige als Label rechts in der Werkzeugleiste
+  („R 0,123  G 0,456  B 0,789“, 3 Nachkommastellen, außerhalb des Bildes
+  leer; seit 2026-12-18 übereinander in 3 Zeilen, 8 pt); an/aus über
+  Checkbox **„Pixel“** in Einstellungen → Overlay →
+  Sektion „Messen“ (Default **an**, persistiert `overlay/pixelValuesVisible`)
+  und Shortcut Strg+P (zuvor Strg+M); reine Anzeige, setzt kein Dirty-Flag; Version 0.7.0;
+  CTest 7/7 grün (Test pixelValuesOverlay)
+- User-Entscheid 2026-12-18 (Phase 7): Checkbox in der Sektion „Messen“ heißt
+  **„Pixel“** (statt „an/aus“), Default **an** (statt aus)
+
+## 2026-12-18
+
+- Specs: neue **Phase 7 (Release 0.7.0) „Pixelanzeige (Messen)“** eingefügt
+  (R/G/B-Werte 0,000–1,000 beim Überfahren, rechts in der Werkzeugleiste,
+  Checkbox Einstellungen → Overlay → Messen, Default aus, Shortcut Strg+P seit 2026-12-18, zuvor Strg+M);
+  alle Phasen ab alt Phase 7 um eine Nummer verschoben (alt 7→8 … alt 14→15);
+  Querverweise in roadmap.md und allen Specs konsistent angepasst;
+  neues Spec-Verzeichnis `specs/2026-12-18-phase7-pixelanzeige/`
+
+## 2026-12-18
+
+- Histogramm: Option **16-Bit-Histogramm (65536 Bins)** ergänzt (Phase 5
+  wiedereröffnet, User-Entscheid 2026-12-18) — Checkbox „16Bit" unter
+  Einstellungen → Overlay → Histogramm (Default aus = 256 Bins, persistiert
+  `overlay/histogram16Bit`); gilt für Histogramm-Leiste und MTF-Funktionsfenster;
+  HistogramWidget binanzahl-agnostisch; Tests binning16Bit65536Bins,
+  widgetAccepts16BitData, histogram16BitOption
+- Histogramm: optionaler **Kammfilter** (D-Medianfilter, Fenster 3 als
+  `kCombFilterWindow`, nur Anzeige — Tooltip bleibt Rohwert) per Checkbox
+  „Kammfilter" unter Einstellungen → Overlay → Histogramm (Default aus,
+  persistiert `overlay/histogramCombFilter`); gilt für Histogramm-Leiste und
+  MTF-Funktionsfenster; Tests medianFilter3SmoothsComb, widgetCombFilterDisplayOnly,
+  histogramCombFilterOption
+- Histogramm-Tooltip: zeigt statt des einzelnen Roh-Bins die gepoolte
+  Monitorpixel-Spalte (Summe + Helligkeitsbereich) — konsistent zur Anzeige
+  (2026-12-18; vorher „0“ im unteren Bereich trotz hoher gezeichneter Spalte)
+- Histogramm: Kammfilter (Median 3) wirkt erst NACH dem Summen-Pooling auf die
+  Pixelspalten, nicht auf die 65536 Roh-Bins (dort würde der Filter den Berg
+  auslöschen; gemessen: Summe 25,2 Mio. → 35k auf Roh-Bins vs. Peak erhalten
+  nach Pooling), 2026-12-18
+- Histogramm-Zeichnung: Summen-Pooling auf die Pixelbreite des Widgets (2026-12-18) —
+  bei 65536 Bins werden die Bins pro Pixelspalte summiert, statt alle Punkte zu
+  zeichnen (Degeneration zur Fläche); Tooltip bleibt exakter Bin;
+  Test widgetPools16BitToPixelWidth
+- Phase 6 abgeschlossen (Release 0.6.0): alle AGs umgesetzt — Shortcut-Migration
+  (Strg+1–4/P/A/H), Histogramm-Leiste, Pan, Zoom-Prozentanzeige, Clipping-Overlay
+  (Auswertung am angezeigten Bild, Revidierung 2026-12-18); CTest 7/7 grün
+  (feature/2026-12-13-phase6-overlays)
+
+## 2026-12-17
+
+- Autostretch: Schwarzpunkt Siril-kompatibel geändert — s = max(0, Median − 2,8·MADn)
+  mit MADn = 1,4826·MAD (robuste Sigma am Median, wie Siril filters/mtf.c
+  find_midtones_balance), nicht mehr Peak − 2,8σ über Bins ≤ Peak. Behebt das
+  massenhafte falsche Schwarzpunkt-Clipping nach Autostretch und matcht die
+  Siril-Referenz (Hügel startet bei ~3000 statt ~11300)
+  (konzept/MTF-Transformation.md §6 korrigiert; specs ergänzt)
+- Clipping-Overlay wertet wieder am **angezeigten** (ggf. gestreckten) Bild aus —
+  Revidierung 2026-12-18 (User-Entscheid): Clipping soll manuelles MTF-Stretching
+  unterstützen und ist auch beim Autostretch sinnvoll; setPristineImage bleibt als
+  optionale Schnittstelle ohne Clipping-Nutzung stehen
+- Doku (mission.md Kernprinzip 5, Phase-4-requirements 16-Bit-Pipeline,
+  konzepte/MTF-Transformation.md §2.4): Hinweis ergänzt, dass iteratives Strecken auf
+  16-Bit-Ganzzahlen Qualitätsverluste durch die Auflösungsbegrenzung kumuliert;
+  Autostretch arbeitet deshalb immer auf dem Original
+- Shortcut Histogramm-Leiste an/aus: F2 → **Strg+H** (User-Entscheid 2026-12-18;
+  README-Shortcut-Tabelle, roadmap.md, Phase-6-plan AG1 aktualisiert)
+- Bugfix FitsWriter (Fitswork-Kompatibilität): beim FITS-Speichern werden
+  cfitsio-Pflichtkarten (SIMPLE/BITPIX/NAXIS*/EXTEND/BSCALE/BZERO/…) nicht mehr
+  dupliziert und numerische Metadaten typgerecht als Zahl statt als String
+  geschrieben; Regression-Test savedHeaderIsFitsConform
+
+## 2026-12-17
+
+- Phase 6 (Release 0.6.0): Analyse-Overlays — Shortcut-Migration Strg+1–4/Strg+P/Strg+A (AG1);
+  Histogramm-Leiste zwischen Bild und Werkzeugleiste (AG2: an/aus, Log10, Höhe 40–480 px Default 120 px, Hintergrund = Viewport-Balkenfarbe, flach/nahtlos); Pan per linker Maustaste allein (AG3, globale Maus-Koordinaten gegen Ruckeln); Zoom-Prozentanzeige zentral 1 s (AG4: 100 % = 1 Bildpixel = 1 Monitorpixel); Clipping-Overlay blau/rot mit Schwellen in Einstellungen → Overlay → Clipping (AG5, persistiert); Zoom-Auswahl/Reset auf Strg + linke Maustaste (Änderung 2026-12-16); Einstellungen-Menü mit sichtbaren Sektionen + zentrierten Kurzüberschriften, Menü „Stretch" mit Sektion „Stretch" (auto/linked); Autostretch bleibt nach Abbrechen des MTF-Fensters aktiv (Bugfix); alle Einstellungsdaten QSettings-persistiert
+  (feature/2026-12-13-phase6-overlays)
+
+## 2026-12-13
+
+- Phase 5 abgeschlossen (Release 0.5.0): alle Muss-Kriterien erfüllt, CTest
+  7/7 grün, manuelle Endprüfung mit testdata/linear-rgb.fit bestanden
+  (feature/2026-12-13-phase5-histogram)
+
+## 2026-12-13
+
+- MTF-Fenster: „1/10"-Checkbox links neben jedem s/m/h-Schieberegler verkleinert
+  dessen Stellbereich auf 1/10 um den aktuellen Wert (feinere Einstellung);
+  Test scaleCheckboxShrinksSliderWindow; Specs ergänzt
+
+## 2026-12-13
+
+- Histogramm: abgewählte Kanäle (Farb-Checkbox aus) werden dunkler dargestellt,
+  nicht mehr ausgeblendet; Tooltip zeigt alle Kanäle; Specs ergänzt
+
+## 2026-12-13
+
+- Bugfix: Histogramm-Linienfarbe wird über das Kanal-Bit bestimmt (vorher Index
+  der aktiven Liste — bei abgewähltem Kanal stimmte die Farbe nicht mehr);
+  Regression-Test lineColorFollowsChannelBit
+
+## 2026-12-13
+
+- Bugfix: Histogramm im MTF-Fenster zeigte nach Checkbox-Wechsel kurz das alte
+  Bild unter der neuen Kanalauswahl — Kanalmaske und Histogramm-Bild werden jetzt
+  nur noch gemeinsam in setPreviewImage() aktualisiert (auch im Fehlerpfad);
+  Regression-Test histogramFollowsChannelSelection
+
+## 2026-12-13
+
+- MTF-Fenster: Farbbuttons R/G/B als unbeschriftete Checkboxen in jeweiliger
+  Kanal-Farbe (rot/grün/blau) ausgeführt
+
+## 2026-12-13
+
+- Realdaten-Tests (plan Phase 5 AG4): linear-r.fit als Mono (Graustufen-
+  Fallback r==g==b==mono) und Kreuzcheck Kanalmaske R von linear-rgb.fit
+  == linear-r.fit (tst_mtfstretch)
+
+## 2026-12-13
+
+- Kanalweise MTF (konzept §5): Farbbuttons R/G/B im MTF-Fenster (eine Steuerung
+  für MTF-Kanäle + Histogramm-Anzeige, Voreinstellung alle drei); applyToImage
+  mit Kanalmaske — nicht ausgewählte Kanäle bleiben bitgenau unverändert;
+  Autostretch ungerkettet (estimateAuto liefert AutoParameters pro Kanal)
+
+## 2026-12-13
+
+- MTF-Fenster: Beschriftungen — „log10-Skala (nichtlinear)" → „nichtlinear",
+  „s"/„m"/„h" → „Schwarzpunkt"/„Mitteltöne"/„Weißpunkt"
+
+## 2026-12-13
+
+- Histogramm im MTF-Fenster: Höhe = 1,5 × sizeHint des Widgets (50 % größer
+  als die automatische Komponentengröße); HistogramWidget mit sizeHint 640x120
+
+## 2026-12-13
+
+- Histogramm laut aktualisierten Specs: Liniengraph statt Balken, RGB-Modus
+  als drei Linien in Kanal-Farbe (Luminanz entfernt), Kanalwahl RGB/R/G/B
+  (bei Monobildern keine Kanalwahl, Auswahlfeld leer), Hover-Tooltip mit
+  Y-Rohwert an der Maus-X-Position; Label „RGB (drei Linien)" → „RGB"
+
+## 2026-12-13
+
+- Phase 5 (Release 0.5.0): Histogramm-Komponente — `Histogram` (256 Bins, 16-Bit
+  per >>8, Kanäle Mono/Luminanz/R/G/B, log10-Skala) und wiederverwendbares
+  `HistogramWidget` (linear/log10, Overlay-Modus, Streckkurve + s/h-Marker);
+  erste Einbindung im MTF-Funktionsfenster oberhalb der Schieberegler mit
+  Histogramm des Preview-Bildes; Unit-Tests tst_histogram
+  (feature/2026-12-13-phase5-histogram)
+
+## 2026-12-13
+
+- Phase 4 abgeschlossen (Release 0.4.0): alle Muss-Kriterien erfüllt, CTest
+  6/6 grün, manuelle Endprüfung mit testdata/linear-rgb.fit bestanden
+  (feature/2026-12-13-phase4-stretch-mtf)
+
+## 2026-12-13
+
+- Busy-Cursor auch beim Autostretch-Schalten (Prozessieren, Querschnitt roadmap.md)
+
+## 2026-12-13
+
+- 16-Bit-Pipeline auf alle >8-Bit-Formate erweitert: XISF (UInt16 direkt,
+  Float32 clamp01×65535, UInt8 ×257), TIFF (bps 8 ×257, bps 16 direkt,
+  32-bit-float clamp01×65535), ARW (libraw output_bps=16 → RGBX64/Grayscale16);
+  XISF-/TIFF-Writer schreiben verlustfrei 16 Bit (UInt16 / TIFF bps=16);
+  Roundtrip-Test vergleicht TIFF/XISF auf 16-Bit-Ebene
+
+## 2026-12-13
+
+- Fix 16-Bit-Pipeline: float-FITS (BITPIX -32/-64) wird mit scale 65535 und
+  Clamp auf [0,1] geladen — gestreckte float-Bilder werden nicht mehr schwarz
+  (Regression-Test floatFitsRoundtripNotBlack)
+
+## 2026-12-13
+
+- 16-Bit-Pipeline: ImageDocument hält RGBX64/Grayscale16, FITS über volle
+  BITPIX-Range linear (kein 8-Bit-min-max-Crush), MTF in double auf 16 Bit —
+  Siril-Parität bei der MTF (dunkler Hintergrund anhebbar); nur Monitor und
+  8-Bit-Zielformate quantisieren (Kernprinzip 5)
+
+## 2026-12-13
+
+- Phase 4 (Release 0.4.0): Stretch-Funktionen — MTF-Histogrammtransformation
+  (manuell via Funktionen → Transformation → Histogrammtransformation mit
+  Live-Vorschau, OK/Abbrechen; Autostretch perzentil-basiert ohne Dirty-Flag),
+  Dirty-Flag-Tracking ab Phase 4 aktiv
+  (feature/2026-12-13-phase4-stretch-mtf)
+- Konzept korrigiert: konzepte/MTF-Transformation.md §3/§4 stetige MTF
+  (Shadow-/Highlight-Clip, bijektiver mittlerer Zweig), §2.1 um s<m<h ergänzt
+
+## 2026-12-12
+
+- Phase 3 abgeschlossen (Release 0.3.0): Anzeige — alle AGs und
+  Muss-Kriterien erfüllt, manuelle Endprüfung bestanden
+  (feature/2026-12-12-phase3-display)
+
+## 2026-12-12
+
+- Phase 3 (Release 0.3.0): Anzeige — gleichachsige Skalierung, Zentrierung mit
+  achsenbezogenen Scrollbalken (QScrollArea), Letterbox/Pillarbox, Zoom
+  mauszeiger-zentriert (Mausrad, Rechteckauswahl, Reset), Kanalwahl RGB/R/G/B
+  (provisorisch per Tastaturkurzbefehl); Unit-Tests tst_imageview
+  (feature/2026-12-12-phase3-display)
+
+## 2026-12-11
+
+- Constitution: Anforderung Programm-Icon ergänzen (tech-stack.md GUI, roadmap.md Querschnitt) (455abd4)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (e68b16f)
+
+## 2026-12-11
+
+- Programm-Icon einbinden (resources/icon.svg + PNG-Größen + ICO/ICNS) (5d06494)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (3ecf3e2)
+
+## 2026-12-11
+
+- HEIF-Load beschleunigen: ffmpeg-Decoder-Plugin bevorzugen (Fallback libde265) (4fa4a6b)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (859423d)
+
+## 2026-12-11
+
+- architecture.md aus der Constitution entfernen; Schnittstellen- und Modul-Tabellen nach tech-stack.md § Architektur migriert (0947ecb)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (b04ddbd)
+
+## 2026-12-11
+
+- Qt-Standard-Buttons (OK/Abbrechen/Ja/Nein) in gewählter UI-Sprache lokalisieren (6a925ad)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (6c05706)
+
+## 2026-12-11
+
+- Specs: Dialoge samt Text, Buttons und Fehlermeldungen in der gewählten UI-Sprache (b084469)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (88bba45)
+
+## 2026-12-11
+
+- Fix: XISF-Writer Attachment-Offset um 16 Bytes korrigiert (X-Verschiebung) (1a86eb5)
+
+## 2026-12-11
+
+- CHANGELOG.md aktualisieren (55783d6)
+
+## 2026-12-11
+
+- Phase 2 (Release 0.2.0) umsetzen: Einlesen und Speichern aller Formate (81b3266)
+
+## 2026-12-11
+
+- Phase 2 validation.md: Testdaten-Details korrigieren (PNG 6093x4096 RGBA, ARW Sony ILCE-6100) (94a6e8f)
+- Phase-2-Abhängigkeiten in Phase-0-Umgebung aufnehmen (libtiff, libheif, libraw) (12231dc)
+- Phase 2: HEIF-Testbild ergänzen (testdata/streched-rgb.heif) (f0c0b2a)
+- Spec-Konsistenz Phase 0-2: BMP in allen Formatlisten ergänzen (7fda8ee)
+- BMP als 8. Format in die Specs aufnehmen (c5ba477)
+- Specs: Dateimodus wieder auf 644 setzen (Artefakt des Umgebungs-Resets) (37838d8)
+- Phase 2: Testbilder aus testdata/ den Formaten zuordnen und in validation.md dokumentieren (256211a)
+- Phase 2: Scope-Entscheidungen bestätigt (alle 7 Formate sofort, Bibliotheken wie vorgeschlagen, Testdateien vom Product Owner) (eb45f66)
+- Phase 2 (Einlesen und Speichern): Spec-Verzeichnis mit plan/requirements/validation (554f7f8)
+- CHANGELOG.md nach Changelog-Skript aktualisieren (1cd6880)
+
 ## 2026-12-11
 
 - Changelog-Skript scripts/update_changelog.sh + initiales CHANGELOG.md (76eae27)

@@ -1,0 +1,3 @@
+// Windows: Programm-Icon in die .exe einbetten
+#include <windows.h>
+IDI_ICON1 ICON DISCARDABLE "icon.ico"

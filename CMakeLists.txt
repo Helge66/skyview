@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.19)
-project(skyview VERSION 0.1.0 LANGUAGES CXX)
+project(skyview VERSION 0.9.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,6 +21,24 @@ if(NOT CFITSIO_LIBRARY OR NOT CFITSIO_INCLUDE_DIR)
     "Windows: vcpkg install cfitsio). Details siehe README.md.")
 endif()
 
+# Phase-2-Bildformat-Bibliotheken (Systempakete, siehe specs/tech-stack.md):
+# libtiff (TIFF), libheif (HEIF), libraw (ARW). JPG/PNG/BMP über Qt QImage,
+# XISF mit eigenem Parser (keine Bibliothek nötig).
+find_library(TIFF_LIBRARY NAMES tiff)
+find_path(TIFF_INCLUDE_DIR NAMES tiffio.h)
+find_library(HEIF_LIBRARY NAMES heif)
+find_path(HEIF_INCLUDE_DIR NAMES libheif/heif.h)
+find_library(RAW_LIBRARY NAMES raw)
+find_path(RAW_INCLUDE_DIR NAMES libraw/libraw.h)
+foreach(DEP TIFF HEIF RAW)
+  if(NOT ${DEP}_LIBRARY OR NOT ${DEP}_INCLUDE_DIR)
+    message(FATAL_ERROR
+      "${DEP} nicht gefunden. Bitte Systempaket installieren "
+      "(Linux: apt install lib${DEP,,}-dev, macOS: brew install ${DEP,,}, "
+      "Windows: vcpkg install ${DEP,,}). Details siehe README.md.")
+  endif()
+endforeach()
+
 # Kern als Bibliothek, damit ausführbare Datei und Unit-Tests ihn teilen
 add_library(skyview_core STATIC
   src/MainWindow.cpp
@@ -29,17 +47,60 @@ add_library(skyview_core STATIC
   src/ImageView.h
   src/ImageDocument.h
   src/IImageLoader.h
+  src/IImageWriter.h
+  src/ImageIO.cpp
+  src/ImageIO.h
   src/FitsLoader.cpp
   src/FitsLoader.h
+  src/FitsWriter.cpp
+  src/FitsWriter.h
+  src/QtImageLoader.cpp
+  src/QtImageLoader.h
+  src/QtImageWriter.cpp
+  src/QtImageWriter.h
+  src/TiffLoader.cpp
+  src/TiffLoader.h
+  src/TiffWriter.cpp
+  src/TiffWriter.h
+  src/HeifLoader.cpp
+  src/HeifLoader.h
+  src/HeifWriter.cpp
+  src/HeifWriter.h
+  src/ArwLoader.cpp
+  src/ArwLoader.h
+  src/ArwWriter.cpp
+  src/ArwWriter.h
+  src/XisfLoader.cpp
+  src/XisfLoader.h
+  src/XisfWriter.cpp
+  src/XisfWriter.h
   src/ErrorDialog.cpp
   src/ErrorDialog.h
+  src/MtfStretch.cpp
+  src/MtfStretch.h
+  src/StretchDialog.cpp
+  src/StretchDialog.h
+  src/Histogram.cpp
+  src/Histogram.h
+  src/HistogramWidget.cpp
+  src/HistogramWidget.h
   src/SkyviewError.h
 )
-target_link_libraries(skyview_core PUBLIC Qt6::Widgets ${CFITSIO_LIBRARY})
-target_include_directories(skyview_core PUBLIC ${CFITSIO_INCLUDE_DIR} src)
+target_link_libraries(skyview_core PUBLIC
+  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY})
+target_include_directories(skyview_core PUBLIC
+  ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
+# SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview
+target_compile_definitions(skyview_core PRIVATE SKYVIEW_VERSION="${PROJECT_VERSION}")
 
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)
+
+# Programm-Icon: SVG + PNG-Größen als Ressource; Windows zusätzlich als .ico in die exe.
+target_sources(skyview PRIVATE resources/icons.qrc)
+if(WIN32)
+  target_sources(skyview PRIVATE resources/skyview.rc)
+endif()
 
 # i18n (AG1): .ts-Dateien mit lrelease zu .qm kompilieren und in die
 # ausführbare Datei einbetten (Ressourcen-Pfad :/i18n/skyview_<lang>.qm).
@@ -71,7 +132,9 @@ foreach(QM_FILE IN LISTS SKYVIEW_QM_FILES)
   file(APPEND ${SKYVIEW_QRC} "  <file alias=\"${QM_NAME}\">${QM_FILE}</file>\n")
 endforeach()
 file(APPEND ${SKYVIEW_QRC} "</qresource>\n</RCC>\n")
-target_sources(skyview PRIVATE ${SKYVIEW_QRC})
+# i18n-Ressourcen in skyview_core (nicht nur in der exe), damit auch die
+# Unit-Tests (tst_*) die .qm-Dateien unter :/i18n/ finden (Phase 9 AG3: Live-Sprachwechsel testen).
+target_sources(skyview_core PRIVATE ${SKYVIEW_QRC})
 set_source_files_properties(${SKYVIEW_QRC} PROPERTIES OBJECT_DEPENDS "${SKYVIEW_QM_FILES}")
 
 # Unit-Tests (Qt Test) — siehe specs/tech-stack.md "Test und Validierung"

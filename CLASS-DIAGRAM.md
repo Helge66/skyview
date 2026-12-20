@@ -1,0 +1,206 @@
+# skyview — Klassen-/Strukturdiagramm
+
+Stand: Phase 8 (Release 0.8.0). Quelle: `src/`, Schnittstellen gemäß
+`specs/tech-stack.md` § Architektur.
+
+Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
+
+```mermaid
+
+```mermaid
+classDiagram
+    class MainWindow {
+        -ImageView* m_view
+        -unique_ptr~ImageDocument~ m_document
+        -QString m_workingDir
+        -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
+        -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
+        -QLabel* m_pixelLabel (Phase 7: Pixelanzeige rechts in der Werkzeugleiste)
+        -QToolBar* m_toolBar (Phase 8 AG1: Werkzeugleiste unten)
+        -QPushButton* m_autoStretchBtn/m_histogramBtn/m_clippingBtn/m_starsBtn (Phase 8 AG2: Toggles A/H/●/★)
+        -QPushButton* m_prevBtn/m_nextBtn (Phase 8 AG3: Bildwechsel < / >, Wrap-Around)
+        -QPushButton* m_toolsMenuBtn (Phase 8 AG4: Werkzeugmenü, Platzhalter)
+        +imageFilesInWorkingDir() QStringList (Phase 8 AG3)
+        +loadAdjacentImage(direction) (Phase 8 AG3: < / > mit Wrap-Around)
+        +setStarsVisible(on) (Phase 8 AG2: Sterne-Detection Toggle, UI only bis Phase 10)
+        +openFile(path) bool
+        +save() / saveAs() / saveTo(path) bool
+        +workingDirectory() QString
+        +openFileFilter() QString
+        +versionString() / aboutText() QString
+        +initLanguage(lang) / applyLanguage(lang,persist) / language() QString (Phase 9 AG3: statische Sprachverwaltung, Translatoren + Live-Wechsel; Default Systemsprache, persistiert QSettings)
+        -QMenu* m_viewMenu (Phase 9 AG2: Menü „Anzeige“: Farbkanäle Strg+1–4, Einpassen Strg+L)
+        -QAction* m_channelRgbAction…m_channelBAction/m_fitModeAction (Phase 9 AG2)
+        -QAction* m_langDeAction/m_langEnAction (Phase 9 AG3: Allgemein → Sprache)
+        -QHash~QString,QCheckBox*~ m_toolVisChecks / -QHash~QString,QList~QAction*~~ m_toolVisActions (Phase 9 AG4: Allgemein → Werkzeugleiste, persistierte Button-Sichtbarkeit)
+        +setHistogramBarVisible(on) / setHistogramLogScale(on) / setHistogramHeight(px)
+        +setPixelValuesVisible(on) (Phase 7: Pixelanzeige an/aus, Strg+P seit 2026-12-18, zuvor Strg+M)
+        +showZoomPercent() (Phase 6 AG4, nach Debounce 300 ms, 1 s sichtbar)
+    }
+    class ImageView {
+        -const ImageDocument* m_document
+        -FitMode m_fitMode
+        -Channel m_channel
+        -qreal m_scale
+        -bool m_userZoomed
+        -bool m_panning / m_dragging (Phase 6 AG3 Pan / Phase 3 Zoom-Auswahl)
+        +setDocument(doc)
+        +setFitMode(mode) / setChannel(channel)
+        +zoomAt(factor, anchor) / zoomToRect(rect) / resetZoom()
+        +fittedSize() / fitScale() / extractChannel() static
+        +setClipping(on, blackFrac, whiteFrac) / applyClipping() static (Phase 6 AG5)
+        +pixelValueAt(widgetPos, r, g, b) bool (Phase 7: Widget→Bildpixel, /m_scale)
+        <<signal>> zoomChanged(scale) (Phase 6 AG4)
+        <<signal>> channelChanged(channel) (Phase 6 AG2)
+        <<signal>> pixelHovered(imagePos, r, g, b) (Phase 7: relative RGB-Werte unter dem Cursor)
+    }
+    class ImageDocument {
+        -QImage m_image
+        -QMap~QString,QString~ m_metadata
+        -QString m_sourcePath / m_format
+        -bool m_dirty
+        +image() / metadata() / sourcePath() / format()
+        +isDirty() / setDirty(bool)
+    }
+    class ImageIO {
+        <<static>>
+        +load(path) unique_ptr~ImageDocument~
+        +save(doc, path) void
+        +supportedPatterns() / loadFilter() QString
+    }
+    class IImageLoader {
+        <<interface>>
+        +load(path) unique_ptr~ImageDocument~
+    }
+    class IImageWriter {
+        <<interface>>
+        +save(document, path) void
+    }
+    class MtfStretch {
+        <<namespace>>
+        +isValid(p) bool
+        +apply(x, p) double
+        +applyInverse(y, p) double
+        +applyToImage(image, p, channelMask) QImage
+        +estimateAuto(image) AutoParameters
+    }
+    class StretchDialog {
+        <<QDialog>>
+        +parameters() Parameters
+        +channelMask() int
+        +parametersChanged(s,m,h,mask) signal
+        +setPreviewImage(image) slot
+    }
+    class Histogram {
+        <<namespace>>
+        +compute(image, channel) Data
+        +computeAll(image) ChannelData
+        +logScale(count, max) double
+    }
+    class HistogramWidget {
+        <<QWidget>>
+        +setHistogram(ChannelData) void
+        +setChannelMask(mask) void
+        +setLogScale(on) void
+        +setOverlayMode(on) void
+        +setCurve(curve, s, h) void
+        +hoverTextAt(pos) QString
+    }
+    class SkyviewError {
+        +function() QString
+        +message() QString
+    }
+    class ErrorDialog {
+        <<static>>
+        +show(parent, error) void
+    }
+    class FitsLoader / FitsWriter
+    class QtImageLoader / QtImageWriter
+    class TiffLoader / TiffWriter
+    class HeifLoader / HeifWriter
+    class ArwLoader / ArwWriter
+    class XisfLoader / XisfWriter
+
+    MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
+    MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
+    MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
+    MainWindow --> QLabel : Pixelanzeige rechts in der Werkzeugleiste (Phase 7)
+    MainWindow --> ImageDocument : hält temporäres Bild
+    MainWindow ..> ImageIO : openFile/saveTo
+    ImageView --> ImageDocument : zeigt Bild (const)
+    ImageIO ..> IImageLoader : Dispatch per Format
+    ImageIO ..> IImageWriter : Dispatch per Format
+    FitsLoader ..|> IImageLoader
+    QtImageLoader ..|> IImageLoader
+    TiffLoader ..|> IImageLoader
+    HeifLoader ..|> IImageLoader
+    ArwLoader ..|> IImageLoader
+    XisfLoader ..|> IImageLoader
+    FitsWriter ..|> IImageWriter
+    QtImageWriter ..|> IImageWriter
+    TiffWriter ..|> IImageWriter
+    HeifWriter ..|> IImageWriter
+    ArwWriter ..|> IImageWriter
+    XisfWriter ..|> IImageWriter
+    ImageIO ..> SkyviewError : wirft bei Fehlern
+    MainWindow ..> ErrorDialog : zeigt SkyviewError als Klartext-Dialog
+    MainWindow ..> MtfStretch : manueller Stretch / Autostretch (MTF)
+    MainWindow ..> StretchDialog : Funktionsfenster Histogrammtransformation
+    StretchDialog ..> MtfStretch : Parameter-Typ
+    StretchDialog ..> HistogramWidget : Histogramm + MTF-Kurve (Phase 5)
+    StretchDialog ..> Histogram : Histogramm-Berechnung
+    HistogramWidget ..> Histogram : Bins/Kanal/Skalierung
+```
+
+## Kurze Beschreibung der Klassen
+
+- **`MainWindow`** (`src/MainWindow.*`) — Hauptfenster: Menüleiste oben,
+  Werkzeugleiste unten, `ImageView` zentral in einer `QScrollArea`
+  (rahmenlos, nahtlos zur Histogramm-Leiste). Verbindet GUI mit `ImageIO`
+  (`openFile`/`saveTo`), fängt `SkyviewError` ab, verwaltet
+  Arbeitsverzeichnis, Rückfragen (ungespeicherte Änderungen, Überschreiben),
+  Shortcuts Strg+1–4/Strg+L/Strg+A (Phase 6 AG1; Strg+L seit 2026-12-18, zuvor
+  Strg+P — Strg+P ist Pixelanzeige Phase 7), Histogramm-Leiste
+  (Phase 6 AG2, Einstellungen → Overlay → Histogramm, persistiert) und
+  Zoom-Prozentanzeige (Phase 6 AG4, Debounce 300 ms, 1 s zentral) und
+  Pixelanzeige (Phase 7: R/G/B relativ 0,000–1,000 rechts in der
+  Werkzeugleiste, übereinander 3 Zeilen 8 pt seit 2026-12-18,
+  Einstellungen → Overlay → Messen, Strg+P seit 2026-12-18, persistiert).
+- **`ImageView`** (`src/ImageView.*`) — Bildanzeigebereich: gleichachsige
+  Skalierung (Letterbox/Pillarbox), Zoom (Mausrad; Auswahl/Reset per
+  Strg + linke Maustaste, Änderung 2026-12-16), Pan per linker Maustaste
+  allein bei gezoomtem Bild (Phase 6 AG3, globale Maus-Koordinaten gegen
+  Ruckeln), Kanalwahl RGB/R/G/B, Pixelanzeige per Maus-Hover
+  (`pixelValueAt` + Signal `pixelHovered`, Phase 7). Reine
+  Anzeigeoperationen, setzt kein Dirty-Flag.
+- **`ImageDocument`** (`src/ImageDocument.h`) — Datenmodell: `QImage` +
+  Metadaten + Quellpfad/Format + Dirty-Flag-Schnittstelle (Tracking aktiv
+  ab Phase 4). Definierte Schnittstelle zwischen GUI und Dateizugriff.
+- **`ImageIO`** (`src/ImageIO.*`) — Format-Dispatcher: erkennt das Format
+  per Magic/Endung und delegiert `load`/`save` an die Loader/Writer.
+- **`IImageLoader` / `IImageWriter`** (`src/IImageLoader.h`,
+  `src/IImageWriter.h`) — Schnittstellen für alle Format-Loader/Writer
+  (FITS via cfitsio, JPG/PNG/BMP via Qt, TIFF via libtiff, HEIF via
+  libheif, ARW via libraw, XISF eigener Parser).
+- **`MtfStretch`** (`src/MtfStretch.*`) — MTF-Histogramm-Transformation
+  (Phase 4) nach `konzepte/MTF-Transformation.md`: Forward/Inverse in
+  `double`, Parameter-Validierung, Auto-Parameter (perzentil-basiert).
+- **`StretchDialog`** (`src/StretchDialog.*`) — Funktionsfenster Manueller
+  Stretch (Schwarzpunkt/Mitteltöne/Weißpunkt, Live-Vorschau, OK/Abbrechen).
+- **`Histogram`** (`src/Histogram.*`) — Histogramm-Berechnung (Phase 5):
+  256 Bins (16-Bit per >>8), Kanäle Mono/RGB/R/G/B, log10-Skalierung.
+- **`HistogramWidget`** (`src/HistogramWidget.*`) — wiederverwendbares
+  Histogramm-Widget (Phase 5): Liniengraph (RGB = drei Linien in
+  Kanal-Farbe), linear/log10, Hover-Tooltip mit Y-Wert an der Maus-X-Position,
+  halbtransparenter Overlay-Modus, Streckkurve mit s/h-Markierungen;
+  Einbindung im MTF-Funktionsfenster (Phase 5) und als Histogramm-Leiste im
+  Hauptfenster (Phase 6 AG2: eigene Leiste zwischen Bildanzeige und
+  Werkzeugleiste, Hintergrund = Viewport-Balkenfarbe, Höhe 40–480 px
+  einstellbar).
+- **`SkyviewError`** (`src/SkyviewError.h`) — Fehler mit
+  `function()` (fehlerliefernde Funktion) + `message()`.
+- **`ErrorDialog`** (`src/ErrorDialog.*`) — bestätigungspflichtiger
+  Klartext-Fehlerdialog (Querschnitt).
+- **`main.cpp`** — Einstieg: QApplication, Icon, i18n (de/en inkl.
+  Qt-Standard-Buttons), CLI (`--lang`, Datei als Argument), Start von
+  `MainWindow`.
