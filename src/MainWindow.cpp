@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include <QAction>
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -7,7 +8,9 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QScrollArea>
 #include <QScreen>
+#include <functional>
 #include <QSettings>
 #include <QToolBar>
 
@@ -21,17 +24,38 @@
 namespace {
 constexpr double kDefaultSizeFactor = 0.8; // 80 % der Bildschirmbreite/-höhe (Querschnitt)
 const char *kGeometryKey = "mainWindowGeometry";
+
+// Busy-Cursor (Querschnitt): während automatischer Aktivitäten (Lesen,
+// Schreiben, Prozessieren), in denen der Anwender das Programm nicht bedienen
+// kann, zeigt der Mauszeiger „beschäftigt" an. RAII: stellt den Cursor beim
+// Verlassen des Blocks (auch bei Exception) wieder her.
+class BusyCursor
+{
+public:
+    BusyCursor() { QGuiApplication::setOverrideCursor(Qt::WaitCursor); }
+    ~BusyCursor() { QGuiApplication::restoreOverrideCursor(); }
+};
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
-    , m_view(new ImageView(this))
+    , m_view(new ImageView)
 {
     setWindowTitle(QStringLiteral("skyview"));
-    setCentralWidget(m_view);
+
+    // AG2 (Phase 3): Bildanzeige in QScrollArea — bei nicht passendem Bild
+    // zentriert (Qt::AlignCenter) und Scrollbalken nur an den Überstands-Achsen.
+    QScrollArea *scrollArea = new QScrollArea(this);
+    scrollArea->setObjectName(QStringLiteral("imageScrollArea"));
+    scrollArea->setWidgetResizable(false);
+    scrollArea->setAlignment(Qt::AlignCenter);
+    scrollArea->setBackgroundRole(QPalette::Dark);
+    scrollArea->setWidget(m_view);
+    setCentralWidget(scrollArea);
 
     setupMenuBar();
     setupToolBar();
+    setupViewShortcuts();
     applyInitialGeometry();
 }
 
@@ -105,6 +129,27 @@ bool MainWindow::hasUnsavedChanges(const ImageDocument *document)
     return document && document->isDirty();
 }
 
+void MainWindow::setupViewShortcuts()
+{
+    // Phase 3: provisorische Tastaturkurzbefehle für Anzeige-Einstellungen;
+    // die dauerhafte Verdrahtung in Menü/Werkzeugleiste folgt in Phase 7.
+    auto addShortcut = [this](const QKeySequence &key, const std::function<void()> &fn) {
+        QAction *action = new QAction(this);
+        action->setShortcut(key);
+        connect(action, &QAction::triggered, this, fn);
+        addAction(action); // fensterweit wirksam, ohne Menü-Eintrag
+    };
+    addShortcut(QKeySequence(Qt::Key_1), [this] { m_view->setChannel(ImageView::Channel::RGB); });
+    addShortcut(QKeySequence(Qt::Key_2), [this] { m_view->setChannel(ImageView::Channel::R); });
+    addShortcut(QKeySequence(Qt::Key_3), [this] { m_view->setChannel(ImageView::Channel::G); });
+    addShortcut(QKeySequence(Qt::Key_4), [this] { m_view->setChannel(ImageView::Channel::B); });
+    addShortcut(QKeySequence(Qt::Key_P), [this] {
+        m_view->setFitMode(m_view->fitMode() == ImageView::FitMode::Letterbox
+                               ? ImageView::FitMode::Pillarbox
+                               : ImageView::FitMode::Letterbox);
+    });
+}
+
 void MainWindow::setupToolBar()
 {
     QToolBar *toolBar = new QToolBar(tr("Werkzeuge"), this);
@@ -151,6 +196,7 @@ bool MainWindow::openFile(const QString &path)
             return false;
     }
 
+    BusyCursor busy; // Lesen: Anwender kann das Programm nicht bedienen
     try {
         m_document = ImageIO::load(path);
     } catch (const SkyviewError &error) {
@@ -202,6 +248,7 @@ bool MainWindow::saveTo(const QString &path)
         if (answer != QMessageBox::Yes)
             return false;
     }
+    BusyCursor busy; // Schreiben: Anwender kann das Programm nicht bedienen
     try {
         ImageIO::save(*m_document, path);
     } catch (const SkyviewError &error) {

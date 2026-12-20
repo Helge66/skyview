@@ -5,6 +5,7 @@ set(SKYVIEW_TESTS
   tst_mainwindow
   tst_errordialog
   tst_imageio
+  tst_imageview
 )
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)

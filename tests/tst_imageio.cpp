@@ -1,6 +1,7 @@
 // Unit-Tests Phase 2 (AG2/AG3/AG7): Formaterkennung, Laden aller Formate,
 // Speicher-Roundtrips, Dirty-Flag-Logik.
 #include <QtTest>
+#include <QImageWriter>
 #include <QTemporaryDir>
 
 #include "ImageIO.h"
@@ -27,6 +28,7 @@ private slots:
     void roundtrip();
     void unsupportedFormatThrows();
     void dirtyFlagLogic();
+    void jpgSavedAtMaxQuality();
 };
 
 void TestImageIO::detectFormat_data()
@@ -111,6 +113,23 @@ void TestImageIO::roundtrip()
             for (int x = 0; x < a.width(); x += 89)
                 QCOMPARE(b.pixel(x, y), a.pixel(x, y));
     }
+}
+
+void TestImageIO::jpgSavedAtMaxQuality()
+{
+    // mission.md Kernprinzip 5 (Verlustfreiheit): JPG-Speichern nutzt Qualität
+    // 100 statt Qt-Default (75) — Datei muss größer sein als beim Default.
+    auto doc = ImageIO::load(testData(QStringLiteral("test-linear-rgb.bmp")));
+    QVERIFY(doc != nullptr);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString ours = dir.filePath(QStringLiteral("q100.jpg"));
+    const QString def = dir.filePath(QStringLiteral("default.jpg"));
+    ImageIO::save(*doc, ours);
+    QImageWriter w(def, "jpg"); // Default-Qualität 75
+    QVERIFY(w.write(doc->image()));
+    QVERIFY(QFileInfo(ours).size() > QFileInfo(def).size());
 }
 
 void TestImageIO::unsupportedFormatThrows()
