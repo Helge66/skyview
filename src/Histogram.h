@@ -1,0 +1,71 @@
+#pragma once
+
+#include <array>
+
+#include <QImage>
+#include <QVector>
+
+// Histogramm-Berechnung (Phase 5, AG1) — reines Modul ohne GUI, unit-testbar.
+// 256 Bins (Default); 16-Bit-Werte werden per >>8 aggregiert
+// (specs/tech-stack.md § Architektur, specs/2026-12-13-phase5-histogram/requirements.md).
+// Ergänzung 2026-12-18 (Phase 5 wiedereröffnet): kBins16 = 65536 Bins
+// (16-Bit-Histogramm, 1 Bin pro 16-Bit-Wert) als wählbare Option.
+namespace Histogram {
+
+constexpr int kBins8 = 256;
+constexpr int kBins16 = 65536; // 16-Bit-Histogramm (2026-12-18)
+
+using Data8 = std::array<quint32, kBins8>;
+using Data16 = std::array<quint32, kBins16>;
+
+enum class Channel {
+    Mono, // Graustufenbild: einzelner Kanal
+    RGB,  // Farbbild: alle drei Kanäle (jede Farbe eigener Graph)
+    R,
+    G,
+    B
+};
+
+// Histogramme aller Kanäle (für RGB-Darstellung mit drei Linien).
+// Bei Graustufenbild sind r/g/b == mono.
+struct ChannelData8 {
+    Data8 mono;
+    Data8 r;
+    Data8 g;
+    Data8 b;
+};
+
+// 16-Bit-Variante (65536 Bins, 2026-12-18).
+struct ChannelData16 {
+    Data16 mono;
+    Data16 r;
+    Data16 g;
+    Data16 b;
+};
+
+// Histogramm des Bildes (Format_RGBX64 oder Format_Grayscale16, 16-Bit-Pipeline).
+// 16-Bit-Wert v landet in Bin (v >> 8). Bei Graustufenbild sind R/G/B == Mono.
+// Channel::RGB ist hier nicht zulässig (dafür computeAll).
+Data8 compute(const QImage &image, Channel channel);
+
+// Histogramme aller Kanäle auf einmal (Basis der RGB-Liniendarstellung).
+ChannelData8 computeAll(const QImage &image);
+
+// 16-Bit-Varianten (65536 Bins): 16-Bit-Wert v landet in Bin v (kein >>8).
+// 2026-12-18, Phase 5 wiedereröffnet.
+Data16 compute16(const QImage &image, Channel channel);
+ChannelData16 computeAll16(const QImage &image);
+
+// Kammfilter (2026-12-18): D-Medianfilter zur Glättung der Anzeige gegen den
+// Kammefekt. Fenstergröße fix als Define; ungerade, Ränder unverändert.
+// Nur für die Darstellung — Rohdaten (Tooltip) bleiben ungefiltert.
+constexpr int kCombFilterWindow = 3;
+QVector<quint32> medianFilter(const QVector<quint32> &in); // Fenster kCombFilterWindow
+
+// Nichtlineare Skalierung (log10) für die Y-Achse: liefert y in [0,1].
+// count=0 wird auf den kleinsten darstellbaren Wert (kLogFloor) abgebildet,
+// maxCount auf 1.
+constexpr double kLogFloor = 1e-6;
+double logScale(quint32 count, quint32 maxCount);
+
+} // namespace Histogram

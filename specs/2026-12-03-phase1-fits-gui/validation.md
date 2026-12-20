@@ -1,4 +1,4 @@
-# Validation — Phase 1 (Release 0.01): GUI-Grundgerüst + FITS-Anzeige
+# Validation — Phase 1 (Release 0.1.0): GUI-Grundgerüst + FITS-Anzeige
 
 Datum: 2026-12-03
 Branch: `feature/2026-12-03-phase1-fits-gui`
@@ -19,7 +19,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 1 + Querschnitt),
    nach Verändern und Neustart wird die gemerkte Größe wieder angenommen.
 4. **FITS einlesen:** Eine gültige FITS-Datei (inkl. Metadaten/Header) wird
    über cfitsio vollständig eingelesen — Testbild:
-   `./testdata/test-linear-rgb.fit`.
+   `./testdata/streched-rgb.fit`.
 5. **Lineare Anzeige:** Das FITS-Bild wird linear (ohne Stretch) im
    Bildanzeigebereich dargestellt, gleichachsig an die Fenstergröße skaliert
    (keine Verzerrung), Letterbox-Default.
@@ -40,7 +40,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 1 + Querschnitt),
    Werkzeugleiste und leerem Bildbereich erscheint.
 3. Fenstergröße messen: initial 80 % von Breite/Höhe; Fenster verkleinern,
    Programm beenden, neu starten — gemerkte Größe aktiv.
-4. Testbild `./testdata/test-linear-rgb.fit` laden — RGB-Bild (NAXIS=3,
+4. Testbild `./testdata/streched-rgb.fit` laden — RGB-Bild (NAXIS=3,
    5863×3926×3, BITPIX=-32) erscheint linear, verzerrungsfrei,
    letterbox-eingepasst; Größe des Fensters ändern — Skalierung passt sich an.
 5. Ungültige Datei laden (z. B. Textdatei mit .fits-Endung) — Klartext-
@@ -52,7 +52,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 1 + Querschnitt),
 
 ## Testdaten
 
-- Positives Beispiel: `./testdata/test-linear-rgb.fit` — reale RGB-Astronomie-
+- Positives Beispiel: `./testdata/streched-rgb.fit` — reale RGB-Astronomie-
   FITS-Datei (5863×3926×3 Pixel, BITPIX=-32, Objekt M39, erstellt mit Siril).
   Hinweis: Die Datei trägt die Endung `.fit` (nicht `.fits`); das Einlesen
   muss unabhängig von der Dateiendung funktionieren.
@@ -73,7 +73,7 @@ Alle Muss-Kriterien 1–8 **bestanden**:
 2. GUI-Grundgerüst verifiziert (Menüleiste oben, Werkzeugleiste unten,
    zentraler Bildanzeigebereich).
 3. Fenstergröße 80 % initial, gemerkte Größe nach Neustart wieder angenommen.
-4. `testdata/test-linear-rgb.fit` vollständig eingelesen (5863×3926 RGB,
+4. `testdata/streched-rgb.fit` vollständig eingelesen (5863×3926 RGB,
    BITPIX=-32, Header inkl. OBJECT/ROWORDER/TELESCOP).
 5. Lineare Anzeige per Screenshot geprüft: Bildinhalt mittig, Letterbox
    schwarz, gleichachsig skaliert.

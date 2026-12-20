@@ -1,7 +1,16 @@
 # skyview — Roadmap
 
 Umsetzungsplan in kleinen Phasen — orientiert am Lastenheft. Phase 0 richtet
-die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar.
+die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar
+(SemVer-Versionierung ab Phase 1, siehe `tech-stack.md` „Versionierung").
+
+**User-Entscheid 2026-12-18 (historisch, inzwischen überholt):** Phase 8 und
+Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfläche
+und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
+mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
+Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
+Synchronbetrieb inzwischen **Phase 13** (nur Spec-Reihenfolge, keine
+Implementierungs-Änderung).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -23,15 +32,104 @@ vorausgesetzt:
   Schließen gemerkte Größe wird nach einem Neustart wieder angenommen.
 - Fehlerbehandlung: alle Fehler im Klartext mit Angabe der fehlerliefernden
   Funktion; die Anzeige ist bestätigungspflichtig und schließt nach Bestätigung.
-- Sprachunterstützung: Deutsch (Default) und Englisch; alle Dialoge sind ab dem
-  ersten Fenster sprachfähig.
+- Sprachunterstützung: Deutsch und Englisch; Default = **Systemspracheinstellung**
+  (Fallback Deutsch, User-Entscheid 2026-12-19); alle Dialoge sind ab dem
+  ersten Fenster sprachfähig. Dialogfenster werden samt Text, Buttons
+  (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
+  ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–7 verdrahtet.
+  Phasen 2–17 verdrahtet.
+- Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
+  Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
+  (`.ico`/`.icns`) für exe/Datei-Explorer.
+- Kurzanleitung in der README des Projekts: verständlich kurz gehaltene,
+  für Menschen lesbare Bedienungsanleitung (Wie zu bedienen, Shortcutkeys
+  etc.) unter `## Kurzanleitung`. **Regel (2026-12-19, siehe mission.md
+  Kernprinzip 6): Jede Änderung, die eine neue Bedienung durch den Anwender
+  erfährt (neue Features, Menüs, Shortcuts, sichtbares UI-Verhalten), wird
+  dort sofort dokumentiert** — die Kurzanleitung ist bei jeder solchen Änderung
+  immer aktuell zu halten.
+- **Globale Shortcut-Regel (alle Phasen, 2026-12-13):** Jede Funktion
+  (Menüpunkt) und jedes Ein-/Ausschalten soll über einen **Shortcutkey**
+  aufrufbar sein. Zulässige Shortcutkeys: Tastenkombinationen aus
+  **Strg, Alt oder Shift mit einem Buchstaben oder einer Zahl** sowie die
+  **Funktionstasten F1–F12**, solange diese nicht anderweitig belegt sind.
+  Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
+  zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle in
+  `README.md` (Abschnitt Kurzanleitung)** gepflegt; individuelle Belegung über
+  Einstellungen → Tastaturkurzbefehle (Phase 9).
+  Hat ein Menüpunkt oder eine Sektion einen Shortcut, wird die Tastenkombination **als Hinweis im Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
+  `QAction::setShortcut`; **Abweichung (User-Entscheid 2026-12-19):** zeichnet
+  der Plattform-Stil den Hinweis nicht grau, wird nur der Shortcut-Text über
+  einen `QProxyStyle` auf den Menü-Widgets grau gezeichnet — kein `setStyle`
+  auf App-Ebene, das restliche Painting bleibt Plattform-Stil); Änderungen
+  der Belegung aktualisieren den Hinweis automatisch über die `QAction`.
+- **Rückfrage-Regel (alle Phasen, 2026-12-15):** Konstruktive Entscheidungen
+  von Tragweite werden **vor der Umsetzung** dem User als Vorschlag mit
+  Alternativen zur Zustimmung vorgelegt. Das betrifft insbesondere:
+  (a) Abweichungen von oder Änderungen an Constitution/Specs,
+  (b) technische Kompromisse/Workarounds statt der spezifizierten Lösung
+  (z. B. simulierte statt echter Transparenz im Overlay),
+  (c) sichtbare Änderungen des UI-Verhaltens (Position, Darstellung, Defaults),
+  (d) Namenskonventionen und Testdaten.
+  Der Entscheid wird mit Datum im betroffenen Spec festgehalten (Muster:
+  „User-Entscheid 2026-12-15 …"). Reine Umsetzungsdetails innerhalb eines
+  bereits freigegebenen Specs (Variablennamen, Code-Struktur) brauchen keine
+  Rückfrage.
+- Plattform-Theme & Color Scheme: Die Anwendung übernimmt die eingestellten
+  Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
+  Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
+  Qt-Standardverhalten (nativer Plattform-Stil und System-Palette), ohne
+  eigenes Styling zu erzwingen. Ausnahme: der Bildanzeigebereich ist
+  intentional schwarz (Letterbox-Pillarbox-Balken).
+- Verlustfreiheit: In der Bearbeitungskette Einlesen → Bearbeiten →
+  Ausgeben/Speichern kein Verlust von Auflösung/Qualität der Bildinformationen
+  (siehe mission.md Kernprinzip 5). Ausnahme: die Monitor-Anzeige, die durch
+  den Monitor vorgegeben ist.
+- Busy-Cursor: Während automatischer Aktivitäten (Lesen, Schreiben,
+  Prozessieren etc.), in denen der Anwender das Programm nicht bedienen kann,
+  zeigt der Mauszeiger an, dass das Programm beschäftigt ist (z. B.
+  `Qt::WaitCursor` über `QGuiApplication::setOverrideCursor`). Gilt für **alle**
+  Aktivitäten — auch in Unterfenstern/Funktionsfenstern (z. B. bei der
+  Einstellung der Histogrammtransformation in Phase 4).
+- Debounce bei Regler-/Eingabefeldern: Eine Neuberechnung aufgrund von
+  Schieberegler-Bewegungen erfolgt erst, wenn der Anwender den Regler eine
+  gewisse Zeit (z. B. 300 ms) nicht bewegt hat (QTimer-Debounce); während der
+  Warte-/Berechnungszeit wird der Busy-Cursor angezeigt (siehe oben). Gilt für
+  alle Phasen.
+- **Einstellungen (global, User-Entscheid 2026-12-16):** Alle Einstellungen
+  im Menü „Einstellungen" werden via QSettings persistiert (plattformüblich) —
+  unabhängig davon, ob die Änderung über das Menü oder über einen Shortcut
+  erfolgt. **Ausnahme (User-Entscheid 2026-12-19):** Toolbar-Toggle-Buttons
+  (Phase 8) übernehmen beim Start den persistierten Menü-Wert; ihre eigene
+  Änderung wird nicht persistiert und ändert **nicht** die Menü-Checkbox
+  (Button und Menü sind nach dem Start entkoppelt); Änderung über Menü oder
+  Shortcut persistiert und spiegelt sich im Button. **Untermenü Einstellungen → Overlay:** zentrales Menü für änderbare
+  Default-Einstellungen der Overlays. Eine Sektion pro Overlay; zukünftige
+  Overlays bzw. Anzeige-Panels ergänzen dort ihre Parameter (z. B. Histogramm:
+  an/aus, linear/log10, Höhe 40–480 px Default 120 px; Clipping: Schwarzpunkt-/
+  Weißpunkt-Schwellen — Phase 6).
+- **Darstellung im Menü „Einstellungen" (global, User-Entscheid 2026-12-17,
+  zentriert 2026-12-17):** Alle Sektionen des Menüs „Einstellungen" und seiner
+  Untermenüs sind **sichtbar getrennt** (Separator, `QMenu::addSeparator`) und
+  jede Sektion erhält eine **kurze, zentrierte Überschrift** (z. B. „Overlay",
+  „Stretch"), die den Inhalt prägnant benennt.
+- Klassen-/Strukturdiagramm: Im Projekt-Root wird `CLASS-DIAGRAM.md` geführt
+  (Klassendiagramm der Anwendung mit kurzer Beschreibung der Klassen und
+  Strukturen, z. B. Mermaid). Bei jeder Änderung der Klassen/Struktur
+  (neue Klassen, Schnittstellen, Beziehungen) ist das Diagramm zu
+  überschreiben und immer aktuell zu halten.
 - Unit-Tests (Qt Test) in `tests/` über CMake/CTest; laufen lokal und in der CI
   auf allen drei Plattformen zusätzlich zum Build (siehe `tech-stack.md`
   „Test und Validierung").
+- **Backlog-Regel (2026-12-18):** Am Ende dieser Roadmap wird ein **Backlog**
+  geführt (`## Backlog`). Darin werden fehlende Anforderungen und Wünsche
+  gesammelt — aus Konsistenzprüfungen (Vibe) oder Anweisungen des Users.
+  Sukzessive werden sie durch Vorschläge mit Rückfrage (Vibe während
+  Planungsphasen) oder direkte Anweisung (User) in konkrete Phasen
+  überführt. Erledigte Einträge werden gestrichen.
 
-## Phase 1 Release 0.01
+## Phase 1 (Release 0.1.0)
 
 - GUI-Grundgerüst ohne Funktion.
 - FITS-Datei einlesen.
@@ -39,56 +137,328 @@ vorausgesetzt:
 - Dateiauswahl mit Filter der möglichen Bildformate (Extension); während
   der Auswahl auf alle Formate (*) umstellbar.
 
-## Phase 2 — Einlesen und Speichern
+## Phase 2 (Release 0.2.0) — Einlesen und Speichern
 
-- Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, ARW),
+- Alle Formate einlesen und speichern (FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW),
   inklusive Metadaten.
 - Arbeitsverzeichnis-Logik: Das Verzeichnis der geöffneten Datei ist das
   Arbeitsverzeichnis; beim Laden aus einem anderen Verzeichnis wechselt es.
 - Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes
-  (nicht bei Autostretch). Das Manipulations-Tracking (Dirty-Flag) wird mit
-  Phase 4 eingeführt; die Rückfrage aktiviert sich, sobald Manipulationen
-  vorliegen.
+  (nicht bei Autostretch). Die Dirty-Flag-Schnittstelle ist ab Phase 1
+  vorhanden; das Manipulations-Tracking wird erst ab Phase 4 aktiv — die
+  Rückfrage aktiviert sich, sobald Manipulationen vorliegen.
 - Rückfrage beim Überschreiben einer Datei durch Speichern.
 - Menüs „Speichern“ (unter Name und Ort der eingelesenen Datei) und
   „Speichern unter“ (wahlfreier Name, Verzeichnis, Format).
 - Alle Manipulationen werden vor dem Speichern destruktiv angewendet, außer
   Autostretch.
 
-## Phase 3 — Anzeige
+## Phase 3 (Release 0.3.0) — Anzeige
 
 - Skalierung an die Bildschirm-Fenstergröße, gleichachsig (keine Verzerrung).
+- Passt ein Bild nicht in das Anzeigefenster, wird es in der Achse, in der
+  es nicht hineinpasst, zentriert dargestellt und in dieser Achse ein
+  Scrollbalken im Anzeigefenster angezeigt.
 - Beim Öffnen aus dem Programm heraus wird das Bild auf die aktuelle
   Fenstergröße skaliert; beim Öffnen über die Dateizuordnung (Programm nicht
   geöffnet) auf die vorgegebene Fenstergröße (siehe Querschnitt).
 - Einpassen wahlweise als Letterbox (Default) oder Pillarbox (Einstellung).
-- Zoom: stufenlos über das Mausrad; Hineinzoomen per rechter Maustaste mit
-  Rechteckauswahl (links nach rechts); Reset per rechter Maustaste (Zug von
-  rechts nach links).
+- Zoom: stufenlos über das Mausrad.
+- Zoom über Auswahlfenster: Hineinzoomen durch Ziehen eines Auswahlfensters
+  mit der **linken Maustaste + Strg** (Zug von links nach rechts; Änderung
+  2026-12-16); das Auswahlfenster wird auf die Anzeigefenstergröße gezoomt.
+- Zoom-Reset: **linke Maustaste + Strg**, Mauszeiger von rechts nach links
+  ziehen (Änderung 2026-12-16) — zurück auf die an die Fenstergröße skalierte
+  Gesamtansicht.
+- Passt das gezoomte Bild nicht in das Anzeigefenster, werden an den Achsen,
+  in denen es nicht hineinpasst, Scrollbalken im Anzeigefenster angezeigt.
 - RGB-Anzeige plus wahlweise Anzeige der Einzelkanäle Rot, Grün und Blau.
 
-## Phase 4 — Stretch-Funktionen
+## Phase 4 (Release 0.4.0) — Stretch-Funktionen: Histogramm-Transformation
 
-- Autostretch: automatische Histogramm-Transformation, nicht als Manipulation
-  gewertet, Parameter manuell änderbar.
-- Manuelle Stretch-Methoden, jeweils in einem Funktionsfenster mit „OK“ und
-  „Abbrechen“: Histogramm-Transformation, Curves Transformation, Generalised
-  Hyperbolic Stretch (GHS), Arc-Sinus-Transformation. Die Funktionsfenster
-  schließen sich nach „OK“ oder „Abbrechen“.
-- Sättigung als weiteres Funktionsfenster.
+Die Histogramm-Transformation wird als **MTF (Midtone Transfer Function)**
+umgesetzt, beschrieben in `konzepte/MTF-Transformation.md`. Alle
+Konzeptänderungen (mathematisch) werden in diesem Dokument gepflegt.
 
-## Phase 5 — Analyse-Overlays
+Phase 4 umfasst die Histogramm-Transformation, unterteilt in:
 
-- Histogramm des aktuell angezeigten Bildes: Luminanz (R, G, B zusammen) oder
-  umschaltbar als einzelner R-, G-, B-Kanal in einem Graphen. Anzeige
-  halbtransparent mit geringer Höhe zwischen Werkzeugleiste und unterem Rand.
-- Platesolve: Himmelskoordinaten ermitteln, Objekte über die Kataloge
-  (Messier, NGC, IC, LDN, SH2) identifizieren und per Kreis-Overlay markieren
-  und beschriften.
-- Tilt: Verkippung aus der Geometrie der Sterne berechnen und als
-  Rechteck-Overlay anzeigen.
+**Testbild:** Reales Testbild für Phase 4 (Stretch-Tests, manuelle
+Endprüfung): `testdata/linear-rgb.fit`.
 
-## Phase 6 — Synchronbetrieb mehrerer Instanzen
+- **Manueller Stretch:** Histogramm-Transformation im Funktionsfenster
+  über das Menü **Funktionen → Transformation → Histogrammtransformation**.
+  Das Funktionsfenster erlaubt die Einstellung der MTF-Parameter
+  **Schwarzpunkt (s), Mitteltöne (m), Weißpunkt (h)** am aktuellen Bild
+  (Parameter siehe `konzepte/MTF-Transformation.md` §1). Die Änderung der
+  Parameter wird **direkt (live) auf das aktuelle Bild angewendet**.
+  „OK“ übernimmt die Änderung, „Abbrechen“ verwirft sie; das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+  Während der Bearbeitung im Histogrammtransformationsfenster (MTF) muss die
+  Bedienung des Anzeigefensters weiterhin möglich sein (Zoom, Shortcutkeys
+  etc.) — das Funktionsfenster darf das Hauptfenster nicht blockieren
+  (nicht-modal). Das MTF-Funktionsfenster erhält einen **Reset-Button**, der
+  die Parameter auf die Default-Werte (Identität: s=0, m=0,5, h=1) zurücksetzt.
+  Die Einstellung der Parameter (s/m/h) muss **mindestens auf 6 Nachkommastellen**
+  möglich sein und erfolgt **als Schieberegler und Editierfeld** (kombiniert,
+  synchronisiert — z. B. QSlider + QDoubleSpinBox mit 6 Dezimalstellen).
+  Zusätzlich erhält das MTF-Funktionsfenster einen **„Anwenden"-Button**: Er
+  wendet die aktuell eingestellte Streckung **temporär (iterativ) auf das Bild
+  an** und setzt die Parameter danach auf Default zurück — so kann die MTF
+  iterativ angewendet werden, bis die Darstellung passt. Beim Verlassen des
+  Fensters mit **„Abbrechen"** werden alle iterativen Streckungen **nach
+  Rückfrage** verworfen (Originalbild); mit **„OK"** werden alle iterativen
+  Streckungen übernommen (kumulativ angewendet, Dirty-Flag gesetzt).
+  Der während der Histogrammtransformation gewählte **Zoom der Anzeige wird
+  beibehalten** (Bildwechsel durch die Vorschau setzt den Zoom nicht zurück).
+  Das MTF-Funktionsfenster hat die **2,5-fache Breite, die minimal durch die
+  enthaltenen Komponenten vorgegeben ist** (d. h. 2,5 × minimumSizeHint des
+  Dialog-Inhalts, z. B. 2,5 × sizeHint des Layouts).
+  Startwerte des Fensters: **s=0, h=1 (voller Bereich, kein Clip), m=0,5** —
+  wie Siril; Autostretch nutzt separat sigma-/zielhelligkeits-basierte Defaults
+  (siehe `konzepte/MTF-Transformation.md` §6).
+  Schieberegler mit Debounce gemäß Querschnitt (Neuberechnung erst nach
+  ~300 ms Stillstand, Busy-Cursor währenddessen).
+  **Feinabstimmung pro Regler:** Zu jedem der drei Schieberegler (s/m/h) gibt
+  es links eine Checkbox. Ist sie gesetzt, **bleibt der Schieberegler an seiner
+  Position**, aber die Position wird auf Basis eines festen 1/10-Fensters
+  interpretiert (statt 0–1) — bei gleicher Schieberegler-Auflösung für feinere
+  Einstellungen:
+  - **Schwarzpunkt (s):** Basis **0–0,1**
+  - **Mitteltöne (m):** Basis **0,4–0,6**
+  - **Weißpunkt (h):** Basis **0,9–1,0**
+  Ist die Checkbox deaktiviert, wird die Position auf Basis **0–1** interpretiert.
+  Der so ermittelte Wert wird wie gehabt im Editierfeld angezeigt. Die Einstellung
+  kann **während der aktuellen Stretch-Sitzung** (solange der Stretch noch
+  nicht auf das Bild angewendet wurde) jederzeit umgeschaltet werden; beim
+  Anwenden („Anwenden"/„OK") wird die **aktuelle Einstellung der
+  Schieberegler** auf das Bild angewendet.
+  **Kanalweise Anwendung bei Farbbildern:** Drei **Farb-Checkboxen** im
+  MTF-Fenster wählen, auf welchen Kanal die aktuelle Histogrammtransformation
+  angewendet wird (mehrere Kanäle gleichzeitig möglich; Voreinstellung alle
+  drei = RGB). Die Checkboxen haben **keine Beschriftung** und sind in der
+  **jeweiligen Kanal-Farbe** (R = rot, G = grün, B = blau) eingefärbt.
+  Ein gemeinsamer Parametersatz (s/m/h) — siehe
+  `konzepte/MTF-Transformation.md` §5. Bei Graustufenbildern keine Farb-Checkboxen.
+  Die Farb-Checkboxen steuern **zugleich die Histogramm-Anzeige** — es gibt keine
+  separate Kanalwahl-Combo. **Ausgewählte Kanäle** werden als Linie in voller
+  Kanal-Farbe gezeigt, **abgewählte Kanäle dunkler** (nicht ausgeblendet).
+- **Autostretch:** automatische Histogramm-Transformation, nicht als
+  Manipulation gewertet, Parameter manuell änderbar; sigma- und
+  zielhelligkeits-basiert nach `konzepte/MTF-Transformation.md` §6 (s = max(0,
+  Median − 2,8·MADn) mit MADn = 1,4826·MAD wie Siril `filters/mtf.c`; h = 1,0,
+  m so dass Median auf 0,25 fällt). **Verkettet/
+  ungerkettet** über die Einstellung **„Linked"** im Menü **Einstellungen →
+  Stretch → Sektion „Stretch"** (Default
+  **aus = ungerkettet**, jeder Kanal einzeln mit eigenen Parametern; an =
+  **verkettet**, alle Kanäle gemeinsam). Gilt nur für Autostretch, nicht für die
+  manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
+
+Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
+Sättigung (Phase 12), Curves Transformation (Phase 14), Generalised Hyperbolic
+Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
+
+## Phase 5 (Release 0.5.0) — Histogramm-Komponente
+
+- **Wiederverwendbare Histogramm-Komponente** (eigenes Widget, z. B.
+  `HistogramWidget`): X-Achse = Helligkeit der Bildpunkte (**256 Bins**
+  (Default, 16-Bit-Werte per >>8 aggregiert) **oder 65536 Bins** (16-Bit-
+  Histogramm, 1 Bin pro Wert — wählbar per Checkbox „16Bit" unter
+  Einstellungen → Overlay → Histogramm, User-Entscheid 2026-12-18,
+  Default aus; Zeichnen per Summen-Pooling auf die Pixelbreite, damit die
+  Linie nicht zur Fläche degeneriert; Kammfilter (Median, Fenster 3) wirkt
+  erst NACH dem Pooling auf die Pixelspalten, nicht auf die Roh-Bins), Y-Achse =
+  Anzahl der Bildpunkte pro Helligkeitsstufe. **Darstellung als Liniengraph**
+  (keine Balken). **Hover:** Bewegt der Mauszeiger über das Anzeigefeld, wird
+  per Tooltip an der X-Position der Maus der jeweilige Y-Wert (Anzahl
+  Bildpunkte der gepoolten Monitorpixel-Spalte (Summe der Bins dieser Spalte
+  mit Helligkeitsbereich; 2026-12-18 — konsistent zur Anzeige, auch bei
+  log10-Skala) der angezeigten Kanäle
+  angezeigt. Die Komponente ist als eigenes
+  Widget gekapselt und damit **in beliebigen Fenstern einbindbar**
+  (aktuell: MTF-Funktionsfenster; später u. a. Hauptfenster-Overlay in
+  Phase 6).
+- **Kanäle wahlweise umschaltbar:** Farbbild als **RGB — jede Farbe (R, G, B)
+  als eigener Linengraph in Kanal-Farbe, überlagert** — oder einzeln R / G / B.
+  Die Kanalwahl erfolgt über die **Farb-Checkboxen R/G/B** (eine Steuerung für
+  Histogramm-Anzeige und MTF-Anwendung, siehe Phase 4): ausgewählte Kanäle in
+  voller Kanal-Farbe, abgewählte Kanäle **dunkler dargestellt** (nicht
+  ausgeblendet). **Bei Monobildern (Graustufen) ist keine Kanalwahl möglich** —
+  die Checkboxen bleiben deaktiviert.
+- **Darstellung linear oder nichtlinear umschaltbar:** linear = reale Anzahl;
+  nichtlinear = Y-Achse log10-skaliert (0-Werte als kleinster darstellbarer
+  Wert) — für dunkle Bilder, damit schwache Signale sichtbar bleiben.
+- **Overlay-Modus:** Die Komponente kann halbtransparent gezeichnet werden
+  (für Overlay-Einbindung, z. B. im Anzeigebereich des Hauptfensters in
+  Phase 6).
+- **Erste Einbindung — MTF-Funktionsfenster (Phase 4):** Im
+  Histogrammtransformationsfenster wird oberhalb der Schieberegler (s/m/h)
+  die Histogramm-Komponente angezeigt: Histogramm des **aktuell dargestellten
+  (Preview-)Bildes** plus die **MTF-Streckkurve** der eingestellten Parameter,
+  live aktualisierend mit den Schiebereglern (Debounce gemäß Querschnitt).
+  Die **Höhe des Histogramms** im MTF-Fenster ist **50 % größer als die
+  automatische Komponentengröße** (1,5 × sizeHint des Widgets).
+
+## Phase 6 (Release 0.6.0) — Analyse-Overlays
+
+- **Shortcut-Migration (globale Shortcut-Regel, Querschnitt):** erste AG der
+  Phase — die provisorischen Tasten `1`–`4`/`P` aus Phase 3 werden auf
+  Strg+1–4/Strg+L migriert (Einpassen; User-Entscheid 2026-12-18: Strg+L statt
+  Strg+P, da Strg+P die Pixelanzeige Phase 7 belegt), zusätzlich **Strg+A für
+  Autostretch an/aus** und
+  **Strg+H für Histogramm an/aus** (zuvor F2, User-Entscheid 2026-12-18;
+  Belegung gemäß Shortcut-Tabelle in `README.md`, Abschnitt Kurzanleitung).
+- **Pan (Verschieben des Bildausschnitts):** Wird ein Ausschnitt eines Bildes
+  angezeigt, ist das Bild mit der Maus verschiebbar: **linke Maustaste allein
+  heftet das Bild an den Mauszeiger** — der Ausschnitt folgt der Maus; **beim
+  Loslassen bleibt der aktuell sichtbare Ausschnitt** im Anzeigefenster.
+  **Strg + linke Maustaste** ist die Zoom-Auswahl (Phase 3, Änderung 2026-12-16).
+- **Zoom-Prozentanzeige:** Beim Zoomen (rein/raus, Mausrad oder Auswahl) wird
+  nach dem Debounce die **Zoomstufe in Prozent zentral im Anzeigefenster für
+  1 Sekunde** als Overlay-Label angezeigt (plattformübliche Textfarbe).
+  **Der Prozentwert ist auf die Pixeldarstellung auf dem Monitor bezogen:
+  100 % = 1 Bildpixel auf 1 Monitorpixel** (entspricht Skalierung m_scale = 1,0;
+  Anzeige „125 %“ = m_scale 1,25). Ergänzung 2026-12-16.
+- **Clipping-Overlay (Über-/Unterbelichtung):** einschaltbares Overlay, das
+  Pixel am unteren/oberen Helligkeitsrand markiert. Parameter über das Menü
+  **Einstellungen → Overlay → Sektion „Clipping"** (User-Entscheid 2026-12-16),
+  dort **persistiert** (QSettings, plattformüblich).
+  Schwellen sind absolute Werte bezogen auf die maximale 16-Bit-Auflösung
+  (65535); Defaults: **Schwarzpunkt-Clipping < 0,05 %** (Wert < 0,0005 × 65535),
+  **Weißpunkt-Clipping > 99 %** (Wert > 0,99 × 65535).
+- **Histogramm-Leiste:** Histogramm des aktuell angezeigten Bildes (gesamtes
+  Bild, unabhängig vom Zoom) als eigene Leiste **zwischen Bildanzeige und
+  Werkzeugleiste** — **kein Overlay im Bild** (User-Entscheid 2026-12-16),
+  eingebunden über die Histogramm-Komponente aus Phase 5. **Hintergrundfarbe =
+  Hintergrundfarbe des sichtbaren Viewports (Letterbox-/Pillarbox-Balken), nicht
+  die des Hauptfensters** (User-Entscheid 2026-12-16, präzisiert: Balken-Farbe). **Keine
+  Kanalauswahl:** Je nach angezeigtem Bild (RGB oder Mono) wird das jeweilige
+  Histogramm gezeigt, auch bei Umschaltung der Anzeige per Strg+1–4. **Keine
+  linear/log10-Umschaltung im Widget:** Die Histogramm-Einstellungen erfolgen
+  im Menü **Einstellungen → Overlay → Sektion „Histogramm"** (Histogramm an/aus,
+  Default **aus**; linear / log10, Default **linear**; **Höhe 40–480 px,
+  Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
+  Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
+  die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 11 Tilt,
+  Phase 17 Platesolve — siehe unten.)
+
+## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
+
+- **Overlay-Funktion „Pixelanzeige":** Beim Überfahren des Bildes mit dem
+  Mauszeiger werden die **Farbwerte R, G, B relativ (0,000–1,000, 3
+  Nachkommastellen)** des Bildpunkts unter dem Cursor angezeigt. Anzeige
+  **rechts in der Werkzeugleiste** (rechtes Label der unteren Werkzeugleiste),
+  **übereinander in drei Zeilen** (eine Zeile pro Kanal,
+  User-Entscheid 2026-12-18), **Schriftgröße 8 pt** (User-Entscheid 2026-12-18);
+  bei Graustufen R=G=B=Mono-Wert.
+  Außerhalb des Bildes: keine Anzeige (Label leer).
+- **Wertequelle:** aktuell angezeigtes Bild (`ImageDocument::image()`, 16-Bit-
+  Pipeline RGBX64/Grayscale16), Wert / 65535. Reine Anzeige — kein Dirty-Flag.
+- **An/aus:** Checkbox **„Pixel“** in **Einstellungen → Overlay → Sektion
+  „Messen“** (zentrierte Kurzüberschrift, Separator wie andere Sektionen),
+  Default **an** (User-Entscheid 2026-12-18: Benennung „Pixel“, Default an),
+  persistiert via QSettings (`overlay/pixelValuesVisible`).
+  Zusätzlich Shortcut **Strg+P** (User-Entscheid 2026-12-18; zuvor Strg+M —
+  Entscheid 2026-12-18: Strg+P geht an die Pixelanzeige, Einpassen
+  (Letterbox/Pillarbox) wechselt dafür auf **Strg+L**, da eine Taste nicht
+  doppelt belegt sein darf) zum Umschalten.
+- Mausposition → Bildpixel: Widget-Koordinaten / m_scale, inkl. Scroll-Offset
+  und Zoom; funktioniert bei Letterbox/Pillarbox und gezoomtem Bild.
+- Details siehe `specs/2026-12-18-phase7-pixelanzeige/`.
+
+## Phase 8 (Release 0.8.0) — Oberfläche und Werkzeugleiste
+
+**User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
+alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch den
+Folge-Entscheid unten weiter verschoben — siehe aktuelle Phasen 10–17.)*
+**User-Entscheid 2026-12-18:** Phase 10 = Sternenerkennung (neu, erweiterter
+Scope: FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung); Tilt rückt
+direkt im Anschluss auf Phase 11; Sättigung und Synchronbetrieb tauschen
+(Phase 12/13); alle weiteren Phasen +1 (Curves 14, GHS 15, Arc-Sinus 16,
+Platesolve 17).
+
+**Werkzeugleiste (unten):** Die Werkzeugleiste enthält von links nach rechts:
+
+- **Toggle-Buttons (Persistierungsregel User-Entscheid 2026-12-19:** Startwert
+  aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
+  Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
+  Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
+  Sterne-Detection bis Phase 10 immer aus beim Start, danach gleiche Regel
+  wie andere Toggles):
+  - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
+    Phase 6)
+  - **Histogramm** — Taste/Label `H`, An/Aus (verknüpft mit Shortcut Strg+H,
+    Phase 6; Histogramm-Parameter einschließlich Höhe ausschließlich im Menü
+    Einstellungen → Overlay → Sektion „Histogramm“, User-Entscheid 2026-12-16)
+  - **Clipping** — Icon roter Punkt, An/Aus, Shortcut **Strg+C**
+    (User-Entscheid 2026-12-18; Parameter persistiert in
+    Einstellungen → Overlay → Sektion „Clipping“, Phase 6)
+  - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
+    (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
+    Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
+    Peak-Detection folgt in Phase 10 (Sternenerkennung))
+- **Zentriert: Bildwechsel** — zwei kleine Buttons `<` und `>`, laden das
+  vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
+  lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
+  gemäß Phase 2)
+- **Rechts neben Bildwechsel:** kleiner Button **Werkzeugmenü** (Icon
+  Pinsel, vorläufig ohne Funktion; User-Entscheid 2026-12-19: Pinsel statt
+  Schraubenschlüssel)
+- **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, drei Zeilen RGB,
+  8 pt
+
+## Phase 9 — Menü-Verdrahtung
+
+- Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen Hinweis
+  rechts im Menü (Qt-Standard, `QAction::setShortcut`); Toolbar-Buttons zeigen
+  den Shortcut zusätzlich im Tooltip. Belegung aus der Shortcut-Tabelle in
+  `README.md` (Abschnitt Kurzanleitung). Shortcut-Actions existieren (Phase 6/7),
+  sind aber fensterweit ohne Menü-Eintrag verdrahtet; der sichtbare Menü-Hinweis
+  wird in dieser Phase ergänzt.
+- **Datei-Menü mit Shortcuts (User-Entscheid 2026-12-18):** Öffnen **Strg+O**,
+  Speichern **Strg+S**, Speichern unter **Strg+Alt+S** (zuvor Strg+Shift+S —
+  seit 2026-12-18 an Sterne-Detection vergeben).
+- Einstellungen-Menü (User-Entscheid 2026-12-19): Menüreihenfolge **Allgemein,
+  Stretch, Overlay**. Untermenü **Allgemein** mit Sektion **„Sprache“**:
+  **Sprachwahl** de/en — Default = **Systemspracheinstellung** (Fallback
+  Deutsch); nach der Auswahl werden alle Dialoge **sofort live** in der neuen
+  Sprache ausgegeben und die Wahl via QSettings persistiert (de/en-Sprachdateien
+  vorhanden). Ebenfalls unter Allgemein: Sektion **Werkzeugleiste**.
+  **AG5 „Tastaturkurzbefehle“ ist gestrichen** (User-Entscheid 2026-12-19):
+  Shortcutkeys sind fest im Programm vorgegeben (Dokumentation in der
+  Shortcut-Tabelle `README.md`); Änderungen der Belegung nur mit User-Zustimmung
+  gemäß globaler Shortcut-Regel.
+
+## Phase 10 — Sternenerkennung (Star Detection)
+
+**User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
+im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
+weiteren Phasen +1.
+
+- **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
+  aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
+  lokale Peak-Detection, dann Vermessung der erkannten Sterne.
+- **Vermessung pro Stern:** FWHM, HFR (Half Flux Radius), Elongation
+  (Achsenverhältnis), Roundness, Peak-Helligkeit, SNR, Hintergrundpegel.
+- **Aggregierte Statistik:** Sternanzahl, mittlere Helligkeit, Helligkeitsverteilung
+  (Histogramm der Sternhelligkeiten), mittlere FWHM/HFR/Elongation.
+- Ausgabe als Overlay (Markierung erkannter Sterne) und/oder Messtabelle;
+  Details siehe eigene Spec (anzulegen unter `specs/`).
+- Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
+  schaltet diese Funktion an/aus.
+
+## Phase 11 — Tilt
+
+- Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
+  aus Phase 10) und als Rechteck-Overlay anzeigen.
+
+## Phase 12 — Sättigung
+
+- Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
+  0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 13 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -99,19 +469,78 @@ vorausgesetzt:
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 7 — Oberfläche und Abschluss
+## Phase 14 — Curves Transformation
 
-- Das Hauptfenster dient der Bildanzeige, ausgenommen Menüleiste (oben) und
-  Werkzeugleiste (unten).
-- Menüleiste oben mit Hover-Dropdowns: Datei (Öffnen und Speichern unter als
-  Browser-Auswahlfenster, Speichern), Information (Histogramm, Platesolve,
-  Tilt, Metadaten als Funktionsfenster), Funktionen (Streckung, Sättigung),
-  Einstellungen (Sprache, Werkzeugleiste, Tastaturkurzbefehle), Hilfe.
-- Konfigurierbare Werkzeugleiste unten: Bildwechsel (< / > im
-  Arbeitsverzeichnis), Autostretch an/aus, Histogramm-Parameter, Histogramm
-  an/aus, ViewSync, ProcSync, Platesolve, Tilt.
-- Einstellungen-Menü verdrahtet die querschnittlichen Grundlagen: Sprachwahl
-  (nach Neuauswahl und Bestätigung werden alle Dialoge in der neuen Sprache
-  ausgegeben), Werkzeugleiste, Tastaturkurzbefehle.
-- Abschluss: Fenstergröße, Fehlerbehandlung und Sprachwahl (Querschnitt)
-  final prüfen.
+- Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
+  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 15 — Generalised Hyperbolic Stretch (GHS)
+
+- GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
+  schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 16 — Arc-Sinus-Transformation
+
+- Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
+  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+
+## Phase 17 — Platesolve
+
+- Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
+  manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
+  SH2 — eingebettete Katalogdatei im Repo) identifizieren und per Kreis-Overlay
+  markieren und beschriften.
+
+## Backlog
+
+Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
+Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
+User-Anweisung.
+
+- **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
+  gewünscht (2026-12-19):** Analyse und Umsetzung einer besseren Lösung —
+  der Kammfilter (D-Medianfilter, Fenster 3 gegen Kammeffekt, nur Anzeige,
+  wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie
+  erwartet; Ursache analysieren und verbesserte Variante umsetzen.
+- **Fehler: Histogramm bei Anzeige von Mono-Bildern (2026-12-19):** Wird ein
+  Monobild angezeigt, soll nur **ein** Histogramm-Graph angezeigt werden
+  (schwarz). Wird im Menü MTF-Transformation ein oder mehrere Kanäle zur
+  Bearbeitung deaktiviert, sollen die deaktivierten Kanäle **dunkler in der
+  Kanal-Farbe** dargestellt werden (wie bisher umgesetzt).
+- **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
+  Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
+- **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
+  (90°/180°/270°); setzt Dirty-Flag (Manipulation).
+- **Bildbearbeitung: Spiegeln** — horizontal und vertikal; setzt Dirty-Flag
+  (Manipulation).
+- **Ausgestaltung Werkzeugmenü** — Inhalt des Werkzeugmenü-Buttons (Phase 8,
+  Icon Pinsel) festlegen und umsetzen.
+- **Pixelmathematik** — Bildpunkt-Rechenoperationen (z. B. Addition,
+  Subtraktion, Multiplikation, Division mit Konstante oder zweitem Bild) auf
+  die 16-Bit-Pipeline; setzt Dirty-Flag (Manipulation).
+- **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
+  (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
+  Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
+- **Detail-Spec Sternenerkennung anlegen** (Phase 10): Peak-Detection-Algorithmus
+  + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
+  Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
+- **Detail-Spec Tilt anlegen** (Phase 11): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 10 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 13 + tech-stack.md
+  Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
+  Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
+  keine Umsetzung möglich.
+- **Detail-Specs für Phase 12/14–16 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 17) ist
+  bereits grob spezifiziert (astrometry.net, Kataloge).
+- **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
+  - „Anwenden"-Button **direkt links neben OK** platzieren (Reset-Button bleibt
+    an seiner Position).
+  - Wurde per „Anwenden" gestreckt, aber das Fenster wird mit **OK** verlassen,
+    ohne dass die Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"),
+    nicht stillschweigend verwerfen (User-Entscheid 2026-12-19).
+  - **Kanalwahl als Toggle-Button** — zusätzlich zu den Farb-Checkboxen R/G/B
+    einen Toggle-Button (z. B. „RGB" ↔ „einzeln") zur schnellen Umschaltung.
+  - **Gesetzte Checkbox deutlicher hervorheben** — eine aktivierte (gesetzte)
+    Checkbox soll durch eine kräftigere schwarze Umrandung klarer erkennbar sein
+    (z. B. im MTF-Fenster bei den Farb-Checkboxen R/G/B; User-Entscheid 2026-12-19).

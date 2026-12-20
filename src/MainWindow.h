@@ -2,11 +2,28 @@
 
 #include <memory>
 
+#include <QHash>
+#include <QList>
 #include <QMainWindow>
+
+#include "MtfStretch.h" // Phase 4: MTF-Parameter
 
 class IImageLoader;
 class ImageDocument;
 class ImageView;
+class StretchDialog;
+class QAction;
+class QCheckBox;
+class QMenu;
+class QDoubleSpinBox;
+class QLabel;
+class QPushButton;
+class QScrollArea;
+class QSpinBox;
+class QTimer;
+class QToolBar;
+class QTranslator;
+class HistogramWidget;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
 // Bildanzeigebereich zentral (AG2, plan.md).
@@ -20,11 +37,54 @@ public:
 
     // Lädt eine Bilddatei über die Dateizugriff-Schnittstelle.
     // Bei Fehler erscheint der Klartext-Fehlerdialog (AG1); Rückgabe false.
+    // Ist das aktuelle Bild dirty, wird vorher bestätigungspflichtig gefragt (AG5).
     bool openFile(const QString &path);
+
+    // Speichert das aktuelle Bild (AG3/AG6). saveTo(path) mit Überschreib-Rückfrage.
+    bool save();
+    bool saveAs();
+    bool saveTo(const QString &path);
+
+    // Arbeitsverzeichnis (AG4): Verzeichnis der zuletzt geöffneten Datei.
+    QString workingDirectory() const { return m_workingDir; }
 
     // Formatfilter des Öffnen-Dialogs: unterstützte Bildformate (Extension),
     // während der Auswahl auf alle Formate (*) umstellbar (mission.md Kernprinzip 4).
     static QString openFileFilter();
+
+    // Rückfrage-Logik AG5 (testbar): true, wenn ungespeicherte Manipulationen vorliegen.
+    static bool hasUnsavedChanges(const ImageDocument *document);
+
+    // Hilfe → Über skyview (AG6): Versionsnummer und Programminformation.
+    static QString versionString();
+    static QString aboutText();
+    void showAbout();
+
+    // Phase 9 AG3: Sprachwahl (Einstellungen → Allgemein → Sektion „Sprache“).
+    // Default = Systemsprache (Fallback Deutsch); explizite Wahl persistiert (QSettings).
+    static void initLanguage(const QString &lang);   // Start: Translatoren installieren (nicht persistiert)
+    static void applyLanguage(const QString &lang, bool persist); // Translatoren live tauschen (+persistieren)
+    static QString language();                     // aktuelle UI-Sprache („de“/„en“)
+    void onLanguageChanged();                       // UI live neu übersetzen (Menüleiste/Werkzeugleiste)
+    void retranslateUi();                           // Menüleiste + Werkzeugleiste neu aufbauen (tr-Texte)
+
+    // Phase 4: Manueller Stretch / Autostretch (testbar ohne modalen Dialog).
+    void openStretchDialog();
+    void applyManualStretch(const MtfStretch::Parameters &p, int channelMask); // Live-Vorschau ab Arbeitsbild
+    void applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask); // „Anwenden": kumulativ
+    void setAutoStretch(bool on, bool persist = true);
+    bool autoStretch() const { return m_autoStretch; }
+    void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
+    bool linkedAutoStretch() const { return m_linkedAutoStretch; }
+    bool histogram16Bit() const { return m_histogram16Bit; } // 2026-12-18: für Tests
+    bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
+    void setPixelValuesVisible(bool on); // Phase 7: Pixelanzeige (Messen) an/aus
+    bool pixelValuesVisible() const { return m_pixelValuesVisible; } // Phase 7: für Tests
+    void setStarsVisible(bool on); // Phase 8 AG2: Sterne-Detection Toggle (UI only, keine Funktion bis Phase 10)
+    bool starsVisible() const { return m_starsVisible; } // Phase 8 AG2: für Tests
+    QStringList imageFilesInWorkingDir() const; // Phase 8 AG3: lesbare Bilder im Arbeitsverzeichnis (sortiert)
+    void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
+    const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -32,9 +92,107 @@ protected:
 private:
     void setupMenuBar();
     void setupToolBar();
+    void setupToolbarVisibilitySection(QMenu *generalMenu); // Phase 9 AG4
+    void setupViewShortcuts(); // Phase 6 AG1: Kurzbefehle regelkonform Strg+1–4/Strg+P/Strg+A
+    void setupHistogramBar();   // Phase 6 AG2: Histogramm-Leiste im Hauptfenster
     void applyInitialGeometry();
+    void refreshView();
+    void scheduleHistogramUpdate(); // Phase 6 AG2: Debounce 300 ms (Querschnitt)
+    void updateHistogramBar();      // Phase 6 AG2: Histogramm des angezeigten Bildes
+    void setHistogramBarVisible(bool on, bool persist = true);
+    void setHistogramLogScale(bool on);
+    void setHistogramHeight(int px);
+    void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
+    void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
+    QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
+    void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
+    void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
+    void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
+    void applyClippingToView();             // Phase 6 AG5: an ImageView durchreichen
+    void onPixelHovered(const QPoint &imagePos, double r, double g, double b); // Phase 7: Pixelanzeige
+    void setupZoomLabel();        // Phase 6 AG4: Zoom-Prozentanzeige (Overlay-Label)
+    void showZoomPercent();      // Phase 6 AG4: Label zentral 1 s anzeigen
 
     ImageView *m_view = nullptr;
-    std::unique_ptr<IImageLoader> m_loader;   // Dateizugriff über Schnittstelle
     std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
+    QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
+    QImage m_pristine;                           // Phase 4: unverändertes Bild (Autostretch-Abschaltung)
+    QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
+    bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
+    bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
+    QCheckBox *m_autoStretchCheck = nullptr;      // Phase 6 AG1: Checkbox Einstellungen → Autostretch (Sync mit Strg+A)
+    bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet
+    StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
+
+    // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste
+    // (Einstellungen → Overlay → Sektion „Histogramm")
+    QScrollArea *m_scrollArea = nullptr;
+    HistogramWidget *m_histogramBar = nullptr;
+    QCheckBox *m_histogramVisibleCheck = nullptr;  // Einstellungen → Overlay → Histogramm
+    QCheckBox *m_histogramLogCheck = nullptr;
+    QCheckBox *m_histogram16BitCheck = nullptr;    // 2026-12-18: „16Bit" (65536 Bins)
+    QCheckBox *m_histogramCombCheck = nullptr;     // 2026-12-18: „Kammfilter"
+    QSpinBox *m_histogramHeightSpin = nullptr;     // Einstellungen → Overlay → Histogramm (Höhe)
+    QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
+    bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
+    bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
+    bool m_histogram16Bit = false;                 // Default 256 Bins (persistiert QSettings, 2026-12-18)
+    bool m_histogramCombFilter = false;            // Default aus (persistiert QSettings, 2026-12-18)
+    int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
+
+    // Phase 6 AG4: Zoom-Prozentanzeige
+    QLabel *m_zoomLabel = nullptr;          // Overlay-Label im Viewport, zentral
+    QTimer *m_zoomDebounceTimer = nullptr; // Debounce 300 ms (Querschnitt)
+    QTimer *m_zoomLabelTimer = nullptr;      // Label 1 s sichtbar
+
+    // Phase 6 AG5: Clipping-Overlay (Einstellungen → Overlay → Sektion „Clipping")
+    QCheckBox *m_clippingVisibleCheck = nullptr;
+    QDoubleSpinBox *m_clipBlackSpin = nullptr; // Schwarzpunkt in %
+    QDoubleSpinBox *m_clipWhiteSpin = nullptr; // Weißpunkt in %
+    bool m_clippingVisible = false;             // Default aus (persistiert QSettings)
+    double m_clipBlackPct = 0.05;              // Default < 0,05 % von 65535 (persistiert)
+    double m_clipWhitePct = 99.0;               // Default > 99 % von 65535 (persistiert)
+
+    // Phase 7: Pixelanzeige (Messen) — Einstellungen → Overlay → Sektion „Messen"
+    QCheckBox *m_pixelValuesCheck = nullptr; // „Pixel“ an/aus, persistiert QSettings
+    QLabel *m_pixelLabel = nullptr;          // Anzeige rechts in der Werkzeugleiste
+    QAction *m_pixelAction = nullptr;        // Toolbar-Action des Labels (Sichtbarkeit)
+    bool m_pixelValuesVisible = true;        // Default an (persistiert QSettings, User-Entscheid 2026-12-18)
+
+    // Phase 8 AG1: Werkzeugleisten-Grundgerüst (Layout, Funktion in AG2–AG4)
+    QToolBar *m_toolBar = nullptr;
+    QPushButton *m_autoStretchBtn = nullptr; // Toggle „A“ (Autostretch, AG2)
+    QPushButton *m_histogramBtn = nullptr;   // Toggle „H“ (Histogramm, AG2)
+    QPushButton *m_clippingBtn = nullptr;    // Toggle roter Punkt (Clipping, AG2)
+    QPushButton *m_starsBtn = nullptr;       // Toggle Stern (Sterne-Detection, AG2)
+    QPushButton *m_prevBtn = nullptr;        // Bildwechsel „<“ (AG3)
+    QPushButton *m_nextBtn = nullptr;        // Bildwechsel „>“ (AG3)
+    QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
+
+    bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
+
+    // Phase 9 AG2: Menü-Actions der fensterweiten Shortcuts (sichtbarer Menü-Hinweis)
+    QMenu *m_viewMenu = nullptr;        // Menü „Anzeige“ (Farbkanal, Einpassen)
+    QAction *m_channelRgbAction = nullptr;  // Strg+1
+    QAction *m_channelRAction = nullptr;    // Strg+2
+    QAction *m_channelGAction = nullptr;    // Strg+3
+    QAction *m_channelBAction = nullptr;    // Strg+4
+    QAction *m_fitModeAction = nullptr;     // Strg+L (Letterbox/Pillarbox umschalten)
+    // An/Aus-Toggles (Strg+A/H/C/Shift+S/P) hängen an den Einstellungs-Zeilen in
+    // Einstellungen → Stretch/Overlay (User-Entscheid 2026-12-19, keine Redundanz
+    // unter „Funktionen“); Sterne-Sektion: Checkbox + Shortcut Strg+Shift+S.
+    QCheckBox *m_starsVisibleCheck = nullptr; // Einstellungen → Overlay → Sektion „Sternanalyse“
+
+    // Phase 9 AG3: Einstellungen → Allgemein → Sektion „Sprache“
+    QAction *m_langDeAction = nullptr; // „Deutsch“ (checkable, exklusiv)
+    QAction *m_langEnAction = nullptr; // „English“ (checkable, exklusiv)
+
+    // Phase 9 AG4: Einstellungen → Allgemein → Sektion „Werkzeugleiste“ —
+    // Sichtbarkeit einzelner Toolbar-Buttons (persistiert QSettings, Default sichtbar)
+    void applyToolbarVisibility(const QString &key, bool on);
+    QHash<QString, QCheckBox *> m_toolVisChecks;    // QSettings-Key -> Checkbox
+    QHash<QString, QList<QAction *>> m_toolVisActions; // QSettings-Key -> Toolbar-Actions
+    static QTranslator *s_appTranslator;  // skyview_<lang>.qm (App-Texte)
+    static QTranslator *s_qtTranslator;   // qtbase_<lang>.qm (Qt-Standard-Buttons)
+    static QString s_language;            // „de“/„en“
 };
