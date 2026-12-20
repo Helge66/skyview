@@ -7,8 +7,8 @@ namespace Histogram {
 
 namespace {
 // 256 Bins: v >> 8; 65536 Bins (2026-12-18): v direkt.
-template <std::size_t Bins>
-void addChannel(const QImage &src, bool gray, int c, std::array<quint32, Bins> &data)
+template <std::size_t Bins, typename Data>
+void addChannelImpl(const QImage &src, bool gray, int c, Data &data)
 {
     constexpr int kShift = Bins == 256 ? 8 : 0;
     for (int y = 0; y < src.height(); ++y) {
@@ -18,6 +18,16 @@ void addChannel(const QImage &src, bool gray, int c, std::array<quint32, Bins> &
             ++data[v >> kShift];
         }
     }
+}
+
+void addChannel(const QImage &src, bool gray, int c, Data8 &data)
+{
+    addChannelImpl<kBins8>(src, gray, c, data);
+}
+
+void addChannel(const QImage &src, bool gray, int c, Data16 &data)
+{
+    addChannelImpl<kBins16>(src, gray, c, data);
 }
 } // namespace
 
@@ -68,7 +78,7 @@ ChannelData8 computeAll(const QImage &image)
 Data16 compute16(const QImage &image, Channel channel)
 {
     // 16-Bit-Histogramm (65536 Bins, 2026-12-18): v landet in Bin v.
-    Data16 data{};
+    Data16 data(kBins16, 0);
     if (image.isNull() || channel == Channel::RGB)
         return data;
 
@@ -78,13 +88,13 @@ Data16 compute16(const QImage &image, Channel channel)
     switch (channel) {
     case Channel::Mono:
     case Channel::R:
-        addChannel<kBins16>(src, gray, 0, data);
+        addChannel(src, gray, 0, data);
         break;
     case Channel::G:
-        addChannel<kBins16>(src, gray, gray ? 0 : 1, data);
+        addChannel(src, gray, gray ? 0 : 1, data);
         break;
     case Channel::B:
-        addChannel<kBins16>(src, gray, gray ? 0 : 2, data);
+        addChannel(src, gray, gray ? 0 : 2, data);
         break;
     case Channel::RGB:
         break;
@@ -94,18 +104,18 @@ Data16 compute16(const QImage &image, Channel channel)
 
 ChannelData16 computeAll16(const QImage &image)
 {
-    ChannelData16 out{};
+    ChannelData16 out;
     if (image.isNull())
         return out;
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
-    addChannel<kBins16>(src, gray, 0, out.mono);
+    addChannel(src, gray, 0, out.mono);
     if (gray) {
         out.r = out.g = out.b = out.mono;
     } else {
-        addChannel<kBins16>(src, false, 0, out.r);
-        addChannel<kBins16>(src, false, 1, out.g);
-        addChannel<kBins16>(src, false, 2, out.b);
+        addChannel(src, false, 0, out.r);
+        addChannel(src, false, 1, out.g);
+        addChannel(src, false, 2, out.b);
     }
     return out;
 }

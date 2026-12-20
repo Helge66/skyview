@@ -280,6 +280,7 @@ void TestHistogram::binning16Bit65536Bins()
     px[2] = 0x0100; // 256 -> Bin 256 (bei 256 Bins Bin 1)
     px[3] = 0xFFFF;
     const Histogram::Data16 d = Histogram::compute16(gray, Histogram::Channel::Mono);
+    QCOMPARE(d.size(), Histogram::kBins16);
     QCOMPARE(d[0], 1u);
     QCOMPARE(d[255], 1u);
     QCOMPARE(d[256], 1u);
@@ -291,6 +292,10 @@ void TestHistogram::binning16Bit65536Bins()
     QCOMPARE(total, 4u);
     // RGB: computeAll16 liefert getrennte Kanäle
     const Histogram::ChannelData16 all = Histogram::computeAll16(makeRgbImage());
+    QCOMPARE(all.mono.size(), Histogram::kBins16);
+    QCOMPARE(all.r.size(), Histogram::kBins16);
+    QCOMPARE(all.g.size(), Histogram::kBins16);
+    QCOMPARE(all.b.size(), Histogram::kBins16);
     QCOMPARE(all.r[0x0000], 1u);
     QCOMPARE(all.r[0xFFFF], 1u);
     QCOMPARE(all.g[0x0100], 3u);

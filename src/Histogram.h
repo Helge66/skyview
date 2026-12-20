@@ -16,7 +16,7 @@ constexpr int kBins8 = 256;
 constexpr int kBins16 = 65536; // 16-Bit-Histogramm (2026-12-18)
 
 using Data8 = std::array<quint32, kBins8>;
-using Data16 = std::array<quint32, kBins16>;
+using Data16 = QVector<quint32>;
 
 enum class Channel {
     Mono, // Graustufenbild: einzelner Kanal
@@ -37,10 +37,10 @@ struct ChannelData8 {
 
 // 16-Bit-Variante (65536 Bins, 2026-12-18).
 struct ChannelData16 {
-    Data16 mono;
-    Data16 r;
-    Data16 g;
-    Data16 b;
+    Data16 mono = Data16(kBins16, 0);
+    Data16 r = Data16(kBins16, 0);
+    Data16 g = Data16(kBins16, 0);
+    Data16 b = Data16(kBins16, 0);
 };
 
 // Histogramm des Bildes (Format_RGBX64 oder Format_Grayscale16, 16-Bit-Pipeline).
