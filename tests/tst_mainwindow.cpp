@@ -4,6 +4,7 @@
 #include <QLibraryInfo>
 #include <QMenu>
 #include <QMenuBar>
+#include <QScrollArea>
 #include <QScreen>
 #include <QSettings>
 #include <QToolBar>
@@ -28,6 +29,7 @@ private slots:
     void layout();
     void defaultSizeIs80Percent();
     void openFileLoadsImage();
+    void busyCursorRestoredAfterLoad();
     void qtBaseTranslationsAvailable();
     void helpMenuAboutShowsVersion();
 };
@@ -57,7 +59,13 @@ void TestMainWindow::layout()
     QToolBar *toolBar = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
     QVERIFY(toolBar != nullptr);
     QCOMPARE(w.toolBarArea(toolBar), Qt::BottomToolBarArea);
-    QVERIFY(qobject_cast<ImageView *>(w.centralWidget()) != nullptr);
+    // Phase 3 AG2: Bildanzeige (ImageView) liegt zentriert in einer QScrollArea.
+    QScrollArea *scrollArea = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
+    QVERIFY(scrollArea != nullptr);
+    QCOMPARE(w.centralWidget(), scrollArea);
+    QVERIFY(qobject_cast<ImageView *>(scrollArea->widget()) != nullptr);
+    QCOMPARE(scrollArea->alignment(), Qt::AlignCenter);
+    QVERIFY(!scrollArea->widgetResizable());
 }
 
 void TestMainWindow::defaultSizeIs80Percent()
@@ -73,6 +81,16 @@ void TestMainWindow::openFileLoadsImage()
 {
     MainWindow w;
     QVERIFY(w.openFile(testImagePath()));
+}
+
+void TestMainWindow::busyCursorRestoredAfterLoad()
+{
+    // Querschnitt Busy-Cursor: während des Lesens Warte-Cursor, danach
+    // wiederhergestellt (RAII-Guard stellt auch bei Fehler sicher zurück).
+    MainWindow w;
+    QVERIFY(w.openFile(testImagePath()));
+    // RAII-Guard stellt den Cursor nach dem Laden wieder her.
+    QVERIFY(QGuiApplication::overrideCursor() == nullptr);
 }
 
 void TestMainWindow::qtBaseTranslationsAvailable()

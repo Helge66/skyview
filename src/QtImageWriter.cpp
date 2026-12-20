@@ -19,6 +19,9 @@ void QtImageWriter::save(const ImageDocument &document, const QString &path)
     if (!writer.canWrite())
         throw SkyviewError(QString::fromLatin1(kFunction),
                            tr("Format nicht schreibbar: %1").arg(format));
+    // Verlustfreiheit (mission.md Kernprinzip 5): maximale Qualität — bei JPG
+    // Qualität 100, bei PNG/BMP verlustfrei (100 = geringste Dateigröße).
+    writer.setQuality(100);
     if (!writer.write(document.image()))
         throw SkyviewError(QString::fromLatin1(kFunction),
                            tr("Schreiben fehlgeschlagen: %1").arg(writer.errorString()));

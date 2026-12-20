@@ -49,6 +49,7 @@ protected:
 private:
     void setupMenuBar();
     void setupToolBar();
+    void setupViewShortcuts(); // Phase 3: provisorische Kurzbefehle (Kanalwahl, Letterbox/Pillarbox)
     void applyInitialGeometry();
 
     ImageView *m_view = nullptr;
