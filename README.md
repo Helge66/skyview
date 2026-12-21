@@ -107,7 +107,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
 - **Histogramm-Leiste (Phase 6):** eigene Leiste zwischen Bildanzeige und
-  Werkzeugleiste (Hintergrund = Viewport-Balkenfarbe, flach/nahtlos) —
+  Werkzeugleiste mit transparentem Hintergrund (das Bild liegt nicht dahinter) —
   **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
   **Log10** (Default **linear**), **16Bit** (Default **aus** = 256 Bins; an =
   65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default **aus**; an =
