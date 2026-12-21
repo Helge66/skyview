@@ -53,6 +53,10 @@ Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest geset
 2. Projekt in VS Code öffnen.
 3. CMake konfigurieren und bauen: Tasks `cmake-configure` und `cmake-build`.
 4. Debug starten: F5 (Konfiguration „skyview (Debug)" in `.vscode/launch.json`).
+   Unter Windows muss der `PATH` dort neben Qt auch auf das `bin`-Verzeichnis
+   der vcpkg-Installation zeigen, damit Laufzeit-DLLs wie `tiff.dll` und
+   `raw.dll` gefunden werden; den vcpkg-Pfad bei Bedarf an die eigene
+   Installation anpassen.
 
 ## Kurzanleitung
 
