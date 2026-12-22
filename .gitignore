@@ -1,6 +1,8 @@
 build/
+build-debug/
+build-release/
 out/
-testdata/
+testdata/*-larg*
 *.user
 *.userosscache
 compile_commands.json
