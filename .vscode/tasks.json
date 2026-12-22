@@ -5,26 +5,22 @@
       "label": "cmake: configure (Debug)",
       "type": "shell",
       "command": "cmake",
-<<<<<<< HEAD
-      "args": ["-S", "${workspaceFolder}", "-B", "${workspaceFolder}/build", "-DCMAKE_BUILD_TYPE=Debug"],
-      "windows": {
-        "args": [
-          "-S", "${workspaceFolder}",
-          "-B", "${workspaceFolder}/build",
-          "-G", "Visual Studio 17 2022",
-          "-A", "x64",
-          "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/msvc2022_64",
-          "-DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
-          "-DVCPKG_TARGET_TRIPLET=x64-windows"
-        ]
-      },
-=======
       "args": [
         "-S", "${workspaceFolder}",
         "-B", "${workspaceFolder}/build-debug",
         "-DCMAKE_BUILD_TYPE=Debug"
       ],
->>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
+      "windows": {
+        "args": [
+          "-S", "${workspaceFolder}",
+          "-B", "${workspaceFolder}/build-debug",
+          "-DCMAKE_BUILD_TYPE=Debug",
+          "-DCMAKE_PREFIX_PATH=C:\\Qt\\6.8.3\\msvc2022_64",
+          "-DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+          "-DVCPKG_TARGET_TRIPLET=x64-windows",
+          "-A", "x64"
+        ]
+      },
       "options": { "cwd": "${workspaceFolder}" },
       "problemMatcher": []
     },
@@ -33,6 +29,9 @@
       "type": "shell",
       "command": "cmake",
       "args": ["--build", "${workspaceFolder}/build-debug", "--parallel"],
+      "windows": {
+        "args": ["--build", "${workspaceFolder}/build-debug", "--config", "Debug", "--parallel"]
+      },
       "options": { "cwd": "${workspaceFolder}" },
       "dependsOn": "cmake: configure (Debug)",
       "group": { "kind": "build", "isDefault": true },
@@ -52,6 +51,9 @@
           "-S", "${workspaceFolder}",
           "-B", "${workspaceFolder}/build-release",
           "-DCMAKE_BUILD_TYPE=Release",
+          "-DCMAKE_PREFIX_PATH=C:\\Qt\\6.8.3\\msvc2022_64",
+          "-DCMAKE_TOOLCHAIN_FILE=${env:VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+          "-DVCPKG_TARGET_TRIPLET=x64-windows",
           "-A", "x64"
         ]
       },
