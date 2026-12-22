@@ -316,7 +316,8 @@ void TestMainWindow::histogramBar()
     auto *bar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
     QVERIFY2(bar != nullptr, "Histogramm-Leiste fehlt im Hauptfenster");
     QVERIFY(!bar->overlayMode()); // kein Overlay-Modus (User-Entscheid 2026-12-16)
-    QVERIFY(!bar->testAttribute(Qt::WA_TranslucentBackground)); // Hintergrund nicht transparent
+    QVERIFY(bar->backgroundTransparent());
+    QVERIFY(bar->testAttribute(Qt::WA_TranslucentBackground));
     QVERIFY(bar->isHidden());      // Default an/aus = aus
     QVERIFY(!bar->logScale());      // Default linear
 
@@ -391,17 +392,21 @@ void TestMainWindow::histogramBar()
     QTest::qWait(400);                    // Debounce 300 ms abwarten
     QCOMPARE(bar->channelMask(), 0x7);    // RGB: alle drei Kanäle
 
-    // Spec AG2: Hintergrundfarbe der Leiste == Farbe der sichtbaren Letterbox-/
-    // Pillarbox-Balken des Viewports (nicht die des Hauptfensters).
-    QVERIFY(bar->autoFillBackground());
+    // Transparenter Leistenhintergrund lässt die Fläche des Eltern-Widgets
+    // durchscheinen; Bild-Viewport und Leiste bleiben getrennte Layoutbereiche.
+    QVERIFY(!bar->autoFillBackground());
+    const QColor parentBackground(17, 34, 51);
+    QPalette centralPalette = central->palette();
+    centralPalette.setColor(QPalette::Window, parentBackground);
+    central->setPalette(centralPalette);
+    central->setAutoFillBackground(true);
+    const QImage windowGrab = w.grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    const QPoint backgroundPoint = bar->mapTo(&w, QPoint(bar->width() / 2, 1));
+    QVERIFY(windowGrab.rect().contains(backgroundPoint));
+    QCOMPARE(windowGrab.pixelColor(backgroundPoint), parentBackground);
+
     // Flach/nahtlos: kein 3D-Rahmen an Viewport und Leiste
     QCOMPARE(sa->frameShape(), QFrame::NoFrame); // Viewport rahmenlos (Leiste ist plain QWidget, immer rahmenlos)
-    const QColor viewportBg = sa->viewport()->palette().color(sa->viewport()->backgroundRole());
-    QCOMPARE(bar->palette().color(QPalette::Window), viewportBg);
-    const QImage winGrab = w.grab().toImage().convertToFormat(QImage::Format_ARGB32);
-    const QPoint barCenter = bar->mapTo(&w, QPoint(bar->width() / 2, bar->height() / 2));
-    QVERIFY(winGrab.rect().contains(barCenter));
-    QCOMPARE(QColor(winGrab.pixel(barCenter)).rgb(), viewportBg.rgb()); // Leistenfläche = Viewport-Balkenfarbe
 
     // Leiste folgt der Anzeige-Umschaltung Strg+2 ( Kanal R )
     QWidget *focusTarget = w.focusWidget() ? w.focusWidget() : static_cast<QWidget *>(&w);
