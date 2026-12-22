@@ -67,6 +67,10 @@ Die GUI-Tests laufen headless (`QT_QPA_PLATFORM=offscreen`, wird per CTest geset
 2. Projekt in VS Code öffnen.
 3. CMake konfigurieren und bauen: Tasks `cmake-configure` und `cmake-build`.
 4. Debug starten: F5 (Konfiguration „skyview (Debug)" in `.vscode/launch.json`).
+   Unter Windows muss der `PATH` dort neben Qt auch auf das `bin`-Verzeichnis
+   der vcpkg-Installation zeigen, damit Laufzeit-DLLs wie `tiff.dll` und
+   `raw.dll` gefunden werden; den vcpkg-Pfad bei Bedarf an die eigene
+   Installation anpassen.
 
 ## Kurzanleitung
 
@@ -117,7 +121,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   die MTF-Streckkurve mit Markierungen bei Schwarzpunkt/Weißpunkt; aktualisiert
   sich live mit den Schiebereglern.
 - **Histogramm-Leiste (Phase 6):** eigene Leiste zwischen Bildanzeige und
-  Werkzeugleiste (Hintergrund = Viewport-Balkenfarbe, flach/nahtlos) —
+  Werkzeugleiste mit transparentem Hintergrund (das Bild liegt nicht dahinter) —
   **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
   **Log10** (Default **linear**), **16Bit** (Default **aus** = 256 Bins; an =
   65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default **aus**; an =

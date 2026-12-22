@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Skyview
+Comment=Astronomy image viewer (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)
+Comment[de]=Astronomie-Bildbetrachter (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)
+Exec=skyview %F
+Icon=skyview
+Terminal=false
+Type=Application
+Categories=Science;Graphics;Viewer;
+MimeType=image/fits;image/tiff;image/heif;image/heic;image/x-xisf;image/jpeg;image/png;image/bmp;image/x-ms-bmp;application/octet-stream;
+Keywords=astronomy;fits;astrophotography;image;viewer;
+Keywords[de]=Astronomie;FITS;Astrofotografie;Bild;Betrachter;
+StartupWMClass=skyview

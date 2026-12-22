@@ -5,7 +5,7 @@
 #include <QImage>
 #include <QVector>
 
-// Histogramm-Berechnung (Phase 5, AG1) — reines Modul ohne GUI, unit-testbar.
+// Histogramm-Berechnung (Phase 5, AG1 ) — reines Modul ohne GUI, unit-testbar.
 // 256 Bins (Default); 16-Bit-Werte werden per >>8 aggregiert
 // (specs/tech-stack.md § Architektur, specs/2026-12-13-phase5-histogram/requirements.md).
 // Ergänzung 2026-12-18 (Phase 5 wiedereröffnet): kBins16 = 65536 Bins

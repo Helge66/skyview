@@ -7,15 +7,19 @@ namespace Histogram {
 
 namespace {
 // 256 Bins: v >> 8; 65536 Bins (2026-12-18): v direkt.
+<<<<<<< HEAD
 template <std::size_t Bins, typename Data>
 void addChannelImpl(const QImage &src, bool gray, int c, Data &data)
+=======
+template <typename Data>
+void addChannel(const QImage &src, bool gray, int c, Data &data, int shift)
+>>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
 {
-    constexpr int kShift = Bins == 256 ? 8 : 0;
     for (int y = 0; y < src.height(); ++y) {
         const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
         for (int x = 0; x < src.width(); ++x) {
             const quint16 v = gray ? line[x] : line[4 * x + c];
-            ++data[v >> kShift];
+            ++data[v >> shift];
         }
     }
 }
@@ -43,13 +47,13 @@ Data8 compute(const QImage &image, Channel channel)
     switch (channel) {
     case Channel::Mono:
     case Channel::R:
-        addChannel(src, gray, 0, data);
+        addChannel(src, gray, 0, data, 8);
         break;
     case Channel::G:
-        addChannel(src, gray, gray ? 0 : 1, data);
+        addChannel(src, gray, gray ? 0 : 1, data, 8);
         break;
     case Channel::B:
-        addChannel(src, gray, gray ? 0 : 2, data);
+        addChannel(src, gray, gray ? 0 : 2, data, 8);
         break;
     case Channel::RGB:
         break; // über computeAll
@@ -64,13 +68,13 @@ ChannelData8 computeAll(const QImage &image)
         return out;
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
-    addChannel(src, gray, 0, out.mono);
+    addChannel(src, gray, 0, out.mono, 8);
     if (gray) {
         out.r = out.g = out.b = out.mono;
     } else {
-        addChannel(src, false, 0, out.r);
-        addChannel(src, false, 1, out.g);
-        addChannel(src, false, 2, out.b);
+        addChannel(src, false, 0, out.r, 8);
+        addChannel(src, false, 1, out.g, 8);
+        addChannel(src, false, 2, out.b, 8);
     }
     return out;
 }
@@ -88,6 +92,7 @@ Data16 compute16(const QImage &image, Channel channel)
     switch (channel) {
     case Channel::Mono:
     case Channel::R:
+<<<<<<< HEAD
         addChannel(src, gray, 0, data);
         break;
     case Channel::G:
@@ -95,6 +100,15 @@ Data16 compute16(const QImage &image, Channel channel)
         break;
     case Channel::B:
         addChannel(src, gray, gray ? 0 : 2, data);
+=======
+        addChannel(src, gray, 0, data, 0);
+        break;
+    case Channel::G:
+        addChannel(src, gray, gray ? 0 : 1, data, 0);
+        break;
+    case Channel::B:
+        addChannel(src, gray, gray ? 0 : 2, data, 0);
+>>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
         break;
     case Channel::RGB:
         break;
@@ -105,10 +119,18 @@ Data16 compute16(const QImage &image, Channel channel)
 ChannelData16 computeAll16(const QImage &image)
 {
     ChannelData16 out;
+<<<<<<< HEAD
     if (image.isNull())
+=======
+    out.mono = Data16(kBins16, 0);
+    if (image.isNull()) {
+        out.r = out.g = out.b = out.mono;
+>>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
         return out;
+    }
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
+<<<<<<< HEAD
     addChannel(src, gray, 0, out.mono);
     if (gray) {
         out.r = out.g = out.b = out.mono;
@@ -116,6 +138,18 @@ ChannelData16 computeAll16(const QImage &image)
         addChannel(src, false, 0, out.r);
         addChannel(src, false, 1, out.g);
         addChannel(src, false, 2, out.b);
+=======
+    addChannel(src, gray, 0, out.mono, 0);
+    if (gray) {
+        out.r = out.g = out.b = out.mono;
+    } else {
+        out.r = Data16(kBins16, 0);
+        out.g = Data16(kBins16, 0);
+        out.b = Data16(kBins16, 0);
+        addChannel(src, false, 0, out.r, 0);
+        addChannel(src, false, 1, out.g, 0);
+        addChannel(src, false, 2, out.b, 0);
+>>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
     }
     return out;
 }

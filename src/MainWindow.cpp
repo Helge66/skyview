@@ -890,6 +890,7 @@ void MainWindow::updateHistogramBar()
     m_histogramBar->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
     m_histogramBar->setCombFilter(m_histogramCombFilter); // 2026-12-18: Kammfilter nur Anzeige
     // 2026-12-18: 16-Bit-Histogramm (65536 Bins) wählbar, sonst 256 Bins
+    // 16-Bit-Bins liegen dynamisch, da vier 65536er-Kanäle den Windows-Stack überlasten würden.
     if (m_histogram16Bit)
         m_histogramBar->setHistogram(Histogram::computeAll16(img));
     else

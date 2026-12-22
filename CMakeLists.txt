@@ -140,3 +140,101 @@ set_source_files_properties(${SKYVIEW_QRC} PROPERTIES OBJECT_DEPENDS "${SKYVIEW_
 # Unit-Tests (Qt Test) — siehe specs/tech-stack.md "Test und Validierung"
 enable_testing()
 add_subdirectory(tests)
+
+# ============================================================================
+# Installation & Packaging (Linux .deb via CPack)
+# ============================================================================
+# Install-Regeln definieren, WAS wohin installiert wird (DESTDIR-basiert,
+# Standard-Prefix /usr). Wirksam bei: cmake --install <build> --prefix /usr
+# und beim Paketieren via: cpack -G DEB
+
+install(TARGETS skyview
+  RUNTIME DESTINATION bin                          # /usr/bin/skyview
+)
+
+# Desktop-Datei → /usr/share/applications/skyview.desktop
+# Ermöglicht Menüeintrag und Datei-Zuordnung im Dateimanager.
+install(FILES packaging/skyview.desktop
+  DESTINATION share/applications
+)
+
+# Icons in allen Auflösungen → /usr/share/icons/hicolor/<size>/apps/skyview.png
+# hicolor ist das Standard-Icon-Theme unter Linux; die Größenkonvention
+# (16/32/48/64/128/256/512) deckt Toolbar, Menü und Dateimanager ab.
+foreach(SIZE 16 32 48 64 128 256 512)
+  install(FILES resources/icon-${SIZE}.png
+    DESTINATION share/icons/hicolor/${SIZE}x${SIZE}/apps
+    RENAME skyview.png
+  )
+endforeach()
+# SVG-Icon für skalierbare Darstellung (z. B. Retina/HiDPI)
+install(FILES resources/icon.svg
+  DESTINATION share/icons/hicolor/scalable/apps
+  RENAME skyview.svg
+)
+
+# Dokumentation → /usr/share/doc/skyview/
+install(FILES README.md CHANGELOG.md
+  DESTINATION share/doc/skyview
+)
+
+# ============================================================================
+# CPack-Konfiguration für .deb-Pakete (nur Linux)
+# ============================================================================
+# CPack ist in CMake eingebaut. Generator DEB erzeugt ein natives
+# Debian/Ubuntu-Paket. Aufruf nach dem Build:
+#   cpack -G DEB -C Release --output-dir .
+# Erzeugt: skyview_0.9.0_amd64.deb (Name aus CPACK_PACKAGE_* Variablen)
+
+if(UNIX AND NOT APPLE)
+  set(CPACK_GENERATOR "DEB")
+
+  # Paket-Metadaten (erscheinen in dpkg -I / apt show)
+  set(CPACK_PACKAGE_NAME "skyview")
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.9.0 aus project(...)
+  set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+    "Astronomy image viewer (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)")
+  set(CPACK_PACKAGE_DESCRIPTION
+    "Skyview is a native Qt6 image viewer focused on astronomy image formats. \
+It supports FITS, TIFF, HEIF, ARW, XISF, JPG, PNG and BMP files, with \
+16-bit pipeline, histogram/MTF stretching, clipping overlay and pixel measurement.")
+  set(CPACK_PACKAGE_VENDOR "skyview")
+  set(CPACK_PACKAGE_CONTACT "skyview@example.com")      # TODO: echte Kontaktadresse
+  set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/Helge66/skyview")
+
+  # Dateiname des Pakets: skyview_0.9.0_amd64.deb
+  set(CPACK_PACKAGE_FILE_NAME
+    "${CPACK_PACKAGE_NAME}_${CPACK_PACKAGE_VERSION}_${CMAKE_SYSTEM_PROCESSOR}")
+  # CMAKE_SYSTEM_PROCESSOR ist auf x86_64-Maschinen "x86_64",
+  # Debian erwartet aber "amd64" → umbenennen:
+  set(CPACK_DEBIAN_PACKAGE_ARCHITECTURE "amd64")
+  set(CPACK_PACKAGE_FILE_NAME
+    "${CPACK_PACKAGE_NAME}_${CPACK_PACKAGE_VERSION}_amd64")
+
+  # Laufzeit-Abhängigkeiten (erscheinen als Depends: im control-File).
+  # Paketnamen richten sich nach Ubuntu 24.04 (Noble):
+  #   libqt6widgets6 / libqt6gui6 / libqt6core6  — Qt6-Laufzeitbibliotheken
+  #   libcfitsio10                                — FITS
+  #   libtiff6                                    — TIFF
+  #   libheif1                                    — HEIF
+  #   libraw23                                    — ARW (libraw)
+  # libheif-plugin-ffmpegdec ist optional (schneller HEIF-Decode), daher
+  # als Recommends statt Depends.
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS
+    "libqt6widgets6, libqt6gui6, libqt6core6, libcfitsio10, libtiff6, libheif1, libraw23")
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "libheif-plugin-ffmpegdec")
+
+  # Section/Priority im Paket
+  set(CPACK_DEBIAN_PACKAGE_SECTION "science")
+  set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+
+  # Maintainer-Skripte (postinst/prerm aus packaging/)
+  set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/postinst"
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/prerm")
+
+  # Kompression und Paketgröße
+  set(CPACK_DEBIAN_COMPRESSION_TYPE "xz")
+
+  include(CPack)
+endif()

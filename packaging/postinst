@@ -1,0 +1,15 @@
+#!/bin/sh
+# postinst — nach der Installation ausgeführt (DEBIAN/postinst im .deb)
+# Aktualisiert Icon-Cache und Desktop-Datenbank, damit das neue Icon
+# und die MimeType-Zuordnungen sofort im System sichtbar sind.
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database /usr/share/applications
+fi
+
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q /usr/share/icons/hicolor || true
+fi
+
+exit 0
