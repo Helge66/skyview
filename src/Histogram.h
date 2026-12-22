@@ -16,7 +16,7 @@ constexpr int kBins8 = 256;
 constexpr int kBins16 = 65536; // 16-Bit-Histogramm (2026-12-18)
 
 using Data8 = std::array<quint32, kBins8>;
-using Data16 = std::array<quint32, kBins16>;
+using Data16 = QVector<quint32>;
 
 enum class Channel {
     Mono, // Graustufenbild: einzelner Kanal
