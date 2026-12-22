@@ -154,7 +154,7 @@ install(TARGETS skyview
 
 # Desktop-Datei → /usr/share/applications/skyview.desktop
 # Ermöglicht Menüeintrag und Datei-Zuordnung im Dateimanager.
-install(FILES packaging/skyview.desktop
+install(FILES packaging-lin/skyview.desktop
   DESTINATION share/applications
 )
 
@@ -230,8 +230,8 @@ It supports FITS, TIFF, HEIF, ARW, XISF, JPG, PNG and BMP files, with \
 
   # Maintainer-Skripte (postinst/prerm aus packaging/)
   set(CPACK_DEBIAN_PACKAGE_CONTROL_EXTRA
-    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/postinst"
-    "${CMAKE_CURRENT_SOURCE_DIR}/packaging/prerm")
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging-lin/postinst"
+    "${CMAKE_CURRENT_SOURCE_DIR}/packaging-lin/prerm")
 
   # Kompression und Paketgröße
   set(CPACK_DEBIAN_COMPRESSION_TYPE "xz")

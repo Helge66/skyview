@@ -1,8 +1,8 @@
 #!/bin/sh
 # build-deb.sh — erzeugt skyview_<VERSION>_amd64.deb aus dem aktuellen Quellstand.
 #
-# Aufruf:  ./packaging/build-deb.sh
-# Ergebnis: build-release/skyview_<VERSION>_amd64.deb
+# Aufruf:  ./packaging-lin/build-deb.sh
+# Ergebnis: dist/skyview_<VERSION>_amd64.deb
 #
 # Voraussetzungen (einmalig): sudo apt install cmake ninja-build \
 #   qt6-base-dev libcfitsio-dev libtiff-dev libheif-dev libraw-dev
@@ -12,6 +12,7 @@ set -e
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 PROJECT_DIR=$(dirname "$SCRIPT_DIR")
 BUILD_DIR="$PROJECT_DIR/build-release"
+DIST_DIR="$PROJECT_DIR/dist"
 
 # Version aus CMakeLists.txt auslesen (project(skyview VERSION x.y.z ...))
 VERSION=$(sed -n 's/^project(skyview VERSION \([0-9.]*\).*/\1/p' "$PROJECT_DIR/CMakeLists.txt")
@@ -39,12 +40,15 @@ cmake --build "$BUILD_DIR" -j"$(nproc)"
 echo "==> Tests ausführen"
 QT_QPA_PLATFORM=offscreen ctest --test-dir "$BUILD_DIR" --output-on-failure -j"$(nproc)"
 
-# 4. .deb-Paket erzeugen
+# 4. .deb-Paket erzeugen und nach dist/ verschieben
 echo "==> CPack DEB"
 cd "$BUILD_DIR"
 cpack -G DEB -C Release
 
-DEB_FILE="$BUILD_DIR/skyview_${VERSION}_amd64.deb"
+mkdir -p "$DIST_DIR"
+mv "$BUILD_DIR/skyview_${VERSION}_amd64.deb" "$DIST_DIR/"
+
+DEB_FILE="$DIST_DIR/skyview_${VERSION}_amd64.deb"
 echo ""
 echo "==> Fertig: $DEB_FILE"
 echo "    Installieren mit: sudo apt install $DEB_FILE"
