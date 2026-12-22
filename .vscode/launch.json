@@ -5,12 +5,12 @@
       "name": "skyview (Debug) — Linux",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/skyview",
+      "program": "${workspaceFolder}/build-debug/skyview",
       "args": ["${workspaceFolder}/testdata/linear-rgb.fit"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
-      "preLaunchTask": "cmake-build",
+      "preLaunchTask": "cmake: build (Debug)",
       "MIMode": "gdb",
       "setupCommands": [
         {
@@ -24,12 +24,12 @@
       "name": "skyview (Debug) — macOS",
       "type": "cppdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/skyview",
+      "program": "${workspaceFolder}/build-debug/skyview",
       "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [],
-      "preLaunchTask": "cmake-build",
+      "preLaunchTask": "cmake: build (Debug)",
       "MIMode": "lldb",
       "setupCommands": [
         {
@@ -43,17 +43,56 @@
       "name": "skyview (Debug) — Windows",
       "type": "cppvsdbg",
       "request": "launch",
-      "program": "${workspaceFolder}/build/Debug/skyview.exe",
+      "program": "${workspaceFolder}/build-debug/Debug/skyview.exe",
       "args": [],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [
         {
           "name": "PATH",
+<<<<<<< HEAD
           "value": "C:\\Qt\\6.8.3\\msvc2022_64\\bin;${env:VCPKG_ROOT}\\installed\\x64-windows\\debug\\bin;${env:VCPKG_ROOT}\\installed\\x64-windows\\bin;${env:PATH}"
+=======
+          "value": "C:\\Qt\\6.8.3\\msvc2022_64\\bin;C:\\Users\\helge\\AppData\\Local\\vcpkg-src\\installed\\x64-windows\\bin;${env:PATH}"
+>>>>>>> af9355968ec4b588bc2405b1a5e6434d81501643
         }
       ],
-      "preLaunchTask": "cmake-build"
+      "preLaunchTask": "cmake: build (Debug)"
+    },
+    {
+      "name": "skyview (Release) — Linux",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build-release/skyview",
+      "args": ["${workspaceFolder}/testdata/linear-rgb.fit"],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [],
+      "preLaunchTask": "cmake: build (Release)",
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Qt pretty printers aktivieren",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "skyview (Release) — Windows",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build-release/Release/skyview.exe",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}",
+      "environment": [
+        {
+          "name": "PATH",
+          "value": "C:\\Qt\\6.8.3\\msvc2022_64\\bin;C:\\Users\\helge\\AppData\\Local\\vcpkg-src\\installed\\x64-windows\\bin;${env:PATH}"
+        }
+      ],
+      "preLaunchTask": "cmake: build (Release)"
     }
   ]
 }

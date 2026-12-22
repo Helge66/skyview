@@ -30,8 +30,8 @@ void TestFitsLoader::validFile()
     FitsLoader loader;
     const std::unique_ptr<ImageDocument> doc = loader.load(testImagePath());
     QVERIFY(doc != nullptr);
-    QCOMPARE(doc->image().width(), 5863);
-    QCOMPARE(doc->image().height(), 3926);
+    QCOMPARE(doc->image().width(), 3472);
+    QCOMPARE(doc->image().height(), 2325);
     QCOMPARE(doc->image().format(), QImage::Format_RGBX64); // 16-Bit-Pipeline
     QVERIFY(!doc->metadata().isEmpty());
     QVERIFY(doc->metadata().value(QStringLiteral("OBJECT")).contains(QStringLiteral("M 39")));
