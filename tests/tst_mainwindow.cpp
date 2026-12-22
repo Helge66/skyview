@@ -62,6 +62,7 @@ private slots:
     void grayHintPaintedInSectionRows(); // Phase 9 AG2: Sektions-Zeilen malen den Shortcut grau + rechtsbündig (Label im Row-Widget)
     void languageSelectionAg3(); // Phase 9 AG3: Einstellungen → Allgemein → Sprache, Default System, live-Wechsel, persistiert
     void toolBarVisibilityAg4(); // Phase 9 AG4: Allgemein → Werkzeugleiste, pro Button persistierte Checkbox
+    void histogramVisibleAtStartup(); // Regression für den Start mit sichtbarem Histogramm
 };
 
 void TestMainWindow::initTestCase()
@@ -71,6 +72,19 @@ void TestMainWindow::initTestCase()
     QApplication::setApplicationName(QStringLiteral("skyview-test"));
     QSettings settings;
     settings.clear();
+}
+
+void TestMainWindow::histogramVisibleAtStartup()
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramVisible"), true);
+
+    MainWindow window;
+    const bool histogramExists =
+        window.findChild<HistogramWidget *>(QStringLiteral("histogramBar")) != nullptr;
+
+    settings.setValue(QStringLiteral("overlay/histogramVisible"), false);
+    QVERIFY(histogramExists);
 }
 
 void TestMainWindow::openFileFilter()
