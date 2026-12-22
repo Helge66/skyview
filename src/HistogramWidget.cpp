@@ -59,9 +59,19 @@ void HistogramWidget::setOverlayMode(bool on)
     // aktuellen Bildes bleiben durch das Histogramm durchgehend sichtbar.
     // Overlay ist Child des bildmalenden ImageView (damit blendet die
     // Transluzenz zuverlässig über dem Bild); Mouse-Events gehen durch.
-    setAttribute(Qt::WA_TranslucentBackground, on);
-    setAttribute(Qt::WA_NoSystemBackground, on);
+    const bool translucent = on || m_backgroundTransparent;
+    setAttribute(Qt::WA_TranslucentBackground, translucent);
+    setAttribute(Qt::WA_NoSystemBackground, translucent);
     setAttribute(Qt::WA_TransparentForMouseEvents, on);
+    update();
+}
+
+void HistogramWidget::setBackgroundTransparent(bool on)
+{
+    m_backgroundTransparent = on;
+    const bool translucent = on || m_overlay;
+    setAttribute(Qt::WA_TranslucentBackground, translucent);
+    setAttribute(Qt::WA_NoSystemBackground, translucent);
     update();
 }
 
@@ -116,10 +126,8 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         p.setCompositionMode(QPainter::CompositionMode_Source);
         p.fillRect(rect(), QColor(0, 0, 0, 100));
         p.setCompositionMode(QPainter::CompositionMode_SourceOver);
-    } else {
-        // Leiste/Funktionsfenster: eigener Hintergrund (Palette Window).
-        // Phase 6 AG2: MainWindow setzt die Palette der Leiste auf die Farbe
-        // der Letterbox-/Pillarbox-Balken des Viewports.
+    } else if (!m_backgroundTransparent) {
+        // Nicht-transparente Leiste/Funktionsfenster: Palette Window verwenden.
         p.fillRect(rect(), palette().color(QPalette::Window));
     }
 

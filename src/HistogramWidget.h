@@ -33,6 +33,9 @@ public:
     // auf die gezeichnete Linie; Tooltip/Rohdaten bleiben ungefiltert.
     void setCombFilter(bool on);
     bool combFilter() const { return m_combFilter; }
+    // Hintergrundfläche ausblenden, ohne den abgedunkelten Overlay-Modus zu aktivieren.
+    void setBackgroundTransparent(bool on);
+    bool backgroundTransparent() const { return m_backgroundTransparent; }
     void setOverlayMode(bool on); // halbtransparentes Overlay-Zeichnen
     bool overlayMode() const { return m_overlay; }
 
@@ -63,6 +66,7 @@ private:
     int m_mask = 0x7; // bit0=R, bit1=G, bit2=B; 0 = Mono (Default: alle drei)
     bool m_log = false;   // Default linear (requirements Phase 5)
     bool m_combFilter = false; // Default aus (2026-12-18)
+    bool m_backgroundTransparent = false;
     bool m_overlay = false;
     QVector<QPointF> m_curve;
     double m_sMarker = -1.0; // <0: keine Markierung

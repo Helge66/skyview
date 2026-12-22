@@ -835,14 +835,10 @@ void MainWindow::setupHistogramBar()
 {
     // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste
     // (im zentralen Layout verankert). Kein Overlay im Bild: Overlay-Modus aus.
-    // Hintergrund = Farbe der sichtbaren Letterbox-/Pillarbox-Balken des
-    // Viewports (nicht die des Hauptfensters).
+    // Transparenter Hintergrund; das Bild liegt nicht hinter der Leiste.
+    m_histogramBar->setBackgroundTransparent(true);
     m_histogramBar->setOverlayMode(false);
-    QPalette barPal = m_histogramBar->palette();
-    barPal.setColor(QPalette::Window,
-                    m_scrollArea->viewport()->palette().color(m_scrollArea->viewport()->backgroundRole()));
-    m_histogramBar->setPalette(barPal);
-    m_histogramBar->setAutoFillBackground(true);
+    m_histogramBar->setAutoFillBackground(false);
     m_histogramBar->setLogScale(m_histogramLog);
     m_histogramBar->setFixedHeight(m_histogramHeight); // Default 120 px, 40–480 px
     m_histogramBar->hide(); // Default an/aus = aus

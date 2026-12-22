@@ -18,6 +18,7 @@ private slots:
     void rgbChannelsSeparate();
     void logScaleMapping();
     void widgetOverlayAlpha();
+    void widgetTransparentBackground();
     void widgetCurveAndMarkers();
     void hoverTooltipValues();
     void lineColorFollowsChannelBit();
@@ -139,6 +140,7 @@ void TestHistogram::widgetOverlayAlpha()
         QPainter p(&normal);
         w.render(&p);
     }
+    QCOMPARE(qAlpha(normal.pixel(2, 2)), 255);
     // Overlay: Hintergrund halbtransparent (Alpha < 255 im unberührten Bereich)
     w.setOverlayMode(true);
     QImage overlay(256, 120, QImage::Format_ARGB32);
@@ -149,6 +151,15 @@ void TestHistogram::widgetOverlayAlpha()
     }
     const int alphaOverlay = qAlpha(overlay.pixel(2, 2));
     QVERIFY(alphaOverlay > 0 && alphaOverlay < 255);
+}
+
+void TestHistogram::widgetTransparentBackground()
+{
+    HistogramWidget w;
+    w.setBackgroundTransparent(true);
+
+    QVERIFY(w.backgroundTransparent());
+    QVERIFY(w.testAttribute(Qt::WA_TranslucentBackground));
 }
 
 void TestHistogram::widgetCurveAndMarkers()
