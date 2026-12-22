@@ -6,3 +6,4 @@ testdata/*-larg*
 *.user
 *.userosscache
 compile_commands.json
+aqinstall.log
