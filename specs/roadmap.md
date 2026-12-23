@@ -544,3 +544,4 @@ User-Anweisung.
   - **Gesetzte Checkbox deutlicher hervorheben** — eine aktivierte (gesetzte)
     Checkbox soll durch eine kräftigere schwarze Umrandung klarer erkennbar sein
     (z. B. im MTF-Fenster bei den Farb-Checkboxen R/G/B; User-Entscheid 2026-12-19).
+- **Sprachauswahl unter Einstellungen als Dropdown**.
