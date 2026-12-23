@@ -3,6 +3,7 @@ build-debug/
 build-release/
 dist/
 out/
+.SynologyWorkingDirectory/
 testdata/*-larg*
 *.user
 *.userosscache
