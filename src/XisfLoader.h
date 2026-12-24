@@ -9,5 +9,5 @@
 class XisfLoader : public IImageLoader
 {
 public:
-    std::unique_ptr<ImageDocument> load(const QString &path) override;
+    std::unique_ptr<ImageDocument> load(const QString &path, bool hqMode = false) override;
 };

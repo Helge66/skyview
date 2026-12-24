@@ -84,6 +84,8 @@ public:
     bool starsVisible() const { return m_starsVisible; } // Phase 8 AG2: für Tests
     QStringList imageFilesInWorkingDir() const; // Phase 8 AG3: lesbare Bilder im Arbeitsverzeichnis (sortiert)
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
+    void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
+    bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
     const ImageDocument *document() const { return m_document.get(); } // für Tests
 
 protected:
@@ -105,6 +107,7 @@ private:
     void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
     void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
     QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
+    void updateHqBadge();               // Phase 10 AG5: HQ-Status der geladenen Datei (Werkzeugleiste)
     void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
     void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
@@ -118,6 +121,8 @@ private:
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
     QImage m_pristine;                           // Phase 4: unverändertes Bild (Autostretch-Abschaltung)
     QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
+    bool m_hqMode = false;                       // Phase 10: HQ Mode (Einstellungen → Allgemein, persistiert)
+    QCheckBox *m_hqModeCheck = nullptr;          // Phase 10: Checkbox Einstellungen → Allgemein → HQ Mode
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
     bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
     QCheckBox *m_autoStretchCheck = nullptr;      // Phase 6 AG1: Checkbox Einstellungen → Autostretch (Sync mit Strg+A)
@@ -168,6 +173,7 @@ private:
     QPushButton *m_prevBtn = nullptr;        // Bildwechsel „<“ (AG3)
     QPushButton *m_nextBtn = nullptr;        // Bildwechsel „>“ (AG3)
     QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
+    QLabel *m_hqBadge = nullptr;             // Phase 10 AG5: HQ-Status-Badge (geladene Datei)
 
     bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
 

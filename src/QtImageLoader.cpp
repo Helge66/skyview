@@ -10,8 +10,10 @@ constexpr const char *kFunction = "QtImageLoader::load";
 QString tr(const char *s) { return QCoreApplication::translate("QtImageLoader", s); }
 } // namespace
 
-std::unique_ptr<ImageDocument> QtImageLoader::load(const QString &path)
+std::unique_ptr<ImageDocument> QtImageLoader::load(const QString &path, bool hqMode)
 {
+    Q_UNUSED(hqMode); // nur FITS/XISF/TIFF haben >16-Bit-Quellen (Phase 10)
+
     QImageReader reader(path);
     if (!reader.canRead())
         throw SkyviewError(QString::fromLatin1(kFunction),

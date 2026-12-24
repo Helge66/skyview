@@ -72,14 +72,33 @@ qreal ImageView::fitScale(const QSize &imageSize, const QSize &viewportSize, Fit
         return 1.0;
     return qreal(fitted.width()) / imageSize.width();
 }
-
+// HGI : Analyse !
 QImage ImageView::extractChannel(const QImage &image, Channel channel)
 {
-    if (image.isNull() || channel == Channel::RGB)
+    if (image.isNull())
         return image;
+    // Phase 10 HQ Mode: FPx4 (Float, normiert auf [0,1]) nur für die Anzeige auf
+    // 8 Bit mappen — die Bilddaten im Dokument bleiben Float.
+    QImage src8 = image;
+    if (image.format() == QImage::Format_RGBX32FPx4 || image.format() == QImage::Format_RGBA32FPx4) {
+        src8 = QImage(image.size(), QImage::Format_RGB888);
+        for (int y = 0; y < image.height(); ++y) {
+            const float *in = reinterpret_cast<const float *>(image.constScanLine(y));
+            uchar *out = src8.scanLine(y);
+            for (int x = 0; x < image.width(); ++x) {
+                for (int c = 0; c < 3; ++c) {
+                    float v = in[x * 4 + c];
+                    v = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+                    out[x * 3 + c] = static_cast<uchar>(v * 255.0f + 0.5f);
+                }
+            }
+        }
+    }
+    if (channel == Channel::RGB)
+        return src8;
     // 16-Bit-Pipeline: Kanal als Grayscale16 extrahieren.
-    QImage gray(image.size(), QImage::Format_Grayscale16);
-    const QImage src = image.convertToFormat(QImage::Format_RGBX64);
+    QImage gray(src8.size(), QImage::Format_Grayscale16);
+    const QImage src = src8.convertToFormat(QImage::Format_RGBX64);
     for (int y = 0; y < src.height(); ++y) {
         const quint16 *line = reinterpret_cast<const quint16 *>(src.constScanLine(y));
         quint16 *out = reinterpret_cast<quint16 *>(gray.scanLine(y));
@@ -323,7 +342,14 @@ bool ImageView::pixelValueAt(const QPoint &widgetPos, double &r, double &g, doub
     const int iy = int(widgetPos.y() / m_scale);
     if (ix < 0 || iy < 0 || ix >= img.width() || iy >= img.height())
         return false;
-    if (img.format() == QImage::Format_Grayscale16) {
+    if (img.format() == QImage::Format_RGBX32FPx4 || img.format() == QImage::Format_RGBA32FPx4) {
+        // Phase 10 HQ Mode: Float-Werte liegen bereits normiert in [0,1] vor.
+        const float *px = reinterpret_cast<const float *>(img.constScanLine(iy)) + 4 * ix;
+        auto clamp01f = [](float v) { return v < 0.0f ? 0.0 : (v > 1.0f ? 1.0 : v); };
+        r = clamp01f(px[0]);
+        g = clamp01f(px[1]);
+        b = clamp01f(px[2]);
+    } else if (img.format() == QImage::Format_Grayscale16) {
         const quint16 v = reinterpret_cast<const quint16 *>(img.constScanLine(iy))[ix];
         r = g = b = v / 65535.0;
     } else {

@@ -130,14 +130,15 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Loader/Writer XISF (eigener Parser/Serializer) | `src/XisfLoader.*`, `src/XisfWriter.*` | 2 |
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 12 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 14 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 15 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 16 |
-| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 10 |
-| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 10) | 11 |
-| Platesolve | Analyse-Overlay auf `ImageDocument` | 17 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 13 |
+| HQ Mode (High Quality Mode, >16-Bit-Quellen als Float) | liest/speichert `ImageDocument` verlustfrei als `Format_RGBX32FPx4` | 10 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 13 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 15 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 16 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 17 |
+| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 11 |
+| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 11) | 12 |
+| Platesolve | Analyse-Overlay auf `ImageDocument` | 18 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 14 |
 
 ## Datenformate und Persistenz
 

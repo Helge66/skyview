@@ -15,7 +15,8 @@ public:
     // Formatkennung (klein): "fit", "xisf", "heif", "tiff", "jpg", "png", "bmp", "arw".
     static QString detectFormat(const QString &path);
 
-    static std::unique_ptr<ImageDocument> load(const QString &path); // wirft SkyviewError
+    // hqMode (Phase 10): >16-Bit-Quellen verlustfrei als Float (FPx4) laden.
+    static std::unique_ptr<ImageDocument> load(const QString &path, bool hqMode = false); // wirft SkyviewError
     static void save(const ImageDocument &document, const QString &path); // wirft SkyviewError
 
     // Alle ladbaren Endungen (für Dateidialog-Filter, mission.md Kernprinzip 4).

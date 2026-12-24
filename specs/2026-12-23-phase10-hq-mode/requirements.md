@@ -1,0 +1,44 @@
+# Requirements — Phase 10: HQ Mode (High Quality Mode)
+
+Datum: 2026-12-23
+Branch: `feature/2026-12-23-phase10-hq-mode`
+
+## Scope
+
+Umsetzung der **Phase 10** aus `../roadmap.md`: HQ Mode — Bilddaten mit mehr
+als 16 Bit Auflösung (Ganzzahl 32/64 oder Float 32/64) verlustfrei als Float
+(`QImage::Format_RGBX32FPx4`) einlesen, anzeigen, bearbeiten und speichern,
+wenn HQ Mode an ist. ≤16-Bit-Quellen bleiben unabhängig vom HQ Mode in der
+bisherigen 16-Bit-Pipeline.
+
+Referenzen: `../mission.md` (Kernprinzipien), `../roadmap.md` (Phase 10 +
+Querschnitt), `../tech-stack.md` (Architektur, 16-Bit-Pipeline, Versionierung),
+sowie `plan.md` und `validation.md` in diesem Verzeichnis.
+
+## Kontext
+
+- Phasen 1–9 sind abgeschlossen (Releases 0.1.0–0.9.0). Die Pipeline ist
+  durchgängig 16 Bit: `ImageIO::load` konvertiert alles auf `Format_RGBX64` /
+  `Format_Grayscale16`; FITS liest zwar float, skaliert aber auf 16 Bit
+  (`FitsLoader::toWord`), XISF ebenso.
+- Qt 6.10: `Format_RGBX32FPx4`/`Format_RGBA32FPx4` verfügbar; es gibt **kein**
+  Grayscale-Float-Format.
+
+## Anforderungen (User-Entscheid 2026-12-23)
+
+1. **Einstellung:** Einstellungen → Allgemein → Sektion „HQ Mode" (an/aus,
+   Default **aus**, QSettings-persistiert `hqmode/enabled`).
+2. **Einlesen ≤ 16 Bit:** immer 16-Bit-Pipeline, egal ob HQ an oder aus.
+3. **Einlesen > 16 Bit, HQ aus:** wie bisher linear auf 16 Bit skaliert.
+4. **Einlesen > 16 Bit, HQ an:** Float-Pfad — RGB als `Format_RGBX32FPx4`;
+   Mono als `Format_RGBX32FPx4` mit repliziertem Kanal. Formate: FITS, XISF,
+   TIFF (alle >16-Bit-Typen: Int 32/64, Float 32/64).
+5. **Wertebereich Float:** normiert auf [0,1]; Histogramm-Bins und
+   Clipping-Schwellen beziehen sich auf 1.0 statt 65535.
+6. **Toolbar:** Status-Badge mit dem aktiven HQ-Status der eingelesenen Datei
+   (Float-Bild = HQ aktiv). Die Einstellung selbst nur im Menü.
+7. **Bearbeitung:** Histogramm (AG6), MTF-Stretch/Autostretch (AG7) und
+   Clipping (AG8) funktionieren in beiden Modi (16 Bit und Float).
+8. **Speichern:** Writer schreiben FPx4 verlustfrei als Float zurück
+   (FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32).
+9. **Staging:** Umsetzung in AG1–AG9 gemäß `plan.md`; jede AG einzeln testbar.

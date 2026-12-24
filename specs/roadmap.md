@@ -9,8 +9,9 @@ Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfl
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 13** (nur Spec-Reihenfolge, keine
-Implementierungs-Änderung).
+Synchronbetrieb inzwischen **Phase 14** (nur Spec-Reihenfolge, keine
+Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
+Phase 10 eingeschoben).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -38,7 +39,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–17 verdrahtet.
+  Phasen 2–18 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -254,8 +255,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 12), Curves Transformation (Phase 14), Generalised Hyperbolic
-Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
+Sättigung (Phase 13), Curves Transformation (Phase 15), Generalised Hyperbolic
+Stretch (GHS, Phase 16), Arc-Sinus-Transformation (Phase 17).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -339,8 +340,8 @@ Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 11 Tilt,
-  Phase 17 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 12 Tilt,
+  Phase 18 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -370,7 +371,7 @@ Stretch (GHS, Phase 15), Arc-Sinus-Transformation (Phase 16).
 
 **User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
 alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch den
-Folge-Entscheid unten weiter verschoben — siehe aktuelle Phasen 10–17.)*
+Folge-Entscheid unten weiter verschoben — siehe aktuelle Phasen 10–18.)*
 **User-Entscheid 2026-12-18:** Phase 10 = Sternenerkennung (neu, erweiterter
 Scope: FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung); Tilt rückt
 direkt im Anschluss auf Phase 11; Sättigung und Synchronbetrieb tauschen
@@ -383,7 +384,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 10 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 11 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -396,7 +397,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 10 (Sternenerkennung))
+    Peak-Detection folgt in Phase 11 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei kleine Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -429,7 +430,40 @@ Platesolve 17).
   Shortcut-Tabelle `README.md`); Änderungen der Belegung nur mit User-Zustimmung
   gemäß globaler Shortcut-Regel.
 
-## Phase 10 — Sternenerkennung (Star Detection)
+## Phase 10 — HQ Mode (High Quality Mode)
+
+**User-Entscheid 2026-12-23:** Neue Phase 10 „HQ Mode"; alle bisherigen Phasen
+ab Phase 10 um 1 nach hinten geschoben (Sternenerkennung 11, Tilt 12, Sättigung
+13, Synchronbetrieb 14, Curves 15, GHS 16, Arc-Sinus 17, Platesolve 18).
+Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
+
+- **Einstellung:** Einstellungen → Allgemein → Sektion **„HQ Mode"** (an/aus,
+  Default **aus**, persistiert via QSettings `hqmode/enabled`).
+- **Semantik beim Einlesen:** Bilddaten mit Auflösung ≤ 16 Bit (Ganzzahl) werden
+  immer wie bisher als 16-Bit-Ganzzahl verarbeitet (`QImage::Format_RGBX64` /
+  `Format_Grayscale16`) — unabhängig vom HQ Mode. Bilddaten mit Format > 16 Bit
+  (Ganzzahl 32/64 oder Float 32/64 — FITS, XISF, TIFF usw.): HQ Mode **aus** →
+  wie bisher linear auf 16 Bit skaliert; HQ Mode **an** → verlustfrei als Float
+  gehalten: `QImage::Format_RGBX32FPx4` (RGB). Mono > 16 Bit wird als
+  `Format_RGBX32FPx4` mit repliziertem Kanal gespeichert (Qt kennt kein
+  Grayscale-Float-Format — User-Entscheid 2026-12-23).
+- **Wertebereich Float:** normiert auf [0,1]; Histogramm-Bins und
+  Clipping-Schwellen (%) beziehen sich bei Float-Bildern auf 1.0 statt 65535
+  (User-Entscheid 2026-12-23).
+- **Anzeige:** Der aktive HQ-Status der eingelesenen Datei wird in der
+  Werkzeugleiste als Status-Badge angezeigt (z. B. „HQ" hervorgehoben bei
+  Float-Bild); die Einstellung selbst liegt nur im Menü
+  (User-Entscheid 2026-12-23).
+- **Speichern:** Writer (FITS/XISF/TIFF) erkennen `Format_RGBX32FPx4` und
+  schreiben Float verlustfrei zurück (z. B. FITS BITPIX -32 ohne /65535)
+  (User-Entscheid 2026-12-23).
+- Umsetzung stufenweise in AGs (siehe Detail-Spec): AG1 Lesen ≤16 Bit, HQ an;
+  AG2 Lesen >16 Bit, HQ aus; AG3 Lesen+Anzeigen ≤16 Bit, HQ an; AG4 Lesen+
+  Anzeigen >16 Bit, HQ aus; AG5 Lesen+Anzeigen >16 Bit, HQ an (Float-Pfad +
+  Toolbar-Badge); AG6 Histogramm HQ an/aus; AG7 MTF-Stretch HQ an/aus;
+  AG8 Clipping HQ an/aus; AG9 Speichern im HQ-Modus (Float verlustfrei).
+
+## Phase 11 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
@@ -447,18 +481,18 @@ weiteren Phasen +1.
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 11 — Tilt
+## Phase 12 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 10) und als Rechteck-Overlay anzeigen.
+  aus Phase 11) und als Rechteck-Overlay anzeigen.
 
-## Phase 12 — Sättigung
+## Phase 13 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 13 — Synchronbetrieb mehrerer Instanzen
+## Phase 14 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -469,22 +503,22 @@ weiteren Phasen +1.
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 14 — Curves Transformation
+## Phase 15 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 15 — Generalised Hyperbolic Stretch (GHS)
+## Phase 16 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 16 — Arc-Sinus-Transformation
+## Phase 17 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 17 — Platesolve
+## Phase 18 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -521,17 +555,17 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 10): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 11): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 11): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 10 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 13 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 12): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 11 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 14 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 12/14–16 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 17) ist
+- **Detail-Specs für Phase 13/15–17 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 18) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
   - „Anwenden"-Button **direkt links neben OK** platzieren (Reset-Button bleibt

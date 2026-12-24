@@ -13,7 +13,7 @@ constexpr const char *kFunction = "TiffLoader::load";
 QString tr(const char *s) { return QCoreApplication::translate("TiffLoader", s); }
 } // namespace
 
-std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path)
+std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path, bool hqMode)
 {
     TIFF *tif = TIFFOpen(path.toUtf8().constData(), "r");
     if (!tif)
@@ -41,8 +41,12 @@ std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path)
                                .arg(bps)
                                .arg(sampleFormat));
     }
+    // Phase 10 HQ Mode: 32-Bit-Float-TIFF (>16 Bit) bei HQ an verlustfrei als
+    // Float halten (Format_RGBX32FPx4, normiert auf [0,1]; Mono repliziert).
+    const bool hqFloat = hqMode && bps == 32 && sampleFormat == 3;
     QImage image(static_cast<int>(width), static_cast<int>(height),
-                 channels == 3 ? QImage::Format_RGBX64 : QImage::Format_Grayscale16);
+                 hqFloat ? QImage::Format_RGBX32FPx4
+                         : (channels == 3 ? QImage::Format_RGBX64 : QImage::Format_Grayscale16));
     const size_t rowBytes = static_cast<size_t>(width) * spp * (bps / 8);
     std::vector<uchar> row(rowBytes);
 
@@ -51,8 +55,31 @@ std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path)
             TIFFClose(tif);
             throw SkyviewError(QString::fromLatin1(kFunction), tr("TIFF-Bilddaten nicht lesbar"));
         }
-        quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(static_cast<int>(y)));
         for (uint32_t x = 0; x < width; ++x) {
+            if (hqFloat) {
+                // 32-Bit-Float im HQ Mode: Werte in [0,1] clampen, als Float halten.
+                const float *px = reinterpret_cast<const float *>(row.data()) + static_cast<size_t>(x) * spp;
+                auto toF = [](float v) {
+                    if (v < 0.0f)
+                        return 0.0f;
+                    return v > 1.0f ? 1.0f : v;
+                };
+                float *fdst = reinterpret_cast<float *>(image.scanLine(static_cast<int>(y)));
+                if (channels == 3) {
+                    fdst[4 * x + 0] = toF(px[0]);
+                    fdst[4 * x + 1] = toF(px[1]);
+                    fdst[4 * x + 2] = toF(px[2]);
+                    fdst[4 * x + 3] = 1.0f; // X Kanal
+                } else {
+                    const float v = toF(px[0]); // Mono repliziert
+                    fdst[4 * x + 0] = v;
+                    fdst[4 * x + 1] = v;
+                    fdst[4 * x + 2] = v;
+                    fdst[4 * x + 3] = 1.0f;
+                }
+                continue;
+            }
+            quint16 *dst = reinterpret_cast<quint16 *>(image.scanLine(static_cast<int>(y)));
             if (bps == 8) {
                 // 8-Bit-Quelle: verlustfreie Hochskalierung ×257.
                 const uchar *px = row.data() + static_cast<size_t>(x) * spp;

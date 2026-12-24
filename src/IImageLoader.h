@@ -15,5 +15,7 @@ public:
 
     // Lädt ein Bild inklusive Metadaten (Header).
     // Wirft SkyviewError mit Angabe der fehlerliefernden Funktion.
-    virtual std::unique_ptr<ImageDocument> load(const QString &path) = 0;
+    // hqMode (Phase 10): bei >16-Bit-Quellen verlustfrei als Float
+    // (Format_RGBX32FPx4) liefern statt auf 16 Bit skalieren.
+    virtual std::unique_ptr<ImageDocument> load(const QString &path, bool hqMode = false) = 0;
 };

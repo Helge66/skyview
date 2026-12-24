@@ -8,6 +8,7 @@ set(SKYVIEW_TESTS
   tst_imageview
   tst_mtfstretch
   tst_histogram
+  tst_hqmode
 )
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)

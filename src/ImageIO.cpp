@@ -91,7 +91,7 @@ QString ImageIO::loadFilter()
     return QStringLiteral("Bilddateien (%1);;Alle Dateien (*)").arg(supportedPatterns());
 }
 
-std::unique_ptr<ImageDocument> ImageIO::load(const QString &path)
+std::unique_ptr<ImageDocument> ImageIO::load(const QString &path, bool hqMode)
 {
     const QString format = detectFormat(path);
     std::unique_ptr<IImageLoader> loader;
@@ -112,12 +112,15 @@ std::unique_ptr<ImageDocument> ImageIO::load(const QString &path)
         throw SkyviewError(QString::fromLatin1(kFunction),
                            QStringLiteral("Nicht unterstütztes oder unerkanntes Bildformat: %1")
                                .arg(path));
-    auto document = loader->load(path);
+    auto document = loader->load(path, hqMode);
     document->setFormat(format); // Formatkennung am Dokument hinterlegen
     // 16-Bit-Pipeline: Dokument hält 16 Bit pro Kanal (RGBX64/Grayscale16);
     // 8-Bit-Quellen werden verlustfrei hochskaliert (x*257).
+    // Phase 10 HQ Mode: FPx4 (Float, >16-Bit-Quelle mit HQ an) bleibt verlustfrei erhalten.
     QImage img = document->image();
-    if (img.format() != QImage::Format_RGBX64 && img.format() != QImage::Format_Grayscale16) {
+    const bool floatHq = img.format() == QImage::Format_RGBX32FPx4
+                         || img.format() == QImage::Format_RGBA32FPx4;
+    if (!floatHq && img.format() != QImage::Format_RGBX64 && img.format() != QImage::Format_Grayscale16) {
         const bool gray = img.format() == QImage::Format_Grayscale8
                           || img.format() == QImage::Format_Grayscale16;
         img = img.convertToFormat(gray ? QImage::Format_Grayscale16 : QImage::Format_RGBX64);

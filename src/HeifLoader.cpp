@@ -14,8 +14,10 @@ constexpr const char *kFunction = "HeifLoader::load";
 QString tr(const char *s) { return QCoreApplication::translate("HeifLoader", s); }
 } // namespace
 
-std::unique_ptr<ImageDocument> HeifLoader::load(const QString &path)
+std::unique_ptr<ImageDocument> HeifLoader::load(const QString &path, bool hqMode)
 {
+    Q_UNUSED(hqMode); // nur FITS/XISF/TIFF haben >16-Bit-Quellen (Phase 10)
+
     heif_context *ctx = heif_context_alloc();
     heif_error err = heif_context_read_from_file(ctx, path.toUtf8().constData(), nullptr);
     if (err.code != heif_error_Ok) {

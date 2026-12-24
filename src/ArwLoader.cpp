@@ -11,8 +11,10 @@ constexpr const char *kFunction = "ArwLoader::load";
 QString tr(const char *s) { return QCoreApplication::translate("ArwLoader", s); }
 } // namespace
 
-std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path)
+std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path, bool hqMode)
 {
+    Q_UNUSED(hqMode); // nur FITS/XISF/TIFF haben >16-Bit-Quellen (Phase 10)
+
     LibRaw raw;
     if (raw.open_file(path.toUtf8().constData()) != LIBRAW_SUCCESS)
         throw SkyviewError(QString::fromLatin1(kFunction),

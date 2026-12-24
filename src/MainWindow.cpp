@@ -271,6 +271,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_clipBlackPct = settings.value(QStringLiteral("overlay/clippingBlackPct"), 0.05).toDouble();
         m_clipWhitePct = settings.value(QStringLiteral("overlay/clippingWhitePct"), 99.0).toDouble();
         m_pixelValuesVisible = settings.value(QStringLiteral("overlay/pixelValuesVisible"), true).toBool(); // Phase 7, Default an (User-Entscheid 2026-12-18)
+        m_hqMode = settings.value(QStringLiteral("hqmode/enabled"), false).toBool(); // Phase 10 AG1, Default aus
     }
 
     setupMenuBar();
@@ -400,6 +401,25 @@ void MainWindow::setupMenuBar()
         applyLanguage(QStringLiteral("en"), /*persist=*/true);
         onLanguageChanged();
     });
+    // Phase 10 AG1 (User-Entscheid 2026-12-23): Sektion „HQ Mode" — an/aus,
+    // Default aus, persistiert via QSettings hqmode/enabled. Wirkt auf das
+    // nächste Laden (>16-Bit-Quellen dann verlustfrei als Float).
+    generalMenu->addSeparator();
+    menuHeading(generalMenu, tr("HQ Mode"));
+    auto *hqRow = new QWidget(generalMenu);
+    auto *hqRowLayout = new QHBoxLayout(hqRow);
+    hqRowLayout->setContentsMargins(6, 2, 6, 2);
+    auto *hqLabel = new QLabel(tr("HQ Mode"), hqRow);
+    m_hqModeCheck = new QCheckBox(hqRow);
+    m_hqModeCheck->setObjectName(QStringLiteral("hqModeCheck"));
+    m_hqModeCheck->setChecked(m_hqMode);
+    hqRowLayout->addWidget(hqLabel);
+    hqRowLayout->addWidget(m_hqModeCheck);
+    hqRowLayout->addStretch(1);
+    auto *hqRowAction = new QWidgetAction(generalMenu);
+    hqRowAction->setDefaultWidget(hqRow);
+    generalMenu->addAction(hqRowAction);
+    connect(m_hqModeCheck, &QCheckBox::toggled, this, [this](bool on) { setHqMode(on, /*persist=*/true); });
     // Phase 9 AG4: Sektion „Werkzeugleiste“ (Sichtbarkeit einzelner Buttons)
     setupToolbarVisibilitySection(generalMenu);
     settingsMenu->addSeparator(); // nächste Sektion (Stretch) sichtbar getrennt
@@ -793,6 +813,13 @@ void MainWindow::setupToolBar()
     m_toolsMenuBtn->setToolTip(tr("Werkzeugmenü"));
     m_toolVisActions[QStringLiteral("toolsMenu")] = { m_toolBar->addWidget(m_toolsMenuBtn) }; // Phase 9 AG4
 
+    // Phase 10 AG5: HQ-Status-Badge — zeigt den HQ-Status der GELADENEN Datei
+    // (Float >16 Bit), nicht den Einstellungswert. Read-only, keine Aktion.
+    m_hqBadge = new QLabel(QStringLiteral("HQ"), m_toolBar);
+    m_hqBadge->setObjectName(QStringLiteral("hqBadge"));
+    m_toolBar->addWidget(m_hqBadge);
+    updateHqBadge();
+
     // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
     m_pixelLabel = new QLabel(m_toolBar);
     m_pixelLabel->setObjectName(QStringLiteral("pixelLabel"));
@@ -1105,7 +1132,7 @@ bool MainWindow::openFile(const QString &path)
 
     BusyCursor busy; // Lesen: Anwender kann das Programm nicht bedienen
     try {
-        m_document = ImageIO::load(path);
+        m_document = ImageIO::load(path, m_hqMode); // Phase 10: HQ Mode an Loader durchreichen
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return false;
@@ -1122,6 +1149,7 @@ bool MainWindow::openFile(const QString &path)
         m_document->setImage(autostretchedImage());
     m_view->setPristineImage(m_pristine); // Clipping-Overlay wertet das Original aus (2026-12-17)
     m_view->setDocument(m_document.get());
+    updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     m_workingDir = QFileInfo(path).absolutePath();
@@ -1340,6 +1368,39 @@ void MainWindow::setLinkedAutoStretch(bool on)
     }
     if (m_autoStretch && m_document)
         setAutoStretch(true);
+}
+
+void MainWindow::setHqMode(bool on, bool persist)
+{
+    // Phase 10 AG1: HQ Mode wirkt auf das NÄCHSTE Laden (>16-Bit-Quellen werden
+    // dann verlustfrei als Float gelesen). Menü-Toggle persistiert (Querschnitt).
+    m_hqMode = on;
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("hqmode/enabled"), on);
+    }
+    if (m_hqModeCheck && m_hqModeCheck->isChecked() != on) {
+        const QSignalBlocker blocker(m_hqModeCheck);
+        m_hqModeCheck->setChecked(on);
+    }
+}
+
+void MainWindow::updateHqBadge()
+{
+    // Phase 10 AG5: Badge zeigt den aktiven HQ-Status der eingelesenen Datei —
+    // aktiv (fett), wenn das Dokument ein FPx4-Float-Bild (>16 Bit, HQ an) hält.
+    if (!m_hqBadge)
+        return;
+    const bool active = m_document
+                        && (m_document->image().format() == QImage::Format_RGBX32FPx4
+                            || m_document->image().format() == QImage::Format_RGBA32FPx4);
+    m_hqBadge->setEnabled(active);
+    QFont f = m_hqBadge->font();
+    f.setBold(active);
+    m_hqBadge->setFont(f);
+    m_hqBadge->setToolTip(active
+                              ? tr("HQ Mode aktiv: Bild verlustfrei als Float (>16 Bit) geladen")
+                              : tr("Kein HQ-Bild geladen (16-Bit-Pipeline)"));
 }
 
 bool MainWindow::save()

@@ -98,7 +98,7 @@ quint16 toWord(float value, double scale, bool clamp01 = false)
 
 } // namespace
 
-std::unique_ptr<ImageDocument> FitsLoader::load(const QString &path)
+std::unique_ptr<ImageDocument> FitsLoader::load(const QString &path, bool hqMode)
 {
     if (!QFileInfo::exists(path))
         throw SkyviewError(QString::fromLatin1(kFunction), tr("Datei existiert nicht: %1").arg(path));
@@ -138,9 +138,66 @@ std::unique_ptr<ImageDocument> FitsLoader::load(const QString &path)
     const bool topDown =
         metadata.value(QStringLiteral("ROWORDER")).compare(QStringLiteral("TOP-DOWN"), Qt::CaseInsensitive) == 0;
 
-    // Bilddaten als float lesen (cfitsio konvertiert BITPIX transparent).
+    // Phase 10 HQ Mode: >16-Bit-Quellen (BITPIX 32/64/-32/-64) bei HQ an
+    // verlustfrei als Float halten (Format_RGBX32FPx4, normiert auf [0,1];
+    // Mono wird auf 3 Kanäle repliziert — Qt kennt kein Grayscale-Float-Format).
+    const bool hqFloat = hqMode && (bitpix == 32 || bitpix == 64 || bitpix == -32 || bitpix == -64);
+
     const long long planeSize = width * height;
     const long long total = planeSize * channels;
+
+    if (hqFloat) {
+        // HQ: als double lesen (volle Präzision für BITPIX 64/-64).
+        std::vector<double> data(static_cast<size_t>(total));
+        double nullValue = std::numeric_limits<double>::quiet_NaN();
+        int anyNull = 0;
+        LONGLONG firstPixel[3] = {1, 1, 1};
+        if (fits_read_pixll(guard.fptr, TDOUBLE, firstPixel, total, &nullValue, data.data(), &anyNull, &status) != 0)
+            throwFits(tr("Bilddaten lesen fehlgeschlagen"), status);
+
+        // Normierung auf [0,1]: Float-Quellen (BITPIX < 0) wie bisher clampen;
+        // Integer-Quellen linear auf ihren Maximalwert skalieren.
+        auto toFloat01 = [&](double v) -> float {
+            if (std::isnan(v))
+                return 0.0f;
+            if (bitpix < 0) { // -32/-64 float: Werte in [0,1]
+                if (v < 0.0)
+                    v = 0.0;
+                else if (v > 1.0)
+                    v = 1.0;
+            } else if (bitpix == 32) {
+                v /= 2147483647.0;
+            } else { // 64
+                v /= 9223372036854775807.0;
+            }
+            return static_cast<float>(v);
+        };
+
+        QImage image(static_cast<int>(width), static_cast<int>(height), QImage::Format_RGBX32FPx4);
+        for (long long y = 0; y < height; ++y) {
+            const long long srcY = topDown ? y : height - 1 - y;
+            float *dst = reinterpret_cast<float *>(image.scanLine(static_cast<int>(y)));
+            for (long long x = 0; x < width; ++x) {
+                const long long base = srcY * width + x;
+                if (channels == 3) {
+                    dst[4 * x + 0] = toFloat01(data[base]);
+                    dst[4 * x + 1] = toFloat01(data[base + planeSize]);
+                    dst[4 * x + 2] = toFloat01(data[base + 2 * planeSize]);
+                    dst[4 * x + 3] = 1.0f; // X Kanal
+                } else {
+                    // Mono: Grauwert auf alle drei Kanäle replizieren.
+                    const float v = toFloat01(data[base]);
+                    dst[4 * x + 0] = v;
+                    dst[4 * x + 1] = v;
+                    dst[4 * x + 2] = v;
+                    dst[4 * x + 3] = 1.0f;
+                }
+            }
+        }
+        return std::make_unique<ImageDocument>(image, metadata, path);
+    }
+
+    // Bilddaten als float lesen (cfitsio konvertiert BITPIX transparent).
     std::vector<float> data(static_cast<size_t>(total));
     float nullValue = std::numeric_limits<float>::quiet_NaN();
     int anyNull = 0;

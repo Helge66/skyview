@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-23
+
+- Spec (User-Entscheid 2026-12-23): **neue Phase 10 „HQ Mode" (High Quality
+  Mode)** in `specs/roadmap.md` eingeschoben; alle bisherigen Phasen ab 10 um 1
+  nach hinten (Sternenerkennung 11, Tilt 12, Sättigung 13, Synchronbetrieb 14,
+  Curves 15, GHS 16, Arc-Sinus 17, Platesolve 18); Querverweise in roadmap.md,
+  tech-stack.md, README.md angepasst; Detail-Spec
+  `specs/2026-12-23-phase10-hq-mode/` angelegt
+  (Branch `feature/2026-12-23-phase10-hq-mode`)
+
+- Phase 10 AG1–AG5 umgesetzt (Branch `feature/2026-12-23-phase10-hq-mode`):
+  HQ-Mode-Einstellung (Einstellungen → Allgemein → „HQ Mode", Default aus,
+  QSettings `hqmode/enabled`); `ImageIO/IImageLoader::load` mit `hqMode`-Parameter;
+  FITS/XISF/TIFF liefern >16-Bit-Quellen (Int 32/64, Float) bei HQ an als
+  `Format_RGBX32FPx4` (normiert [0,1], Mono repliziert), sonst 16-Bit-Pipeline
+  wie bisher; `ImageView` mappt FPx4 nur zur Anzeige auf 8 Bit; Toolbar-Badge
+  „HQ" zeigt Status der geladenen Datei; CTest 8/8 grün (tst_hqmode neu)
+
 ## 2026-12-19
 
 - Phase 9 abgeschlossen (Release 0.9.0): Menü-Verdrahtung — Datei-Menü

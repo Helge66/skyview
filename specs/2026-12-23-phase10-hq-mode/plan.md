@@ -1,0 +1,84 @@
+# Plan — Phase 10: HQ Mode (High Quality Mode)
+
+Datum: 2026-12-23
+Branch: `feature/2026-12-23-phase10-hq-mode`
+
+Aufgabengruppen in Umsetzungsreihenfolge. Referenzen: `../mission.md`,
+`../roadmap.md` (Phase 10 + Querschnitt), `../tech-stack.md` (Architektur,
+GUI, Shortcuts, Versionierung), sowie `requirements.md` und
+`validation.md` in diesem Verzeichnis. Baut auf Phase 9 auf
+(`../2026-12-19-phase9-menu-wiring/`).
+
+## Voraussetzung
+
+Phase 9 ist abgeschlossen (Release 0.9.0): 16-Bit-Pipeline — alle Bilder
+werden als `QImage::Format_RGBX64` (RGB) bzw. `Format_Grayscale16` (Mono)
+geführt (`ImageIO::load` konvertiert, `src/ImageIO.cpp`); FITS/XISF/TIFF
+skalieren >16-Bit-Quellen linear auf 16 Bit.
+
+## AG1 — Lesen ≤ 16 Bit, HQ Mode an
+
+- Einstellung **Einstellungen → Allgemein → Sektion „HQ Mode"** anlegen
+  (an/aus, Default **aus**, persistiert via QSettings `hqmode/enabled`;
+  User-Entscheid 2026-12-23).
+- Loader-Verhalten für Quellen ≤ 16 Bit (Ganzzahl) **unverändert**: immer
+  16-Bit-Pipeline, unabhängig vom HQ Mode.
+- Test: ≤16-Bit-Bild (FIT 16 Bit, PNG 8 Bit) mit HQ an und aus laden —
+  identisches Ergebnis (`Format_RGBX64`/`Format_Grayscale16`, gleiche Pixel).
+
+## AG2 — Lesen > 16 Bit, HQ Mode aus
+
+- Regression: Quellen > 16 Bit (FITS BITPIX 32/64/-32/-64, XISF uint32/float64,
+  TIFF 32/64-Bit/Float) mit HQ **aus** laden — Verhalten wie bisher: linear auf
+  16 Bit skaliert (kein min-max-Crush), identische Pixel wie ohne HQ Mode.
+
+## AG3 — Lesen + Anzeigen ≤ 16 Bit, HQ Mode an
+
+- Anzeige-Pfad für 16-Bit-Bilder unverändert (`ImageView` arbeitet mit
+  `RGBX64`/`Grayscale16`); HQ an ändert nichts an der Darstellung.
+
+## AG4 — Lesen + Anzeigen > 16 Bit, HQ Mode aus
+
+- End-to-End wie bisher: >16-Bit-Quelle mit HQ aus → 16-Bit-Anzeige.
+
+## AG5 — Lesen + Anzeigen > 16 Bit, HQ Mode an (Float-Pfad)
+
+- Loader liefern bei >16-Bit-Quellen + HQ an **Float**: RGB →
+  `QImage::Format_RGBX32FPx4`, Mono → `Format_RGBX32FPx4` mit repliziertem
+  Kanal (Qt hat kein Grayscale-Float-Format — User-Entscheid 2026-12-23).
+- `ImageIO::load` konvertiert `Format_RGBX32FPx4` **nicht** mehr auf 16 Bit.
+- Float-Werte normiert auf **[0,1]** (wie bisheriges clamp01 bei FITS-Float).
+- Anzeige: `ImageView` mappt FPx4 nur für die Darstellung auf 8 Bit
+  (Display-Konvertierung, Bilddaten bleiben Float).
+- **Toolbar-Status-Badge:** aktiver HQ-Status der eingelesenen Datei anzeigen
+  (z. B. Label „HQ" hervorgehoben, wenn `document()->image().format()` ein
+  FPx4-Format ist; sonst dezenter/inaktiv). Einstellung selbst nur im Menü
+  (User-Entscheid 2026-12-23).
+
+## AG6 — Histogramm HQ an/aus
+
+- `Histogram::computeAll/computeAll16` für `Format_RGBX32FPx4` erweitern:
+  Bins über [0,1] (256 bzw. 65536 Bins wie bisher), Mono repliziert → eine
+  Linie wie bei Grayscale.
+- `MainWindow::updateHistogramBar` erkennt FPx4 und übergibt Float-Pfad.
+- 16-Bit-Pfad unverändert.
+
+## AG7 — MTF-Histogrammtransformation HQ an/aus
+
+- `MtfStretch::applyToImage` für FPx4: Float-Pfad in [0,1] (statt quint16/65535);
+  `estimateAuto`/`estimateAutoLinked` mit Float-Perzentilen.
+- Autostretch und manueller/iterativer Stretch funktionieren in beiden Modi.
+
+## AG8 — Clipping HQ an/aus
+
+- `ImageView::applyClipping` für FPx4: Schwellen als Anteil von **1.0**
+  statt 65535 (Prozentwerte aus den Einstellungen bleiben %, intern /1.0).
+- 16-Bit-Pfad unverändert (weiterhin /65535).
+
+## AG9 — Speichern im HQ Mode
+
+- Writer erkennen `Format_RGBX32FPx4` und schreiben Float verlustfrei:
+  FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32 — sonst ginge die
+  HQ-Präzision beim Speichern verloren (User-Entscheid 2026-12-23).
+- `ImageIO::save` reicht das FPx4-Bild unverändert an die Writer durch.
+- 16-Bit-Speichern unverändert.

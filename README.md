@@ -140,7 +140,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   Einstellungen → Overlay → Sektion „Messen“ (Default **an**).
 - **Werkzeugleiste (Phase 8):** unten im Hauptfenster — links Toggle-Buttons
   **A** (Autostretch), **H** (Histogramm), **●** (Clipping, rot), **★**
-  (Sterne-Detection, Funktion folgt in Phase 10); zentriert **<** **>**
+  (Sterne-Detection, Funktion folgt in Phase 11); zentriert **<** **>**
   (vorheriges/nächstes Bild im Arbeitsverzeichnis, Wrap-Around); rechts daneben
   **🖌** (Werkzeugmenü, vorläufig ohne Funktion); ganz rechts die Pixelanzeige.
   Toggle-Buttons übernehmen beim Start den persistierten Menü-Wert; ein Klick
