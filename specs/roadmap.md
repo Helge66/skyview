@@ -98,6 +98,24 @@ vorausgesetzt:
   gewisse Zeit (z. B. 300 ms) nicht bewegt hat (QTimer-Debounce); während der
   Warte-/Berechnungszeit wird der Busy-Cursor angezeigt (siehe oben). Gilt für
   alle Phasen.
+- **Grid-Layout der Werkzeugleiste (global, User-Entscheid 2026-12-24):** Die
+  untere Werkzeugleiste hat eine feste Anordnung von links nach rechts —
+  **Toggle-Gruppe (A/H/Clipping/Sterne) | Spacer | Bildwechsel `< >`
+  (zentriert, Steuerbuttons etwas größer und fett hervorgehoben,
+  User-Entscheid 2026-12-24) | Spacer | Werkzeugmenü-Button 🖌 |
+  fester Abstand (8 px, User-Entscheid 2026-12-24) |
+  Anzeige-Kurzinfo (vertikaler Stapel, von oben nach unten: HQ-Status-Badge,
+  Bildpixel (Auflösung), Pixelformat — Bittiefe als „Bit" ausgeschrieben,
+  User-Entscheid 2026-12-24) |
+  Pixelanzeige (ganz rechts) | fester Abstand (16 px) zum rechten
+  Fensterrand (Korrektur User-Entscheid 2026-12-24: Abstand zwischen
+  Pixelanzeige und rechtem Fensterrand, nicht zur Kurzinfo)**. Die beiden
+  Spacer sind expanding, alle
+  anderen Spalten fix; bei schmalem Fenster kollabieren zuerst die Spacer.
+  Die Reihenfolge ist in `MainWindow::setupToolBar()` über die Folge der
+  `addWidget()`-Aufrufe festgelegt; die Sichtbarkeits-Persistierung
+  (Sektion „Werkzeugleiste“ in Einstellungen → Allgemein) bleibt davon
+  unberührt.
 - **Einstellungen (global, User-Entscheid 2026-12-16):** Alle Einstellungen
   im Menü „Einstellungen" werden via QSettings persistiert (plattformüblich) —
   unabhängig davon, ob die Änderung über das Menü oder über einen Shortcut
@@ -398,15 +416,20 @@ Platesolve 17).
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
     Peak-Detection folgt in Phase 11 (Sternenerkennung))
-- **Zentriert: Bildwechsel** — zwei kleine Buttons `<` und `>`, laden das
+- **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
-  gemäß Phase 2)
-- **Rechts neben Bildwechsel:** kleiner Button **Werkzeugmenü** (Icon
-  Pinsel, vorläufig ohne Funktion; User-Entscheid 2026-12-19: Pinsel statt
-  Schraubenschlüssel)
-- **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, drei Zeilen RGB,
-  8 pt
+  gemäß Phase 2). **Etwas größer und fett hervorgehoben** (User-Entscheid
+  2026-12-24, siehe Grid-Layout im Querschnitt)
+- **Rechts (Grid-Layout, User-Entscheid 2026-12-24, siehe Querschnitt):**
+  kleiner Button **Werkzeugmenü** (Icon Pinsel, vorläufig ohne Funktion;
+  User-Entscheid 2026-12-19: Pinsel statt Schraubenschlüssel), dann
+  **fester Abstand (8 px)** und direkt daneben die **Anzeige-Kurzinfo**
+  (Phase 10: HQ-Status-Badge über Bildformat-Label; Abstand User-Entscheid
+  2026-12-24), **ganz rechts** die Pixelanzeige (Phase 7) — rechtes
+  Label, drei Zeilen RGB, 8 pt; dahinter **fester Abstand (16 px) zum
+  rechten Fensterrand** (Korrektur User-Entscheid 2026-12-24: Abstand zwischen
+  Pixelanzeige und Fensterrand, nicht zur Kurzinfo)
 
 ## Phase 9 — Menü-Verdrahtung
 
@@ -452,8 +475,11 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   (User-Entscheid 2026-12-23).
 - **Anzeige:** Der aktive HQ-Status der eingelesenen Datei wird in der
   Werkzeugleiste als Status-Badge angezeigt (z. B. „HQ" hervorgehoben bei
-  Float-Bild); die Einstellung selbst liegt nur im Menü
-  (User-Entscheid 2026-12-23).
+  Float-Bild), rechts direkt neben dem Werkzeugmenü-Button als vertikaler
+  Stapel: **HQ-Badge, darunter Bildpixel (Auflösung), darunter Pixelformat**
+  (Bittiefe als „Bit" ausgeschrieben, z. B. „16 Bit Int" / „32 Bit Float" —
+  User-Entscheid 2026-12-24; Grid-Layout siehe Querschnitt); die Einstellung
+  selbst liegt nur im Menü (User-Entscheid 2026-12-23).
 - **Speichern:** Writer (FITS/XISF/TIFF) erkennen `Format_RGBX32FPx4` und
   schreiben Float verlustfrei zurück (z. B. FITS BITPIX -32 ohne /65535)
   (User-Entscheid 2026-12-23).

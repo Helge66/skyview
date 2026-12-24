@@ -747,8 +747,8 @@ void MainWindow::applyToolbarVisibility(const QString &key, bool on)
 
 void MainWindow::setupToolBar()
 {
-    // Phase 8 AG1: Werkzeugleisten-Grundgerüst — Layout von links nach rechts:
-    // Toggle-Gruppe (A/H/Clipping/Sterne) | stretch | < > | stretch | Werkzeugmenü | Pixelanzeige
+    // Phase 8 AG1: Werkzeugleisten-Grundgerüst — Layout von links nach rechts (Grid-Vorschlag Rev 2):
+    // Toggle-Gruppe (A/H/Clipping/Sterne) | stretch | < > | stretch | Werkzeugmenü | Anzeige-Kurzinfo (HQ + Format) | Pixelanzeige
     m_toolBar = new QToolBar(tr("Werkzeuge"), this);
     m_toolBar->setObjectName(QStringLiteral("toolsToolBar"));
     addToolBar(Qt::BottomToolBarArea, m_toolBar); // Werkzeugleiste unten
@@ -802,16 +802,32 @@ void MainWindow::setupToolBar()
     m_nextBtn->setObjectName(QStringLiteral("nextBtn"));
     m_nextBtn->setToolTip(tr("Nächstes Bild im Arbeitsverzeichnis"));
     QAction *nextAction = m_toolBar->addWidget(m_nextBtn);
+    // User-Entscheid 2026-12-24: Steuerbuttons etwas größer und hervorgehoben (fett)
+    for (QPushButton *navBtn : { m_prevBtn, m_nextBtn }) {
+        QFont navFont = navBtn->font();
+        navFont.setBold(true);
+        navFont.setPointSize(navFont.pointSize() + 2);
+        navBtn->setFont(navFont);
+        navBtn->setMinimumSize(32, 28);
+    }
     m_toolVisActions[QStringLiteral("imageNav")] = { prevAction, nextAction }; // Phase 9 AG4: < und > gemeinsam
     auto *rightStretch = new QWidget(m_toolBar);
     rightStretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_toolBar->addWidget(rightStretch);
 
     // Werkzeugmenü (AG4: reiner Platzhalter ohne Popup, User-Entscheid 2026-12-19)
+    // Grid-Vorschlag Rev 2: rechte Seite, gespiegelt links direkt neben die Anzeige-Kurzinfo
     m_toolsMenuBtn = new QPushButton(QStringLiteral("🖌"), m_toolBar);
     m_toolsMenuBtn->setObjectName(QStringLiteral("toolsMenuBtn"));
     m_toolsMenuBtn->setToolTip(tr("Werkzeugmenü"));
     m_toolVisActions[QStringLiteral("toolsMenu")] = { m_toolBar->addWidget(m_toolsMenuBtn) }; // Phase 9 AG4
+
+    // User-Entscheid 2026-12-24: fester Abstand zwischen Werkzeugmenü-Button
+    // und Anzeige-Kurzinfo
+    auto *menuInfoGap = new QWidget(m_toolBar);
+    menuInfoGap->setObjectName(QStringLiteral("menuInfoGap"));
+    menuInfoGap->setFixedWidth(8);
+    m_toolBar->addWidget(menuInfoGap);
 
     // Phase 10 AG5: HQ-Status-Badge — zeigt den HQ-Status der GELADENEN Datei
     // (Float >16 Bit), nicht den Einstellungswert. Read-only, keine Aktion.
@@ -851,6 +867,13 @@ void MainWindow::setupToolBar()
     // Anzeigen der Leiste sonst unabhängig von setVisible() erneut an.
     m_pixelAction->setVisible(m_pixelValuesVisible);
     m_pixelLabel->setVisible(m_pixelValuesVisible);
+
+    // User-Entscheid 2026-12-24 (Korrektur): mehr Abstand zwischen Pixelanzeige
+    // und rechtem Fensterrand — festes Leer-Widget HINTER der Pixelanzeige
+    auto *rightEdgeGap = new QWidget(m_toolBar);
+    rightEdgeGap->setObjectName(QStringLiteral("rightEdgeGap"));
+    rightEdgeGap->setFixedWidth(16);
+    m_toolBar->addWidget(rightEdgeGap);
 
     // Phase 8 AG2: Toggle-Buttons mit Zustand verknüpfen. Button-Klick persistiert
     // NICHT (User-Entscheid 2026-12-19), Shortcut/Menu persistiert (Default true).
@@ -1454,18 +1477,20 @@ void MainWindow::updateImageFormatLabel()
     switch (img.format()) {
     case QImage::Format_RGBX32FPx4:
     case QImage::Format_RGBA32FPx4:
-        pixelFormat = tr("32B Float");
+        pixelFormat = tr("32 Bit Float");
         break;
     case QImage::Format_RGBX64:
     case QImage::Format_RGBA64:
     case QImage::Format_Grayscale16:
-        pixelFormat = tr("16B Int");
+        pixelFormat = tr("16 Bit Int");
         break;
     default:
         pixelFormat = tr("Unbekannt");
         break;
     }
-    m_imageFormatLabel->setText(QStringLiteral("%1x%2 · %3")
+    // User-Entscheid 2026-12-24: Bildpixel (Auflösung) und Pixelformat
+    // untereinander (zwei Zeilen), Bittiefe als „Bit" ausgeschrieben.
+    m_imageFormatLabel->setText(QStringLiteral("%1x%2\n%3")
                                     .arg(img.width())
                                     .arg(img.height())
                                     .arg(pixelFormat));

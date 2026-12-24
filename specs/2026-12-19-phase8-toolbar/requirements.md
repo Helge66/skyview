@@ -32,12 +32,21 @@ Querschnitt), `../tech-stack.md` (Architektur, GUI, Shortcuts).
    - **Clipping** — Icon roter Punkt, An/Aus, Shortcut **Strg+C**
    - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
      (Funktion folgt in Phase 10; Button erst als Toggle ohne Funktion)
-2. **Zentriert: Bildwechsel** — zwei kleine Buttons `<` `>`; laden
+2. **Zentriert: Bildwechsel** — zwei Buttons `<` `>`; laden
    vorheriges/nächstes Bild im Arbeitsverzeichnis (nur lesbare Formate:
-   FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik Phase 2)
-3. **Rechts neben Bildwechsel:** kleiner Button **Werkzeugmenü** (Icon
-   Schraubenschlüssel, vorläufig ohne Funktion)
-4. **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, 3 Zeilen RGB, 8 pt
+   FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik Phase 2).
+   **Etwas größer und fett hervorgehoben** (User-Entscheid 2026-12-24,
+   siehe Grid-Layout im Querschnitt von `../roadmap.md`)
+3. **Rechts (Grid-Layout, User-Entscheid 2026-12-24, siehe Querschnitt in
+   `../roadmap.md`):** kleiner Button **Werkzeugmenü** (Icon Pinsel,
+   vorläufig ohne Funktion; User-Entscheid 2026-12-19: Pinsel statt
+   Schraubenschlüssel), dann **fester Abstand (8 px)** (User-Entscheid
+   2026-12-24) und direkt rechts daneben die **Anzeige-Kurzinfo**
+   (Phase 10: HQ-Status-Badge über Bildformat-Label)
+4. **Ganz rechts:** Pixelanzeige (Phase 7) — rechtes Label, 3 Zeilen RGB, 8 pt;
+   dahinter **fester Abstand (16 px) zum rechten Fensterrand** (Korrektur
+   User-Entscheid 2026-12-24: Abstand zwischen Pixelanzeige und Fensterrand,
+   nicht zur Kurzinfo)
 
 ## Entscheidungen (User-Entscheid 2026-12-19)
 

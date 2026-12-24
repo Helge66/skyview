@@ -36,7 +36,13 @@ sowie `plan.md` und `validation.md` in diesem Verzeichnis.
 5. **Wertebereich Float:** normiert auf [0,1]; Histogramm-Bins und
    Clipping-Schwellen beziehen sich auf 1.0 statt 65535.
 6. **Toolbar:** Status-Badge mit dem aktiven HQ-Status der eingelesenen Datei
-   (Float-Bild = HQ aktiv). Die Einstellung selbst nur im Menü.
+   (Float-Bild = HQ aktiv) rechts direkt neben dem Werkzeugmenü-Button
+   (Grid-Layout der Werkzeugleiste, User-Entscheid 2026-12-24, siehe
+   Querschnitt in `../roadmap.md`). Anzeige-Kurzinfo als vertikaler Stapel,
+   von oben nach unten: **HQ-Badge, Bildpixel (Auflösung), Pixelformat** —
+   Bildpixel und Pixelformat untereinander, Bittiefe als „Bit" ausgeschrieben
+   (z. B. „16 Bit Int", „32 Bit Float"; User-Entscheid 2026-12-24).
+   Die Einstellung selbst nur im Menü.
 7. **Bearbeitung:** Histogramm (AG6), MTF-Stretch/Autostretch (AG7) und
    Clipping (AG8) funktionieren in beiden Modi (16 Bit und Float).
 8. **Speichern:** Writer schreiben FPx4 verlustfrei als Float zurück
