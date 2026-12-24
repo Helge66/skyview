@@ -55,6 +55,8 @@ private slots:
     void displayPathHandlesFpx4();          // AG5: Anzeige mappt FPx4 auf 8 Bit
     void hqModeSettingAndMenu();            // AG1: Default aus, persistiert, Checkbox im Menü
     void toolbarBadgeReflectsLoadedImage(); // AG5: Badge zeigt HQ-Status der Datei
+    void toolbarImageFormatLabelShowsResolutionAndPixelFormat(); // AG5: Bildformat-Anzeige
+    void toolbarBadgeWithAutostretchStillShowsLoadedFileHq(); // AG5: Autostretch darf HQ-Anzeige nicht verfälschen
 };
 
 void TestHqMode::load16BitHqOnEqualsHqOff()
@@ -168,6 +170,73 @@ void TestHqMode::toolbarBadgeReflectsLoadedImage()
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
     QVERIFY(!badge->isEnabled());
     QSettings().remove(QStringLiteral("hqmode/enabled"));
+}
+
+void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
+{
+    // AG5: Bildformat-Anzeige unterhalb des HQ-Badges — Auflösung + Bildpunkt-
+    // Format, unabhängig vom HQ-Mode-Status und der HQ-Mode-Konfiguration.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString fitFloat = makeFloatFits(dir, false); // 4 × 3 Float-FITS
+    QSettings().remove(QStringLiteral("hqmode/enabled"));
+    QSettings().setValue(QStringLiteral("hqmode/enabled"), true);
+    MainWindow w;
+    auto *label = w.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    QVERIFY(label != nullptr);
+    QVERIFY(label->text().isEmpty()); // noch kein Bild geladen
+
+    // >16-Bit-Quelle mit HQ an -> FPx4: "4x3 · 32B Float"
+    QVERIFY(w.openFile(fitFloat));
+    QCOMPARE(w.document()->image().format(), QImage::Format_RGBX32FPx4);
+    QCOMPARE(label->text(), QStringLiteral("4x3 · 32B Float"));
+
+    // Gleiche Datei mit HQ AUS -> 16-Bit-Pipeline: "4x3 · 16B Int"
+    // (Anzeige unabhängig von der HQ-Mode-Konfiguration, spiegelt QImage::Format)
+    QSettings().setValue(QStringLiteral("hqmode/enabled"), false);
+    MainWindow w2;
+    QVERIFY(!w2.hqMode());
+    QVERIFY(w2.openFile(fitFloat));
+    QCOMPARE(w2.document()->image().format(), QImage::Format_RGBX64);
+    auto *label2 = w2.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    QVERIFY(label2 != nullptr);
+    QCOMPARE(label2->text(), QStringLiteral("4x3 · 16B Int"));
+
+    // ≤16-Bit-Quelle (PNG) -> "… · 16B Int"
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.png"))));
+    QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
+    const int pw = w.document()->image().width();
+    const int ph = w.document()->image().height();
+    QCOMPARE(label->text(), QStringLiteral("%1x%2 · 16B Int").arg(pw).arg(ph));
+    QSettings().remove(QStringLiteral("hqmode/enabled"));
+}
+
+void TestHqMode::toolbarBadgeWithAutostretchStillShowsLoadedFileHq()
+{
+    // AG5 Regression: linear-rgb.fit ist Float32 (BITPIX -32). Mit HQ an UND
+    // Autostretch an wird das Bild beim Laden gestreckt — Badge und Format-Label
+    // müssen trotzdem den Status der GELADENEN Datei zeigen (Float = HQ aktiv),
+    // nicht den des gestreckten Arbeitsbildes.
+    QSettings().remove(QStringLiteral("hqmode/enabled"));
+    QSettings().remove(QStringLiteral("autostretch/enabled"));
+    QSettings().setValue(QStringLiteral("hqmode/enabled"), true);
+    MainWindow w;
+    QVERIFY(w.hqMode());
+    w.setAutoStretch(true, /*persist=*/false);
+    QVERIFY(w.openFile(testData(QStringLiteral("linear-rgb.fit"))));
+
+    // Dokument wird durch Autostretch ggf. auf 16 Bit konvertiert — die Anzeige
+    // der geladenen Datei (HQ-Badge + Format-Label) aber nicht.
+    auto *badge = w.findChild<QLabel *>(QStringLiteral("hqBadge"));
+    auto *label = w.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    QVERIFY(badge != nullptr);
+    QVERIFY(label != nullptr);
+    QVERIFY(badge->isEnabled()); // Float-Datei geladen -> HQ aktiv
+    const QImage &img = w.document()->image();
+    QCOMPARE(label->text(),
+             QStringLiteral("%1x%2 · 32B Float").arg(img.width()).arg(img.height()));
+    QSettings().remove(QStringLiteral("hqmode/enabled"));
+    QSettings().remove(QStringLiteral("autostretch/enabled"));
 }
 
 QTEST_MAIN(TestHqMode)

@@ -108,6 +108,7 @@ private:
     void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
     QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
     void updateHqBadge();               // Phase 10 AG5: HQ-Status der geladenen Datei (Werkzeugleiste)
+    void updateImageFormatLabel();      // Phase 10 AG5: Bildformat-Anzeige (Auflösung + Bildpunkt-Format)
     void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
     void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
@@ -174,6 +175,7 @@ private:
     QPushButton *m_nextBtn = nullptr;        // Bildwechsel „>“ (AG3)
     QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
     QLabel *m_hqBadge = nullptr;             // Phase 10 AG5: HQ-Status-Badge (geladene Datei)
+    QLabel *m_imageFormatLabel = nullptr;    // Phase 10 AG5: Bildformat unter dem HQ-Badge (Auflösung · Bittiefe/Datentyp)
 
     bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
 

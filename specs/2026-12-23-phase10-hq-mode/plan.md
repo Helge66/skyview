@@ -54,6 +54,13 @@ skalieren >16-Bit-Quellen linear auf 16 Bit.
   (z. B. Label „HQ" hervorgehoben, wenn `document()->image().format()` ein
   FPx4-Format ist; sonst dezenter/inaktiv). Einstellung selbst nur im Menü
   (User-Entscheid 2026-12-23).
+- **Toolbar-Bildformat-Anzeige:** unterhalb des HQ-Status-Badges ein Label
+  mit Bildpunkteauflösung und Format des Bildpunktes (Bittiefe + Datentyp) des
+  geladenen Bildes anzeigen — z. B. „2048 × 2048 · 16 Bit Integer" für
+  `Format_RGBX64`/`Format_Grayscale16`, „2048 × 2048 · 32 Bit Float" für
+  `Format_RGBX32FPx4` — unabhängig vom HQ-Mode-Status und unabhängig von der
+  HQ-Mode-Konfiguration. Die Anzeige spiegelt immer Auflösung und tatsächliches
+  `QImage::Format` des Dokuments wider.
 
 ## AG6 — Histogramm HQ an/aus
 

@@ -815,9 +815,24 @@ void MainWindow::setupToolBar()
 
     // Phase 10 AG5: HQ-Status-Badge — zeigt den HQ-Status der GELADENEN Datei
     // (Float >16 Bit), nicht den Einstellungswert. Read-only, keine Aktion.
-    m_hqBadge = new QLabel(QStringLiteral("HQ"), m_toolBar);
+    // Darunter (vertikaler Stapel) die Bildformat-Anzeige: Auflösung und
+    // Bildpunkt-Format des geladenen Bildes, unabhängig vom HQ-Mode-Status.
+    auto *hqStack = new QWidget(m_toolBar);
+    auto *hqLayout = new QVBoxLayout(hqStack);
+    hqLayout->setContentsMargins(0, 0, 0, 0);
+    hqLayout->setSpacing(0);
+    m_hqBadge = new QLabel(QStringLiteral("HQ"), hqStack);
     m_hqBadge->setObjectName(QStringLiteral("hqBadge"));
-    m_toolBar->addWidget(m_hqBadge);
+    m_hqBadge->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter); // zentriert über der Formatausgabe
+    m_imageFormatLabel = new QLabel(hqStack);
+    m_imageFormatLabel->setObjectName(QStringLiteral("imageFormatLabel"));
+    QFont formatFont = m_imageFormatLabel->font();
+    formatFont.setPointSize(8);
+    m_imageFormatLabel->setFont(formatFont);
+    m_imageFormatLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
+    hqLayout->addWidget(m_hqBadge);
+    hqLayout->addWidget(m_imageFormatLabel);
+    m_toolBar->addWidget(hqStack);
     updateHqBadge();
 
     // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
@@ -1059,12 +1074,25 @@ void MainWindow::setPixelValuesVisible(bool on)
         m_pixelValuesCheck->setChecked(on);
     }
 
-    if (m_pixelLabel) {
-        if (m_pixelAction)
-            m_pixelAction->setVisible(on);
-        m_pixelLabel->setVisible(on);
-        if (!on)
+    if (m_pixelLabel && m_toolBar) {
+        if (on) {
+            // Re-Show: Action (wieder) in die Werkzeugleiste — QToolBar zeigt
+            // Widgets beim Relayout sonst unabhängig von setVisible() erneut an.
+            if (!m_pixelAction)
+                m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
+            m_pixelAction->setVisible(true);
+            m_pixelLabel->setVisible(true);
+        } else {
+            // Aus: Action entfernen, damit das QToolBar-Relayout das Label nicht
+            // synchron wieder einblendet (QTBUG-35768, gesehen mit zusätzlichem
+            // HQ-Bildformat-Label in der Leiste).
+            if (m_pixelAction) {
+                m_toolBar->removeAction(m_pixelAction);
+                m_pixelAction = nullptr;
+            }
+            m_pixelLabel->setVisible(false);
             m_pixelLabel->clear(); // außerhalb/bei „aus“: keine Anzeige
+        }
     }
 }
 
@@ -1391,9 +1419,11 @@ void MainWindow::updateHqBadge()
     // aktiv (fett), wenn das Dokument ein FPx4-Float-Bild (>16 Bit, HQ an) hält.
     if (!m_hqBadge)
         return;
-    const bool active = m_document
-                        && (m_document->image().format() == QImage::Format_RGBX32FPx4
-                            || m_document->image().format() == QImage::Format_RGBA32FPx4);
+    // Status der GELADENEN Datei — m_pristine ist das unveränderte Ladeergebnis
+    // (Autostretch/MTF dürfen die Anzeige nicht verfälschen, AG5 Regression 2026-12-23).
+    const bool active = !m_pristine.isNull()
+                        && (m_pristine.format() == QImage::Format_RGBX32FPx4
+                            || m_pristine.format() == QImage::Format_RGBA32FPx4);
     m_hqBadge->setEnabled(active);
     QFont f = m_hqBadge->font();
     f.setBold(active);
@@ -1401,6 +1431,46 @@ void MainWindow::updateHqBadge()
     m_hqBadge->setToolTip(active
                               ? tr("HQ Mode aktiv: Bild verlustfrei als Float (>16 Bit) geladen")
                               : tr("Kein HQ-Bild geladen (16-Bit-Pipeline)"));
+    updateImageFormatLabel();
+}
+
+void MainWindow::updateImageFormatLabel()
+{
+    // Phase 10 AG5: Bildformat-Anzeige unterhalb des HQ-Badges — Auflösung und
+    // Format des Bildpunktes (Bittiefe + Datentyp) des geladenen Bildes.
+    // Unabhängig vom HQ-Mode-Status und der HQ-Mode-Konfiguration; spiegelt
+    // immer das tatsächliche QImage::Format des Dokuments wider.
+    if (!m_imageFormatLabel)
+        return;
+    // Auflösung/Format der GELADENEN Datei (m_pristine) — nicht des ggf. durch
+    // Autostretch konvertierten Arbeitsbildes (AG5 Regression 2026-12-23).
+    if (m_pristine.isNull()) {
+        m_imageFormatLabel->setText(QString());
+        m_imageFormatLabel->setToolTip(QString());
+        return;
+    }
+    const QImage img = m_pristine;
+    QString pixelFormat;
+    switch (img.format()) {
+    case QImage::Format_RGBX32FPx4:
+    case QImage::Format_RGBA32FPx4:
+        pixelFormat = tr("32B Float");
+        break;
+    case QImage::Format_RGBX64:
+    case QImage::Format_RGBA64:
+    case QImage::Format_Grayscale16:
+        pixelFormat = tr("16B Int");
+        break;
+    default:
+        pixelFormat = tr("Unbekannt");
+        break;
+    }
+    m_imageFormatLabel->setText(QStringLiteral("%1x%2 · %3")
+                                    .arg(img.width())
+                                    .arg(img.height())
+                                    .arg(pixelFormat));
+    m_imageFormatLabel->setToolTip(
+        tr("Auflösung und Bildpunkt-Format (Bittiefe/Datentyp) des geladenen Bildes"));
 }
 
 bool MainWindow::save()
