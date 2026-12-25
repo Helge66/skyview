@@ -27,6 +27,9 @@ private slots:
     void medianFilter3SmoothsComb(); // 2026-12-18: Kammfilter (D-Median, Fenster 3)
     void widgetCombFilterDisplayOnly(); // 2026-12-18: Filter nur Anzeige, Tooltip roh
     void widgetPools16BitToPixelWidth(); // 2026-12-18: Summen-Pooling auf Pixelbreite
+    void fpx4Binning256Bins();      // Phase 10 AG8: FPx4, Bins über [0,1]
+    void fpx4Binning65536Bins();    // Phase 10 AG8: FPx4, 65536 Bins über [0,1]
+    void fpx4MonoReplicatedOneLine(); // Phase 10 AG8: Mono repliziert -> r==g==b==mono
 
 private:
     // 2x2 RGBX64-Testbild mit bekannten 16-Bit-Werten.
@@ -394,6 +397,89 @@ void TestHistogram::widgetPools16BitToPixelWidth()
             if (shot.pixel(x, y) != bg) nonBg++;
     QVERIFY(nonBg > 50); // Graph sichtbar, aber als Linie (nicht vollflächig)
     QVERIFY(nonBg < shot.width() * shot.height() / 2); // nicht degeneriert zur Fläche
+}
+
+// Phase 10 AG8: 2x2 FPx4-Testbild (Float normiert auf [0,1]).
+static QImage makeFpx4Image()
+{
+    QImage img(2, 2, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    // Pixel (0,0): R=0.0, G=0.5, B=1.0
+    px[0] = 0.0f; px[1] = 0.5f; px[2] = 1.0f; px[3] = 1.0f;
+    // Pixel (1,0): R=1.0, G=1.0, B=1.0
+    px[4] = 1.0f; px[5] = 1.0f; px[6] = 1.0f; px[7] = 1.0f;
+    float *px1 = reinterpret_cast<float *>(img.scanLine(1));
+    // Pixel (0,1): R=0.25, G=0.5, B=0.5
+    px1[0] = 0.25f; px1[1] = 0.5f; px1[2] = 0.5f; px1[3] = 1.0f;
+    // Pixel (1,1): R=0.5, G=0.5, B=0.5
+    px1[4] = 0.5f; px1[5] = 0.5f; px1[6] = 0.5f; px1[7] = 1.0f;
+    return img;
+}
+
+void TestHistogram::fpx4Binning256Bins()
+{
+    // Phase 10 AG8: FPx4 — Float v in [0,1] landet in Bin floor(v*256), v=1.0 -> Bin 255.
+    const QImage img = makeFpx4Image();
+    const Histogram::Data8 d = Histogram::compute(img, Histogram::Channel::R);
+    QCOMPARE(d[0], 1u);    // 0.0
+    QCOMPARE(d[64], 1u);   // 0.25 -> Bin 64
+    QCOMPARE(d[128], 1u);  // 0.5
+    QCOMPARE(d[255], 1u);  // 1.0 geclampt
+    quint32 total = 0;
+    for (quint32 v : d)
+        total += v;
+    QCOMPARE(total, 4u);
+    // computeAll: getrennte Kanäle; mono = Kanal 0
+    const Histogram::ChannelData8 all = Histogram::computeAll(img);
+    QVERIFY(all.r == d);
+    QCOMPARE(all.g[128], 3u);  // 0.5, 1.0->255? nein: 0.5*256=128 (x2), 1.0->255
+    QCOMPARE(all.g[255], 1u);
+    QCOMPARE(all.b[128], 2u);
+    QCOMPARE(all.b[255], 2u);
+    QVERIFY(all.mono == all.r);
+}
+
+void TestHistogram::fpx4Binning65536Bins()
+{
+    // Phase 10 AG8: FPx4 — 65536 Bins, v in [0,1] landet in Bin floor(v*65536).
+    const QImage img = makeFpx4Image();
+    const Histogram::Data16 d = Histogram::compute16(img, Histogram::Channel::R);
+    QCOMPARE(d.size(), Histogram::kBins16);
+    QCOMPARE(d[0], 1u);
+    QCOMPARE(d[int(0.25f * 65536)], 1u);   // 16384
+    QCOMPARE(d[int(0.5f * 65536)], 1u);    // 32768
+    QCOMPARE(d[65535], 1u);                // 1.0 geclampt
+    const Histogram::ChannelData16 all = Histogram::computeAll16(img);
+    QVERIFY(all.mono == all.r);
+    QCOMPARE(all.g[int(0.5f * 65536)], 3u); // 0.5 x3
+    QCOMPARE(all.g[65535], 1u);
+}
+
+void TestHistogram::fpx4MonoReplicatedOneLine()
+{
+    // Phase 10 AG8: Mono als FPx4 mit repliziertem Kanal -> eine Linie.
+    QImage mono(2, 2, QImage::Format_RGBX32FPx4);
+    for (int y = 0; y < 2; ++y) {
+        float *line = reinterpret_cast<float *>(mono.scanLine(y));
+        for (int x = 0; x < 2; ++x) {
+            const float v = (x + y * 2) * 0.25f;
+            line[4 * x + 0] = v;
+            line[4 * x + 1] = v;
+            line[4 * x + 2] = v;
+            line[4 * x + 3] = 1.0f;
+        }
+    }
+    QVERIFY(Histogram::isReplicatedMono(mono));
+    QVERIFY(!Histogram::isReplicatedMono(makeFpx4Image()));
+    QVERIFY(!Histogram::isReplicatedMono(QImage(2, 2, QImage::Format_Grayscale16)));
+    const Histogram::ChannelData8 all = Histogram::computeAll(mono);
+    QVERIFY(all.r == all.g);
+    QVERIFY(all.r == all.b);
+    QVERIFY(all.r == all.mono);
+    QCOMPARE(all.r[0], 1u);
+    QCOMPARE(all.r[64], 1u);
+    QCOMPARE(all.r[128], 1u);
+    QCOMPARE(all.r[192], 1u);
 }
 
 QTEST_MAIN(TestHistogram)

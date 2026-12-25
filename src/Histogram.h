@@ -45,16 +45,25 @@ struct ChannelData16 {
 
 // Histogramm des Bildes (Format_RGBX64 oder Format_Grayscale16, 16-Bit-Pipeline).
 // 16-Bit-Wert v landet in Bin (v >> 8). Bei Graustufenbild sind R/G/B == Mono.
-// Channel::RGB ist hier nicht zulässig (dafür computeAll).
+// Phase 10 AG8 (HQ Mode): FPx4 (Float normiert auf [0,1]) — v landet in
+// Bin floor(v * 256) (geclampt auf 255). Channel::RGB ist hier nicht
+// zulässig (dafür computeAll).
 Data8 compute(const QImage &image, Channel channel);
 
 // Histogramme aller Kanäle auf einmal (Basis der RGB-Liniendarstellung).
+// Phase 10 AG8: FPx4 — Bins über [0,1]; Mono (replizierter Kanal) ergibt
+// r == g == b == mono (eine Linie wie bei Grayscale).
 ChannelData8 computeAll(const QImage &image);
 
 // 16-Bit-Varianten (65536 Bins): 16-Bit-Wert v landet in Bin v (kein >>8).
-// 2026-12-18, Phase 5 wiedereröffnet.
+// 2026-12-18, Phase 5 wiedereröffnet. Phase 10 AG8: FPx4 — v in [0,1] landet
+// in Bin floor(v * 65536) (geclampt auf 65535).
 Data16 compute16(const QImage &image, Channel channel);
 ChannelData16 computeAll16(const QImage &image);
+
+// Phase 10 AG8: true, wenn das FPx4-Bild replizierte Kanäle hat (Mono als
+// RGBX32FPx4 mit repliziertem Kanal — User-Entscheid 2026-12-23).
+bool isReplicatedMono(const QImage &image);
 
 // Kammfilter (2026-12-18): D-Medianfilter zur Glättung der Anzeige gegen den
 // Kammefekt. Fenstergröße fix als Define; ungerade, Ränder unverändert.

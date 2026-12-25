@@ -92,13 +92,17 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   `m_current->setImage(...)`).
 - Tests: bestehende Tests müssen nach der Umstellung unverändert grün bleiben.
 
-## AG8 — Histogramm HQ an/aus
+## AG8 — Histogramm HQ an/aus (umgesetzt)
 
 - `Histogram::computeAll/computeAll16` für `Format_RGBX32FPx4` erweitern:
   Bins über [0,1] (256 bzw. 65536 Bins wie bisher), Mono repliziert → eine
-  Linie wie bei Grayscale.
-- `MainWindow::updateHistogramBar` erkennt FPx4 und übergibt Float-Pfad.
-- 16-Bit-Pfad unverändert.
+  Linie wie bei Grayscale. Umsetzung: Float-Pfad in `compute`/`computeAll`/
+  `compute16`/`computeAll16` (Bin = floor(v × Bins), geclampt; v ∈ [0,1] wird
+  geclampt), dazu `Histogram::isReplicatedMono()` für repliziertes Mono.
+- `MainWindow::updateHistogramBar` erkennt FPx4 und übergibt Float-Pfad
+  (umgesetzt: `isReplicatedMono` → eine Linie wie bei Grayscale; sonst
+  Kanalmaske wie gehabt, Histogramm rechnet FPx4 direkt).
+- 16-Bit-Pfad unverändert (Regressionstests grün).
 
 ## AG9 — MTF-Histogrammtransformation HQ an/aus
 

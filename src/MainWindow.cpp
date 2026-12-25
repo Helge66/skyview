@@ -936,8 +936,11 @@ void MainWindow::updateHistogramBar()
         return;
     }
     const QImage &img = m_current->image();
+    // Phase 10 AG8: FPx4 (HQ Mode) — Float-Pfad; Mono liegt als replizierter
+    // Kanal vor und wird als eine Linie wie bei Grayscale dargestellt.
     const bool gray = img.format() == QImage::Format_Grayscale16
-                      || img.format() == QImage::Format_Grayscale8;
+                      || img.format() == QImage::Format_Grayscale8
+                      || Histogram::isReplicatedMono(img);
     int mask = 0; // 0 = Mono (eine Linie)
     if (!gray) {
         switch (m_view->channel()) {

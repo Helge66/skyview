@@ -6,6 +6,12 @@
 namespace Histogram {
 
 namespace {
+// Phase 10 AG8: FPx4-Formate (Float normiert auf [0,1]).
+bool isFpx4(QImage::Format f)
+{
+    return f == QImage::Format_RGBX32FPx4 || f == QImage::Format_RGBA32FPx4;
+}
+
 // 256 Bins: v >> 8; 65536 Bins (2026-12-18): v direkt.
 template <typename Data>
 void addChannel(const QImage &src, bool gray, int c, Data &data, int shift)
@@ -28,6 +34,25 @@ void addChannel(const QImage &src, bool gray, int c, Data16 &data)
 {
     addChannel(src, gray, c, data, 0);
 }
+
+// Phase 10 AG8: FPx4 — Float v in [0,1] landet in Bin floor(v * bins),
+// geclampt auf bins-1 (v=1.0 -> letzter Bin; analog v>>8 bei 16 Bit).
+template <typename Data>
+void addChannelFloat(const QImage &src, int c, Data &data, int bins)
+{
+    const int maxBin = bins - 1;
+    for (int y = 0; y < src.height(); ++y) {
+        const float *line = reinterpret_cast<const float *>(src.constScanLine(y));
+        for (int x = 0; x < src.width(); ++x) {
+            float v = line[4 * x + c];
+            v = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+            int bin = static_cast<int>(v * bins);
+            if (bin > maxBin)
+                bin = maxBin;
+            ++data[bin];
+        }
+    }
+}
 } // namespace
 
 Data8 compute(const QImage &image, Channel channel)
@@ -35,6 +60,25 @@ Data8 compute(const QImage &image, Channel channel)
     Data8 data{};
     if (image.isNull() || channel == Channel::RGB)
         return data;
+
+    // Phase 10 AG8: FPx4-Float-Pfad, Bins über [0,1]
+    if (isFpx4(image.format())) {
+        switch (channel) {
+        case Channel::Mono:
+        case Channel::R:
+            addChannelFloat(image, 0, data, kBins8);
+            break;
+        case Channel::G:
+            addChannelFloat(image, 1, data, kBins8);
+            break;
+        case Channel::B:
+            addChannelFloat(image, 2, data, kBins8);
+            break;
+        case Channel::RGB:
+            break; // über computeAll
+        }
+        return data;
+    }
 
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
@@ -61,6 +105,15 @@ ChannelData8 computeAll(const QImage &image)
     ChannelData8 out{};
     if (image.isNull())
         return out;
+    // Phase 10 AG8: FPx4-Float-Pfad, Bins über [0,1]; Mono (replizierter
+    // Kanal) -> r == g == b == mono.
+    if (isFpx4(image.format())) {
+        addChannelFloat(image, 0, out.mono, kBins8);
+        addChannelFloat(image, 0, out.r, kBins8);
+        addChannelFloat(image, 1, out.g, kBins8);
+        addChannelFloat(image, 2, out.b, kBins8);
+        return out;
+    }
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
     addChannel(src, gray, 0, out.mono, 8);
@@ -80,6 +133,25 @@ Data16 compute16(const QImage &image, Channel channel)
     Data16 data(kBins16, 0);
     if (image.isNull() || channel == Channel::RGB)
         return data;
+
+    // Phase 10 AG8: FPx4-Float-Pfad, Bins über [0,1]
+    if (isFpx4(image.format())) {
+        switch (channel) {
+        case Channel::Mono:
+        case Channel::R:
+            addChannelFloat(image, 0, data, kBins16);
+            break;
+        case Channel::G:
+            addChannelFloat(image, 1, data, kBins16);
+            break;
+        case Channel::B:
+            addChannelFloat(image, 2, data, kBins16);
+            break;
+        case Channel::RGB:
+            break;
+        }
+        return data;
+    }
 
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
@@ -109,6 +181,18 @@ ChannelData16 computeAll16(const QImage &image)
         out.r = out.g = out.b = out.mono;
         return out;
     }
+    // Phase 10 AG8: FPx4-Float-Pfad, Bins über [0,1]; Mono (replizierter
+    // Kanal) -> r == g == b == mono.
+    if (isFpx4(image.format())) {
+        addChannelFloat(image, 0, out.mono, kBins16);
+        out.r = Data16(kBins16, 0);
+        out.g = Data16(kBins16, 0);
+        out.b = Data16(kBins16, 0);
+        addChannelFloat(image, 0, out.r, kBins16);
+        addChannelFloat(image, 1, out.g, kBins16);
+        addChannelFloat(image, 2, out.b, kBins16);
+        return out;
+    }
     const bool gray = image.format() == QImage::Format_Grayscale16;
     const QImage src = gray ? image : image.convertToFormat(QImage::Format_RGBX64);
     addChannel(src, gray, 0, out.mono, 0);
@@ -123,6 +207,23 @@ ChannelData16 computeAll16(const QImage &image)
         addChannel(src, false, 2, out.b, 0);
     }
     return out;
+}
+
+bool isReplicatedMono(const QImage &image)
+{
+    // Phase 10 AG8: FPx4-Mono wird als RGBX32FPx4 mit repliziertem Kanal
+    // gehalten (Qt kennt kein Grayscale-Float-Format) — R == G == B für alle
+    // Pixel bedeutet Mono.
+    if (!isFpx4(image.format()))
+        return false;
+    for (int y = 0; y < image.height(); ++y) {
+        const float *line = reinterpret_cast<const float *>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); ++x) {
+            if (line[4 * x + 0] != line[4 * x + 1] || line[4 * x + 0] != line[4 * x + 2])
+                return false;
+        }
+    }
+    return true;
 }
 
 QVector<quint32> medianFilter(const QVector<quint32> &in)
