@@ -62,7 +62,37 @@ skalieren >16-Bit-Quellen linear auf 16 Bit.
   HQ-Mode-Konfiguration. Die Anzeige spiegelt immer Auflösung und tatsächliches
   `QImage::Format` des Dokuments wider.
 
-## AG6 — Histogramm HQ an/aus
+## AG6 — Umstellung auf Smart Pointer (ImageDocument) + Renames
+
+**User-Entscheid 2026-12-24 (umgesetzt):** Die QImage-Member von `MainWindow`
+werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
+
+- `QImage m_pristine` → `std::unique_ptr<ImageDocument> m_original`
+  (unverändertes Ladeergebnis; „kein Bild“ = `nullptr` statt `isNull()`)
+- `std::unique_ptr<ImageDocument> m_document` → `m_current`
+  (aktuell geladenes/bearbeitetes Bild; öffentlicher Accessor `document()` bleibt)
+- `QImage m_stretchBase` → `std::unique_ptr<ImageDocument> m_Process`
+  (kumulatives Arbeitsbild der MTF-Sitzung; zukünftig für alle temporären
+  Manipulationen vorgesehen)
+- Alle drei Member sind `std::unique_ptr<ImageDocument>`; `m_original` und
+  `m_Process` werden beim Laden bzw. beim Öffnen der MTF-Sitzung als Kopie
+  des `ImageDocument` (Bild + Metadaten + Quellpfad + Format) angelegt.
+- Renames gelten auch in `ImageView` (`m_document` → `m_current`,
+  `m_pristine` → `m_original`, `setPristineImage()` → `setOriginalImage()`,
+  `pristineImage()` → `originalImage()`) sowie in betroffenen Tests.
+- Alle Verwendungen in `MainWindow.cpp` angepasst
+  (`m_pristine.isNull()` → `!m_original`, `m_pristine.format()` →
+  `m_original->image().format()`, `m_view->setOriginalImage(m_original->image())`,
+  `m_stretchBase = MtfStretch::applyToImage(...)` →
+  `m_Process->setImage(MtfStretch::applyToImage(m_Process->image(), ...))` usw.)
+- Verhalten muss identisch bleiben: Autostretch arbeitet weiter auf
+  `m_original`, MTF-Sitzung kumuliert auf `m_Process`, HQ-Badge und
+  Bildformat-Label lesen aus `m_original->image()`. Reiner Retype + Rename —
+  der Datenfluss ändert sich nicht (Autostretch schreibt weiter in
+  `m_current->setImage(...)`).
+- Tests: bestehende Tests müssen nach der Umstellung unverändert grün bleiben.
+
+## AG8 — Histogramm HQ an/aus
 
 - `Histogram::computeAll/computeAll16` für `Format_RGBX32FPx4` erweitern:
   Bins über [0,1] (256 bzw. 65536 Bins wie bisher), Mono repliziert → eine
@@ -70,19 +100,19 @@ skalieren >16-Bit-Quellen linear auf 16 Bit.
 - `MainWindow::updateHistogramBar` erkennt FPx4 und übergibt Float-Pfad.
 - 16-Bit-Pfad unverändert.
 
-## AG7 — MTF-Histogrammtransformation HQ an/aus
+## AG9 — MTF-Histogrammtransformation HQ an/aus
 
 - `MtfStretch::applyToImage` für FPx4: Float-Pfad in [0,1] (statt quint16/65535);
   `estimateAuto`/`estimateAutoLinked` mit Float-Perzentilen.
 - Autostretch und manueller/iterativer Stretch funktionieren in beiden Modi.
 
-## AG8 — Clipping HQ an/aus
+## AG10 — Clipping HQ an/aus
 
 - `ImageView::applyClipping` für FPx4: Schwellen als Anteil von **1.0**
   statt 65535 (Prozentwerte aus den Einstellungen bleiben %, intern /1.0).
 - 16-Bit-Pfad unverändert (weiterhin /65535).
 
-## AG9 — Speichern im HQ Mode
+## AG11 — Speichern im HQ Mode
 
 - Writer erkennen `Format_RGBX32FPx4` und schreiben Float verlustfrei:
   FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32 — sonst ginge die

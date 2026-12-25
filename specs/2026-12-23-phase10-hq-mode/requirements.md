@@ -43,8 +43,15 @@ sowie `plan.md` und `validation.md` in diesem Verzeichnis.
    Bildpixel und Pixelformat untereinander, Bittiefe als „Bit" ausgeschrieben
    (z. B. „16 Bit Int", „32 Bit Float"; User-Entscheid 2026-12-24).
    Die Einstellung selbst nur im Menü.
-7. **Bearbeitung:** Histogramm (AG6), MTF-Stretch/Autostretch (AG7) und
-   Clipping (AG8) funktionieren in beiden Modi (16 Bit und Float).
+7. **Bearbeitung:** Histogramm (AG8), MTF-Stretch/Autostretch (AG9) und
+   Clipping (AG10) funktionieren in beiden Modi (16 Bit und Float).
 8. **Speichern:** Writer schreiben FPx4 verlustfrei als Float zurück
    (FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32).
-9. **Staging:** Umsetzung in AG1–AG9 gemäß `plan.md`; jede AG einzeln testbar.
+9. **Staging:** Umsetzung in AG1–AG11 gemäß `plan.md`; jede AG einzeln testbar.
+   **AG6 (User-Entscheid 2026-12-24, umgesetzt):** `MainWindow::m_pristine`
+   und `MainWindow::m_stretchBase` werden von `QImage` auf
+   `std::unique_ptr<ImageDocument>` umgestellt und umbenannt
+   (`m_pristine` → `m_original`, `m_document` → `m_current`,
+   `m_stretchBase` → `m_Process`; Renames inkl. `ImageView` und Tests);
+   Verhalten bleibt identisch (kein Bild = `nullptr`), bestehende Tests
+   bleiben grün.

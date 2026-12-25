@@ -27,15 +27,21 @@ Verzeichnis.
    `ImageIO::load` konvertiert FPx4 nicht auf 16 Bit; Anzeige zeigt das Bild
    korrekt (Display-Konvertierung auf 8 Bit); Toolbar-Badge zeigt HQ-Status
    der geladenen Datei (an bei Float-Bild, aus bei 16-Bit-Bild).
-6. **AG6 Histogramm:** Histogramm eines FPx4-Bildes wird berechnet (Bins über
+6. **AG6 Umstellung Smart Pointer + Renames:** `m_original`, `m_current` und
+   `m_Process` (`MainWindow`) sind `std::unique_ptr<ImageDocument>`
+   („kein Bild“ = `nullptr`); `ImageView` nutzt `m_current`/`m_original`
+   (`setOriginalImage()`/`originalImage()`); Verhalten identisch (Autostretch,
+   MTF, HQ-Badge, Bildformat-Label, Clipping-Referenz); alle bestehenden Tests
+   grün.
+7. **AG8 Histogramm:** Histogramm eines FPx4-Bildes wird berechnet (Bins über
    [0,1], 256/65536 Bins, Mono eine Linie); 16-Bit-Histogramm unverändert.
-7. **AG7 MTF:** Manuelle/iterative MTF und Autostretch liefern auf FPx4-Bildern
+8. **AG9 MTF:** Manuelle/iterative MTF und Autostretch liefern auf FPx4-Bildern
    plausible Float-Ergebnisse in [0,1]; auf 16-Bit-Bildern unverändert.
-8. **AG8 Clipping:** Clipping-Overlay wertet FPx4 relativ zu 1.0 aus
+9. **AG10 Clipping:** Clipping-Overlay wertet FPx4 relativ zu 1.0 aus
    (Schwellen % wie eingestellt); 16-Bit-Pfad weiterhin relativ zu 65535.
-9. **AG9 Speichern:** FPx4-Bild speichern (FITS/XISF/TIFF) schreibt Float
-   verlustfrei (kein /65535); erneutes Laden der gespeicherten Datei liefert
-   die gleichen Float-Werte (Roundtrip). 16-Bit-Speichern unverändert.
-10. **Querschnitt:** Persistierungs-, Rückfrage- und Shortcut-Regeln
+10. **AG11 Speichern:** FPx4-Bild speichern (FITS/XISF/TIFF) schreibt Float
+    verlustfrei (kein /65535); erneutes Laden der gespeicherten Datei liefert
+    die gleichen Float-Werte (Roundtrip). 16-Bit-Speichern unverändert.
+11. **Querschnitt:** Persistierungs-, Rückfrage- und Shortcut-Regeln
     (`../roadmap.md` Querschnitt) bleiben eingehalten; HQ Mode setzt kein
     Dirty-Flag allein durch Einlesen.

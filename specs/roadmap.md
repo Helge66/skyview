@@ -486,8 +486,11 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
 - Umsetzung stufenweise in AGs (siehe Detail-Spec): AG1 Lesen ≤16 Bit, HQ an;
   AG2 Lesen >16 Bit, HQ aus; AG3 Lesen+Anzeigen ≤16 Bit, HQ an; AG4 Lesen+
   Anzeigen >16 Bit, HQ aus; AG5 Lesen+Anzeigen >16 Bit, HQ an (Float-Pfad +
-  Toolbar-Badge); AG6 Histogramm HQ an/aus; AG7 MTF-Stretch HQ an/aus;
-  AG8 Clipping HQ an/aus; AG9 Speichern im HQ-Modus (Float verlustfrei).
+  Toolbar-Badge); AG6 Umstellung auf `std::unique_ptr<ImageDocument>` +
+  Renames (`m_pristine` → `m_original`, `m_document` → `m_current`,
+  `m_stretchBase` → `m_Process`, inkl. `ImageView`; User-Entscheid
+  2026-12-24); AG8 Histogramm HQ an/aus; AG9 MTF-Stretch HQ an/aus;
+  AG10 Clipping HQ an/aus; AG11 Speichern im HQ-Modus (Float verlustfrei).
 
 ## Phase 11 — Sternenerkennung (Star Detection)
 

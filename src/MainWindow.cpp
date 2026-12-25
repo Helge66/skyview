@@ -222,8 +222,8 @@ void MainWindow::retranslateUi()
     if (m_toolBar)
         removeToolBar(m_toolBar);
     setupToolBar();
-    if (m_document)
-        setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(m_document->sourcePath()).fileName()));
+    if (m_current)
+        setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(m_current->sourcePath()).fileName()));
 }
 
 MainWindow::MainWindow(QWidget *parent)
@@ -931,11 +931,11 @@ void MainWindow::updateHistogramBar()
     // (RGB/Mono) bzw. Anzeige-Kanal (Strg+1–4) die jeweilige Darstellung.
     if (!m_histogramBar)
         return;
-    if (!m_document || !m_histogramVisible) {
+    if (!m_current || !m_histogramVisible) {
         m_histogramBar->hide();
         return;
     }
-    const QImage &img = m_document->image();
+    const QImage &img = m_current->image();
     const bool gray = img.format() == QImage::Format_Grayscale16
                       || img.format() == QImage::Format_Grayscale8;
     int mask = 0; // 0 = Mono (eine Linie)
@@ -1172,7 +1172,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 bool MainWindow::openFile(const QString &path)
 {
     // AG5: Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes.
-    if (hasUnsavedChanges(m_document.get())) {
+    if (hasUnsavedChanges(m_current.get())) {
         const auto answer = QMessageBox::question(
             this, tr("Ungespeicherte Änderungen"),
             tr("Das aktuelle Bild hat ungespeicherte Änderungen. Verwerfen und neue Datei laden?"),
@@ -1183,7 +1183,7 @@ bool MainWindow::openFile(const QString &path)
 
     BusyCursor busy; // Lesen: Anwender kann das Programm nicht bedienen
     try {
-        m_document = ImageIO::load(path, m_hqMode); // Phase 10: HQ Mode an Loader durchreichen
+        m_current = ImageIO::load(path, m_hqMode); // Phase 10: HQ Mode an Loader durchreichen
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return false;
@@ -1193,13 +1193,15 @@ bool MainWindow::openFile(const QString &path)
         return false;
     }
 
-    // Phase 4: unverändertes Bild merken (Autostretch-Abschaltung) und
-    // Autostretch ggf. anwenden (keine Manipulation, kein Dirty-Flag).
-    m_pristine = m_document->image();
+    // Phase 4 / Phase 10 AG6: unverändertes Ladeergebnis als ImageDocument merken
+    // (m_original, nullptr = kein Bild) und Autostretch ggf. anwenden
+    // (keine Manipulation, kein Dirty-Flag).
+    m_original = std::make_unique<ImageDocument>(m_current->image(), m_current->metadata(),
+                                                 m_current->sourcePath(), m_current->format());
     if (m_autoStretch)
-        m_document->setImage(autostretchedImage());
-    m_view->setPristineImage(m_pristine); // Clipping-Overlay wertet das Original aus (2026-12-17)
-    m_view->setDocument(m_document.get());
+        m_current->setImage(autostretchedImage());
+    m_view->setOriginalImage(m_original->image()); // Clipping-Overlay wertet das Original aus (2026-12-17)
+    m_view->setDocument(m_current.get());
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
@@ -1222,12 +1224,12 @@ void MainWindow::loadAdjacentImage(int direction)
 {
     // Phase 8 AG3: Bildwechsel < / > im Arbeitsverzeichnis mit Wrap-Around
     // (User-Entscheid 2026-12-19). Dirty-Flag-Rückfrage + Busy-Cursor in openFile.
-    if (m_workingDir.isEmpty() || !m_document)
+    if (m_workingDir.isEmpty() || !m_current)
         return;
     const QStringList files = imageFilesInWorkingDir();
     if (files.isEmpty())
         return;
-    const QString current = QFileInfo(m_document->sourcePath()).fileName();
+    const QString current = QFileInfo(m_current->sourcePath()).fileName();
     int index = files.indexOf(current);
     if (index < 0)
         index = 0;
@@ -1240,10 +1242,10 @@ void MainWindow::refreshView()
 {
     // Zoom bleibt erhalten, solange sich die Bildgröße nicht ändert
     // (Roadmap Phase 4: während der MTF-Bearbeitung gewählter Zoom bleibt).
-    if (m_document && m_view->document() && m_view->documentSize() == m_document->image().size())
+    if (m_current && m_view->document() && m_view->documentSize() == m_current->image().size())
         m_view->refreshContent(); // gleiche Bildgröße: nur neu zeichnen, Zoom bleibt
     else
-        m_view->setDocument(m_document.get());
+        m_view->setDocument(m_current.get());
     scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Stretch-Vorschau
 }
 
@@ -1252,52 +1254,53 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channel
     // Live-Vorschau: MTF auf das aktuelle Arbeitsbild der MTF-Sitzung anwenden
     // (mission.md Kernprinzip 1: temporär, erst OK setzt das Dirty-Flag).
     // channelMask: ausgewählte Farbbutton-Kanäle (konzept §5, verkettet).
-    if (!m_document || m_stretchBase.isNull())
+    if (!m_current || !m_Process)
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_document->setImage(MtfStretch::applyToImage(m_stretchBase, p, channelMask));
+        m_current->setImage(MtfStretch::applyToImage(m_Process->image(), p, channelMask));
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         // Histogramm trotzdem synchron halten (zeigt das aktuell angezeigte Bild)
         if (m_stretchDialog)
-            m_stretchDialog->setPreviewImage(m_document->image());
+            m_stretchDialog->setPreviewImage(m_current->image());
         return;
     }
     refreshView();
     if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
-        m_stretchDialog->setPreviewImage(m_document->image());
+        m_stretchDialog->setPreviewImage(m_current->image());
 }
 
 void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask)
 {
     // „Anwenden" (Roadmap Phase 4): Streckung kumulativ auf das Arbeitsbild
     // anwenden — Basis für weitere iterative Runden und die Vorschau.
-    if (!m_document || m_stretchBase.isNull())
+    if (!m_current || !m_Process)
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_stretchBase = MtfStretch::applyToImage(m_stretchBase, p, channelMask);
+        m_Process->setImage(MtfStretch::applyToImage(m_Process->image(), p, channelMask));
         m_iterativeApplied = true;
-        m_document->setImage(m_stretchBase);
+        m_current->setImage(m_Process->image());
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         if (m_stretchDialog)
-            m_stretchDialog->setPreviewImage(m_document->image());
+            m_stretchDialog->setPreviewImage(m_current->image());
         return;
     }
     refreshView();
     if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
-        m_stretchDialog->setPreviewImage(m_document->image());
+        m_stretchDialog->setPreviewImage(m_current->image());
 }
 
 void MainWindow::openStretchDialog()
 {
-    if (!m_document)
+    if (!m_current)
         return;
     // Basis der MTF-Sitzung: aktuell angezeigtes Bild (bei Autostretch das
     // gestreckte, sonst das Original).
-    m_stretchBase = m_document->image();
+    m_Process = std::make_unique<ImageDocument>(m_current->image(), m_current->metadata(),
+                                                m_current->sourcePath(), m_current->format());
     m_iterativeApplied = false;
     // Nicht-modal (Roadmap Phase 4): Anzeigefenster bleibt bedienbar (Zoom,
     // Shortcutkeys), während das MTF-Fenster offen ist.
@@ -1320,15 +1323,15 @@ void MainWindow::openStretchDialog()
     });
     connect(dialog, &QDialog::accepted, this, [this] {
         // OK: alle iterativen Streckungen übernehmen -> Manipulation, Dirty-Flag.
-        if (m_document) {
-            m_document->setImage(m_stretchBase);
-            m_document->setDirty(true);
+        if (m_current) {
+            m_current->setImage(m_Process->image());
+            m_current->setDirty(true);
             refreshView();
         }
     });
     connect(dialog, &QDialog::rejected, this, [this] {
         // Abbrechen: alle iterativen Streckungen nach Rückfrage verwerfen.
-        if (!m_document)
+        if (!m_current)
             return;
         bool discard = true;
         if (m_iterativeApplied) {
@@ -1342,13 +1345,13 @@ void MainWindow::openStretchDialog()
             // Regression-Fix: bei aktivem Autostretch das gestreckte Bild
             // wiederherstellen, nicht das lineare Original (User-Entscheid
             // 2026-12-17: Autostretch bleibt nach Abbrechen des MTF-Fensters aktiv).
-            m_document->setImage(m_autoStretch ? autostretchedImage() : m_pristine);
-            m_document->setDirty(false);
+            m_current->setImage(m_autoStretch ? autostretchedImage() : m_original->image());
+            m_current->setDirty(false);
             refreshView();
         }
     });
     dialog->show();
-    dialog->setPreviewImage(m_document->image()); // Phase 5: initiales Histogramm
+    dialog->setPreviewImage(m_current->image()); // Phase 5: initiales Histogramm
 }
 
 void MainWindow::setStarsVisible(bool on)
@@ -1381,12 +1384,12 @@ void MainWindow::setAutoStretch(bool on, bool persist)
         const QSignalBlocker blocker(m_autoStretchBtn);
         m_autoStretchBtn->setChecked(on);
     }
-    if (!m_document)
+    if (!m_current)
         return;
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
     BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
-    m_document->setImage(on ? autostretchedImage() : m_pristine);
+    m_current->setImage(on ? autostretchedImage() : m_original->image());
     refreshView();
 }
 
@@ -1394,15 +1397,18 @@ QImage MainWindow::autostretchedImage() const
 {
     // Autostretch sigma-/zielhelligkeits-basiert (konzept §6); verkettet
     // („Linked" an) oder ungerkettet (Default) je nach Einstellung.
+    if (!m_original)
+        return QImage();
+    const QImage &original = m_original->image();
     if (m_linkedAutoStretch)
-        return MtfStretch::applyToImage(m_pristine, MtfStretch::estimateAutoLinked(m_pristine),
+        return MtfStretch::applyToImage(original, MtfStretch::estimateAutoLinked(original),
                                         MtfStretch::kChannelAll);
-    const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(m_pristine);
-    const bool gray = m_pristine.format() == QImage::Format_Grayscale16
-                      || m_pristine.format() == QImage::Format_Grayscale8;
+    const MtfStretch::AutoParameters autoParams = MtfStretch::estimateAuto(original);
+    const bool gray = original.format() == QImage::Format_Grayscale16
+                      || original.format() == QImage::Format_Grayscale8;
     if (gray)
-        return MtfStretch::applyToImage(m_pristine, autoParams.mono);
-    QImage stretched = MtfStretch::applyToImage(m_pristine, autoParams.r, MtfStretch::kChannelR);
+        return MtfStretch::applyToImage(original, autoParams.mono);
+    QImage stretched = MtfStretch::applyToImage(original, autoParams.r, MtfStretch::kChannelR);
     stretched = MtfStretch::applyToImage(stretched, autoParams.g, MtfStretch::kChannelG);
     stretched = MtfStretch::applyToImage(stretched, autoParams.b, MtfStretch::kChannelB);
     return stretched;
@@ -1417,7 +1423,7 @@ void MainWindow::setLinkedAutoStretch(bool on)
         QSettings settings;
         settings.setValue(QStringLiteral("autostretch/linked"), on); // persistiert (Querschnitt: alle Einstellungen)
     }
-    if (m_autoStretch && m_document)
+    if (m_autoStretch && m_current)
         setAutoStretch(true);
 }
 
@@ -1442,11 +1448,11 @@ void MainWindow::updateHqBadge()
     // aktiv (fett), wenn das Dokument ein FPx4-Float-Bild (>16 Bit, HQ an) hält.
     if (!m_hqBadge)
         return;
-    // Status der GELADENEN Datei — m_pristine ist das unveränderte Ladeergebnis
+    // Status der GELADENEN Datei — m_original ist das unveränderte Ladeergebnis
     // (Autostretch/MTF dürfen die Anzeige nicht verfälschen, AG5 Regression 2026-12-23).
-    const bool active = !m_pristine.isNull()
-                        && (m_pristine.format() == QImage::Format_RGBX32FPx4
-                            || m_pristine.format() == QImage::Format_RGBA32FPx4);
+    const bool active = m_original
+                        && (m_original->image().format() == QImage::Format_RGBX32FPx4
+                            || m_original->image().format() == QImage::Format_RGBA32FPx4);
     m_hqBadge->setEnabled(active);
     QFont f = m_hqBadge->font();
     f.setBold(active);
@@ -1465,14 +1471,14 @@ void MainWindow::updateImageFormatLabel()
     // immer das tatsächliche QImage::Format des Dokuments wider.
     if (!m_imageFormatLabel)
         return;
-    // Auflösung/Format der GELADENEN Datei (m_pristine) — nicht des ggf. durch
+    // Auflösung/Format der GELADENEN Datei (m_original) — nicht des ggf. durch
     // Autostretch konvertierten Arbeitsbildes (AG5 Regression 2026-12-23).
-    if (m_pristine.isNull()) {
+    if (!m_original) {
         m_imageFormatLabel->setText(QString());
         m_imageFormatLabel->setToolTip(QString());
         return;
     }
-    const QImage img = m_pristine;
+    const QImage img = m_original->image();
     QString pixelFormat;
     switch (img.format()) {
     case QImage::Format_RGBX32FPx4:
@@ -1500,16 +1506,16 @@ void MainWindow::updateImageFormatLabel()
 
 bool MainWindow::save()
 {
-    if (!m_document || m_document->sourcePath().isEmpty()) {
+    if (!m_current || m_current->sourcePath().isEmpty()) {
         // Noch keine Quelldatei — wie „Speichern unter“.
         return saveAs();
     }
-    return saveTo(m_document->sourcePath());
+    return saveTo(m_current->sourcePath());
 }
 
 bool MainWindow::saveAs()
 {
-    if (!m_document)
+    if (!m_current)
         return false;
     const QString path = QFileDialog::getSaveFileName(
         this, tr("Bilddatei speichern"), m_workingDir, ImageIO::loadFilter());
@@ -1520,7 +1526,7 @@ bool MainWindow::saveAs()
 
 bool MainWindow::saveTo(const QString &path)
 {
-    if (!m_document)
+    if (!m_current)
         return false;
     // AG3: Rückfrage beim Überschreiben vorhandener Dateien (mission.md Kernprinzip 3).
     if (QFileInfo::exists(path)) {
@@ -1533,11 +1539,11 @@ bool MainWindow::saveTo(const QString &path)
     }
     BusyCursor busy; // Schreiben: Anwender kann das Programm nicht bedienen
     try {
-        ImageIO::save(*m_document, path);
+        ImageIO::save(*m_current, path);
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return false;
     }
-    m_document->setDirty(false);
+    m_current->setDirty(false);
     return true;
 }

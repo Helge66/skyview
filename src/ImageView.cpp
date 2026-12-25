@@ -114,18 +114,18 @@ QImage ImageView::extractChannel(const QImage &image, Channel channel)
     return gray;
 }
 
-void ImageView::setPristineImage(const QImage &image)
+void ImageView::setOriginalImage(const QImage &image)
 {
     // Originalbild für die Clipping-Auswertung (2026-12-17): Clipping soll das
     // Original aussagen, nicht das angezeigte (ggf. gestreckte) Bild.
-    m_pristine = image;
+    m_original = image;
     m_clipDirty = true;
     update();
 }
 
 void ImageView::setDocument(const ImageDocument *document)
 {
-    m_document = document;
+    m_current = document;
     m_documentSize = document ? document->image().size() : QSize();
     m_userZoomed = false; // neues Bild: auf Fenstergröße einpassen (AG3)
     m_clipDirty = true;  // Phase 6 AG5: Clipping-Cache invalidieren
@@ -191,18 +191,18 @@ QImage ImageView::applyClipping(const QImage &src, double blackFrac, double whit
 
 void ImageView::refitIfNeeded()
 {
-    if (!m_document || m_document->image().isNull())
+    if (!m_current || m_current->image().isNull())
         return;
     if (!m_userZoomed)
-        m_scale = fitScale(m_document->image().size(), viewportSize(), m_fitMode);
+        m_scale = fitScale(m_current->image().size(), viewportSize(), m_fitMode);
     applyScale();
 }
 
 void ImageView::applyScale()
 {
-    if (!m_document || m_document->image().isNull())
+    if (!m_current || m_current->image().isNull())
         return;
-    const QSize imageSize = m_document->image().size();
+    const QSize imageSize = m_current->image().size();
     const QSize target(qMax(1, qRound(imageSize.width() * m_scale)),
                        qMax(1, qRound(imageSize.height() * m_scale)));
     if (target != size())
@@ -219,10 +219,10 @@ void ImageView::resetZoom()
 
 void ImageView::zoomAt(qreal factor, const QPointF &anchor)
 {
-    if (!m_document || m_document->image().isNull())
+    if (!m_current || m_current->image().isNull())
         return;
     QScrollArea *area = scrollArea();
-    const qreal fit = fitScale(m_document->image().size(), viewportSize(), m_fitMode);
+    const qreal fit = fitScale(m_current->image().size(), viewportSize(), m_fitMode);
     const qreal oldScale = m_scale;
     const qreal newScale = clampScale(m_scale * factor, fit);
     if (qFuzzyCompare(newScale, oldScale))
@@ -245,7 +245,7 @@ void ImageView::zoomAt(qreal factor, const QPointF &anchor)
 
 void ImageView::zoomToRect(const QRect &rect)
 {
-    if (!m_document || m_document->image().isNull() || rect.width() < kMinRectSize
+    if (!m_current || m_current->image().isNull() || rect.width() < kMinRectSize
         || rect.height() < kMinRectSize)
         return;
     QScrollArea *area = scrollArea();
@@ -254,7 +254,7 @@ void ImageView::zoomToRect(const QRect &rect)
     const qreal oldScale = m_scale;
     const qreal newScale = qMin(qreal(viewport.width()) / rect.width(),
                                 qreal(viewport.height()) / rect.height());
-    const qreal fit = fitScale(m_document->image().size(), viewport, m_fitMode);
+    const qreal fit = fitScale(m_current->image().size(), viewport, m_fitMode);
     m_scale = clampScale(qMax(newScale, fit), fit);
     m_userZoomed = true;
     applyScale();
@@ -276,10 +276,10 @@ void ImageView::paintEvent(QPaintEvent *)
     QPainter painter(this);
     painter.fillRect(rect(), Qt::black);
 
-    if (!m_document || m_document->image().isNull())
+    if (!m_current || m_current->image().isNull())
         return;
 
-    const QImage display = extractChannel(m_document->image(), m_channel);
+    const QImage display = extractChannel(m_current->image(), m_channel);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     if (m_clippingOn) {
         // Phase 6 AG5: Clipping-Overlay (gecachter Markierungs-Layer), Auswertung
@@ -335,9 +335,9 @@ bool ImageView::pixelValueAt(const QPoint &widgetPos, double &r, double &g, doub
 {
     // Phase 7: Widget-Koordinaten / m_scale = Bildkoordinaten (Zoom berücksichtigt;
     // Scroll-Offset steckt bereits in den Widget-Koordinaten des Events).
-    if (!m_document || m_document->image().isNull() || m_scale <= 0.0)
+    if (!m_current || m_current->image().isNull() || m_scale <= 0.0)
         return false;
-    const QImage img = m_document->image();
+    const QImage img = m_current->image();
     const int ix = int(widgetPos.x() / m_scale);
     const int iy = int(widgetPos.y() / m_scale);
     if (ix < 0 || iy < 0 || ix >= img.width() || iy >= img.height())

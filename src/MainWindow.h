@@ -86,7 +86,7 @@ public:
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
-    const ImageDocument *document() const { return m_document.get(); } // für Tests
+    const ImageDocument *document() const { return m_current.get(); } // für Tests
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -106,7 +106,7 @@ private:
     void setHistogramHeight(int px);
     void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
     void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
-    QImage autostretchedImage() const; // Autostretch auf m_pristine (linked/unlinked)
+    QImage autostretchedImage() const; // Autostretch auf m_original (linked/unlinked)
     void updateHqBadge();               // Phase 10 AG5: HQ-Status der geladenen Datei (Werkzeugleiste)
     void updateImageFormatLabel();      // Phase 10 AG5: Bildformat-Anzeige (Auflösung + Bildpunkt-Format)
     void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
@@ -118,10 +118,10 @@ private:
     void showZoomPercent();      // Phase 6 AG4: Label zentral 1 s anzeigen
 
     ImageView *m_view = nullptr;
-    std::unique_ptr<ImageDocument> m_document; // temporäres Bild (GUI-Schnittstelle)
+    std::unique_ptr<ImageDocument> m_current;   // aktuell geladenes/bearbeitetes Bild (GUI-Schnittstelle)
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
-    QImage m_pristine;                           // Phase 4: unverändertes Bild (Autostretch-Abschaltung)
-    QImage m_stretchBase;                        // Phase 4: kumulatives Arbeitsbild der MTF-Sitzung
+    std::unique_ptr<ImageDocument> m_original;  // Phase 10 AG6: unverändertes Ladeergebnis (nullptr = kein Bild)
+    std::unique_ptr<ImageDocument> m_Process;   // Phase 10 AG6: temporäres Arbeitsbild (kumulatives MTF-Arbeitsbild; zukünftig alle temporären Manipulationen)
     bool m_hqMode = false;                       // Phase 10: HQ Mode (Einstellungen → Allgemein, persistiert)
     QCheckBox *m_hqModeCheck = nullptr;          // Phase 10: Checkbox Einstellungen → Allgemein → HQ Mode
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde

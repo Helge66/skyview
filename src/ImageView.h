@@ -43,12 +43,12 @@ public:
     explicit ImageView(QWidget *parent = nullptr);
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
-    const ImageDocument *document() const { return m_document; } // für Tests
+    const ImageDocument *document() const { return m_current; } // für Tests
     // Unverändertes Originalbild (optional, 2026-12-17/18): bleibt verfügbar,
     // wird aber seit Revidierung 2026-12-18 NICHT mehr vom Clipping-Overlay
     // verwendet — Clipping wertet das angezeigte Bild aus.
-    void setPristineImage(const QImage &image);
-    const QImage &pristineImage() const { return m_pristine; } // für Tests
+    void setOriginalImage(const QImage &image);
+    const QImage &originalImage() const { return m_original; } // für Tests
     // Nur Inhalt neu zeichnen (z. B. MTF-Vorschau): Zoom/Ansicht bleiben erhalten.
     void refreshContent() { m_clipDirty = true; update(); }
     QSize documentSize() const { return m_documentSize; } // Größe bei setDocument
@@ -99,8 +99,8 @@ private:
     void applyScale();      // Widgetgröße setzen + neu zeichnen
     QScrollArea *scrollArea() const;
 
-    const ImageDocument *m_document = nullptr;
-    QImage m_pristine;    // unverändertes Originalbild (Clipping-Referenz, 2026-12-17)
+    const ImageDocument *m_current = nullptr;
+    QImage m_original;    // unverändertes Originalbild (Clipping-Referenz, 2026-12-17)
     QSize m_documentSize; // Bildgröße beim letzten setDocument (für Zoom-Erhalt)
     FitMode m_fitMode = FitMode::Letterbox;
     Channel m_channel = Channel::RGB;
