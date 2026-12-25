@@ -11,6 +11,20 @@
 //
 // Enthält die Dirty-Flag-Schnittstelle für spätere Manipulationen
 // (Phase 4). In Phase 1 wird sie noch nicht aktiviert (plan.md AG3).
+// Bittiefe pro Kanal einer QImage (Quellbild vor der Pipeline-Konvertierung) —
+// Phase 10 AG5: für die Toolbar-Kurzinfo (Quell-Bittiefe der Datei, unabhängig
+// von der internen 16-Bit-/Float-Pipeline).
+inline int bitsPerChannelOf(const QImage &img)
+{
+    if (img.isNull())
+        return 0;
+    // Kanäle aus den Bytes pro Pixel: Graustufen 1, RGB 3, RGBX/Alpha 4.
+    // (hasAlphaChannel() ist für Format_RGB32 false — X-Kanal zählt trotzdem!)
+    const int bytesPerPixel = img.depth() / 8;
+    const int channels = img.isGrayscale() ? 1 : (bytesPerPixel >= 4 ? 4 : 3);
+    return img.depth() / channels;
+}
+
 class ImageDocument
 {
 public:

@@ -17,6 +17,23 @@ double clamp01(double v)
 {
     return v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
 }
+
+// Phase 10 AG9: FPx4-Formate (Float normiert auf [0,1]).
+bool isFpx4(QImage::Format f)
+{
+    return f == QImage::Format_RGBX32FPx4 || f == QImage::Format_RGBA32FPx4;
+}
+
+// Phase 10 AG9: Float v in [0,1] landet im 65536-Bin-Histogramm in Bin
+// floor(v * 65536), geclampt auf 65535 (v=1.0 -> letzter Bin).
+int floatToBin(float v)
+{
+    const double c = clamp01(v);
+    int bin = static_cast<int>(c * 65536.0);
+    if (bin > 65535)
+        bin = 65535;
+    return bin;
+}
 } // namespace
 
 bool MtfStretch::isValid(const Parameters &p)
@@ -72,6 +89,30 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int ch
                            tr("Ungültige MTF-Parameter (erwartet 0<=s<h<=1, 0<m<1)"));
     if (image.isNull())
         return image;
+
+    // Phase 10 AG9: FPx4-Float-Pfad — Werte in [0,1], Rechnung in double,
+    // Ausgabe bleibt FPx4 (Float verlustfrei, kein /65535).
+    if (isFpx4(image.format())) {
+        QImage out(image.size(), image.format());
+        const bool useC[3] = {channelMask & kChannelR, channelMask & kChannelG,
+                              channelMask & kChannelB};
+        for (int y = 0; y < image.height(); ++y) {
+            const float *inLine = reinterpret_cast<const float *>(image.constScanLine(y));
+            float *outLine = reinterpret_cast<float *>(out.scanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                for (int c = 0; c < 3; ++c) {
+                    if (!useC[c]) {
+                        outLine[x * 4 + c] = inLine[x * 4 + c]; // Kanal nicht ausgewählt
+                        continue;
+                    }
+                    const double v = apply(clamp01(inLine[x * 4 + c]), p);
+                    outLine[x * 4 + c] = static_cast<float>(clamp01(v));
+                }
+                outLine[x * 4 + 3] = inLine[x * 4 + 3]; // X/Alpha-Kanal unverändert
+            }
+        }
+        return out;
+    }
 
     // 16-Bit-Pipeline: RGBX64 (4x quint16) oder Grayscale16; 8-Bit-Eingaben
     // werden auf 16 Bit hochskaliert. Rechnung in double, Ausgabe 16 Bit.
@@ -185,6 +226,20 @@ MtfStretch::Parameters MtfStretch::estimateAutoLinked(const QImage &image)
     // Verkettet: gemeinsames Histogramm aller Kanäle (Luminanz-nahe), ein Satz Parameter.
     if (image.isNull())
         return Parameters{};
+    // Phase 10 AG9: FPx4 — Float-Perzentilen (Bins über [0,1] in 65536 Bins).
+    if (isFpx4(image.format())) {
+        const qint64 total = qint64(image.width()) * image.height() * 3;
+        std::vector<quint32> hist(65536, 0);
+        for (int y = 0; y < image.height(); ++y) {
+            const float *line = reinterpret_cast<const float *>(image.constScanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                ++hist[floatToBin(line[x * 4])];
+                ++hist[floatToBin(line[x * 4 + 1])];
+                ++hist[floatToBin(line[x * 4 + 2])];
+            }
+        }
+        return autoFromHistogram(hist, total);
+    }
     const QImage src = image.convertToFormat(
         (image.format() == QImage::Format_Grayscale8 || image.format() == QImage::Format_Grayscale16)
             ? QImage::Format_Grayscale16
@@ -212,6 +267,26 @@ MtfStretch::AutoParameters MtfStretch::estimateAuto(const QImage &image)
     AutoParameters out; // Default: Identität
     if (image.isNull())
         return out;
+
+    // Phase 10 AG9: FPx4 — Float-Perzentilen pro Kanal (Bins über [0,1]).
+    if (isFpx4(image.format())) {
+        const qint64 total = qint64(image.width()) * image.height();
+        std::vector<quint32> histMono(65536, 0), histR(65536, 0), histG(65536, 0), histB(65536, 0);
+        for (int y = 0; y < image.height(); ++y) {
+            const float *line = reinterpret_cast<const float *>(image.constScanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                ++histMono[floatToBin(line[x * 4])];
+                ++histR[floatToBin(line[x * 4])];
+                ++histG[floatToBin(line[x * 4 + 1])];
+                ++histB[floatToBin(line[x * 4 + 2])];
+            }
+        }
+        out.mono = autoFromHistogram(histMono, total);
+        out.r = autoFromHistogram(histR, total);
+        out.g = autoFromHistogram(histG, total);
+        out.b = autoFromHistogram(histB, total);
+        return out;
+    }
 
     // Autostretch ungerkettet (konzept §5): jeder Kanal einzeln aus seinem Kanalhistogramm.
     const QImage src = image.convertToFormat(

@@ -132,6 +132,11 @@ std::unique_ptr<ImageDocument> FitsLoader::load(const QString &path, bool hqMode
     QMap<QString, QString> metadata = readHeader(guard.fptr, status);
     if (status != 0)
         throwFits(tr("Header lesen fehlgeschlagen"), status);
+    // Phase 10 AG5: Quell-Bittiefe/-Typ für die Toolbar-Kurzinfo hinterlegen
+    // (Bittiefe der Datei, unabhängig von der internen Pipeline).
+    metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(qAbs(bitpix)));
+    metadata.insert(QStringLiteral("sourceDataType"),
+                    bitpix < 0 ? QStringLiteral("float") : QStringLiteral("int"));
 
     // FITS-Standard: erste Zeile unten (BOTTOM-UP); Siril schreibt optional
     // ROWORDER=TOP-DOWN — dann entfällt das Spiegeln.

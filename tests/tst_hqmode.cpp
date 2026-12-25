@@ -186,13 +186,15 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
     QVERIFY(label != nullptr);
     QVERIFY(label->text().isEmpty()); // noch kein Bild geladen
 
-    // >16-Bit-Quelle mit HQ an -> FPx4: "4x3 · 32B Float"
+    // >16-Bit-Quelle mit HQ an -> FPx4; Pixelformat zeigt die QUELL-Bittiefe:
+    // "4x3\n32 Bit Float" (User-Entscheid 2026-12-24)
     QVERIFY(w.openFile(fitFloat));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX32FPx4);
-    QCOMPARE(label->text(), QStringLiteral("4x3 · 32B Float"));
+    QCOMPARE(label->text(), QStringLiteral("4x3\n32 Bit Float"));
 
-    // Gleiche Datei mit HQ AUS -> 16-Bit-Pipeline: "4x3 · 16B Int"
-    // (Anzeige unabhängig von der HQ-Mode-Konfiguration, spiegelt QImage::Format)
+    // Gleiche Datei mit HQ AUS -> intern 16-Bit-Pipeline, aber die Anzeige zeigt
+    // weiterhin die Quell-Bittiefe der Datei: "4x3\n32 Bit Float"
+    // (unabhängig von der HQ-Mode-Konfiguration, spiegelt die Quelle wider)
     QSettings().setValue(QStringLiteral("hqmode/enabled"), false);
     MainWindow w2;
     QVERIFY(!w2.hqMode());
@@ -200,14 +202,14 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
     QCOMPARE(w2.document()->image().format(), QImage::Format_RGBX64);
     auto *label2 = w2.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
     QVERIFY(label2 != nullptr);
-    QCOMPARE(label2->text(), QStringLiteral("4x3 · 16B Int"));
+    QCOMPARE(label2->text(), QStringLiteral("4x3\n32 Bit Float"));
 
-    // ≤16-Bit-Quelle (PNG) -> "… · 16B Int"
+    // ≤16-Bit-Quelle (PNG, 8 Bit) -> "…\n8 Bit Int" (Quell-Bittiefe, nicht interne 16 Bit)
     QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.png"))));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
     const int pw = w.document()->image().width();
     const int ph = w.document()->image().height();
-    QCOMPARE(label->text(), QStringLiteral("%1x%2 · 16B Int").arg(pw).arg(ph));
+    QCOMPARE(label->text(), QStringLiteral("%1x%2\n8 Bit Int").arg(pw).arg(ph));
     QSettings().remove(QStringLiteral("hqmode/enabled"));
 }
 
@@ -234,7 +236,7 @@ void TestHqMode::toolbarBadgeWithAutostretchStillShowsLoadedFileHq()
     QVERIFY(badge->isEnabled()); // Float-Datei geladen -> HQ aktiv
     const QImage &img = w.document()->image();
     QCOMPARE(label->text(),
-             QStringLiteral("%1x%2 · 32B Float").arg(img.width()).arg(img.height()));
+             QStringLiteral("%1x%2\n32 Bit Float").arg(img.width()).arg(img.height()));
     QSettings().remove(QStringLiteral("hqmode/enabled"));
     QSettings().remove(QStringLiteral("autostretch/enabled"));
 }

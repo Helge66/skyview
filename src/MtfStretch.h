@@ -34,6 +34,7 @@ constexpr int kChannelAll = kChannelR | kChannelG | kChannelB;
 // (verkettet: gemeinsamer Parametersatz auf die ausgewählten Kanäle, konzept §5);
 // nicht ausgewählte Kanäle bleiben unverändert. Bei Graustufen wirkt sie immer
 // auf den einen Kanal. Wirft SkyviewError bei ungültigen Parametern.
+// Phase 10 AG9: FPx4 bleibt FPx4 — Float-Pfad in [0,1] (kein /65535).
 QImage applyToImage(const QImage &image, const Parameters &p, int channelMask = kChannelAll);
 
 // Autostretch-Parameter, ungerkettet pro Kanal (konzept §5/§6): jeder Kanal einzeln

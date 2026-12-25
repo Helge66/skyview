@@ -63,6 +63,8 @@ private slots:
     void autoStretchSigmaTarget();
     void autoStretchSigmaMadnRobust(); // Siril filters/mtf.c: s = max(0, Median - 2.8*MADn)
     void autostretchSurvivesDialogReject(); // Regression 2026-12-17
+    void fpx4ApplyToImageStaysFloat();   // Phase 10 AG9: MTF auf FPx4 in [0,1]
+    void fpx4EstimateAutoFloatPerzentile(); // Phase 10 AG9: Autostretch mit Float-Perzentilen
 };
 
 void TestMtfStretch::identityIsIdentity()
@@ -662,6 +664,66 @@ void TestMtfStretch::autoStretchSigmaMadnRobust()
     const MtfStretch::AutoParameters withTail = MtfStretch::estimateAuto(img);
     QCOMPARE(withTail.mono.s, withoutTail.mono.s);
     QCOMPARE(withTail.mono.m, withoutTail.mono.m);
+}
+
+void TestMtfStretch::fpx4ApplyToImageStaysFloat()
+{
+    // Phase 10 AG9: FPx4 bleibt FPx4; MTF rechnet in [0,1] (kein /65535).
+    QImage img(2, 1, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    px[0] = 0.0f; px[1] = 0.25f; px[2] = 0.5f; px[3] = 1.0f; // Pixel 0
+    px[4] = 1.0f; px[5] = 0.75f; px[6] = 0.5f; px[7] = 1.0f; // Pixel 1
+    // Identität: Ausgabe == Eingabe
+    const QImage ident = MtfStretch::applyToImage(img, {0.0, 0.5, 1.0});
+    QCOMPARE(ident.format(), QImage::Format_RGBX32FPx4);
+    const float *id = reinterpret_cast<const float *>(ident.constScanLine(0));
+    for (int i = 0; i < 8; ++i)
+        QVERIFY(qAbs(double(id[i]) - double(px[i])) < 1e-6);
+    // MTF mit s=0.25, h=1.0, m=0.5: Pixel 0.25 -> 0 (Shadow-Clip), 0.5 -> MTF(0.5)
+    const MtfStretch::Parameters p{0.25, 0.5, 1.0};
+    const QImage out = MtfStretch::applyToImage(img, p);
+    QCOMPARE(out.format(), QImage::Format_RGBX32FPx4);
+    const float *o = reinterpret_cast<const float *>(out.constScanLine(0));
+    QVERIFY(qAbs(o[0]) < 1e-6);                        // 0.0 -> 0
+    QVERIFY(qAbs(o[1]) < 1e-6);                        // 0.25 -> Shadow-Clip 0
+    QVERIFY(qAbs(double(o[2]) - MtfStretch::apply(0.5, p)) < 1e-6); // 0.5 -> MTF(0.5)
+    QVERIFY(qAbs(o[4] - 1.0f) < 1e-6);                 // 1.0 -> Highlight-Clip 1
+    QVERIFY(qAbs(o[3] - 1.0f) < 1e-6);                 // X/Alpha unverändert
+    // Kanalmaske: nur R wirkt, G/B bleiben
+    const QImage masked = MtfStretch::applyToImage(img, p, MtfStretch::kChannelR);
+    const float *m = reinterpret_cast<const float *>(masked.constScanLine(0));
+    QVERIFY(qAbs(double(m[0]) - 0.0) < 1e-6);                          // R gestreckt
+    QVERIFY(qAbs(double(m[1]) - 0.25) < 1e-6);                         // G unverändert
+    QVERIFY(qAbs(double(m[2]) - 0.5) < 1e-6);                          // B unverändert
+}
+
+void TestMtfStretch::fpx4EstimateAutoFloatPerzentile()
+{
+    // Phase 10 AG9: Autostretch auf FPx4 — Float-Perzentilen, gültige Parameter.
+    QImage img(64, 1, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    for (int x = 0; x < 64; ++x) {
+        const float v = x / 63.0f; // Gradient 0..1
+        px[4 * x + 0] = v;
+        px[4 * x + 1] = v;
+        px[4 * x + 2] = v;
+        px[4 * x + 3] = 1.0f;
+    }
+    const MtfStretch::AutoParameters pa = MtfStretch::estimateAuto(img);
+    QVERIFY(MtfStretch::isValid(pa.mono));
+    QVERIFY(pa.mono.s < pa.mono.h);
+    QVERIFY(pa.mono.s < 0.1);  // Gradient: Median ~0.5, MAD ~0.25 -> s nahe 0
+    QCOMPARE(pa.mono.h, 1.0);  // Weißpunkt fix 1,0
+    QVERIFY(pa.r.s == pa.mono.s && pa.g.s == pa.mono.s && pa.b.s == pa.mono.s);
+    const MtfStretch::Parameters linked = MtfStretch::estimateAutoLinked(img);
+    QVERIFY(MtfStretch::isValid(linked));
+    QVERIFY(linked.s < linked.h);
+    // Autostretch auf FPx4 liefern Float-Ergebnisse in [0,1]
+    const QImage stretched = MtfStretch::applyToImage(img, pa.mono);
+    QCOMPARE(stretched.format(), QImage::Format_RGBX32FPx4);
+    const float *line = reinterpret_cast<const float *>(stretched.constScanLine(0));
+    for (int x = 0; x < 64; ++x)
+        QVERIFY(line[4 * x] >= 0.0f && line[4 * x] <= 1.0f);
 }
 
 QTEST_MAIN(TestMtfStretch)

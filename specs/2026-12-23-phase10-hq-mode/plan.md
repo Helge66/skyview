@@ -55,12 +55,15 @@ skalieren >16-Bit-Quellen linear auf 16 Bit.
   FPx4-Format ist; sonst dezenter/inaktiv). Einstellung selbst nur im Menü
   (User-Entscheid 2026-12-23).
 - **Toolbar-Bildformat-Anzeige:** unterhalb des HQ-Status-Badges ein Label
-  mit Bildpunkteauflösung und Format des Bildpunktes (Bittiefe + Datentyp) des
-  geladenen Bildes anzeigen — z. B. „2048 × 2048 · 16 Bit Integer" für
-  `Format_RGBX64`/`Format_Grayscale16`, „2048 × 2048 · 32 Bit Float" für
-  `Format_RGBX32FPx4` — unabhängig vom HQ-Mode-Status und unabhängig von der
-  HQ-Mode-Konfiguration. Die Anzeige spiegelt immer Auflösung und tatsächliches
-  `QImage::Format` des Dokuments wider.
+  mit Bildpunkteauflösung und Format des Bildpunktes des **eingelesenen Bildes**
+  (Quell-Bittiefe + Datentyp, nicht die interne Pipeline) anzeigen — z. B.
+  „6224x4168\n8 Bit Int" für ein 8-Bit-JPEG (intern 16 Bit verarbeitet),
+  „3344x2239\n32 Bit Float" für ein Float32-FITS (auch mit HQ aus). Die Loader
+  hinterlegen die Quell-Bittiefe/-Typ in den Metadaten (`sourceBitDepth`,
+  `sourceDataType`); `updateImageFormatLabel()` liest sie aus `m_original` —
+  unabhängig vom HQ-Mode-Status und unabhängig von der HQ-Mode-Konfiguration.
+  (User-Entscheid 2026-12-24; zweizeilig, Bittiefe als „Bit" ausgeschrieben;
+  früher: Anzeige des internen `QImage::Format`.)
 
 ## AG6 — Umstellung auf Smart Pointer (ImageDocument) + Renames
 
@@ -104,11 +107,15 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   Kanalmaske wie gehabt, Histogramm rechnet FPx4 direkt).
 - 16-Bit-Pfad unverändert (Regressionstests grün).
 
-## AG9 — MTF-Histogrammtransformation HQ an/aus
+## AG9 — MTF-Histogrammtransformation HQ an/aus (umgesetzt)
 
 - `MtfStretch::applyToImage` für FPx4: Float-Pfad in [0,1] (statt quint16/65535);
-  `estimateAuto`/`estimateAutoLinked` mit Float-Perzentilen.
-- Autostretch und manueller/iterativer Stretch funktionieren in beiden Modi.
+  `estimateAuto`/`estimateAutoLinked` mit Float-Perzentilen. Umsetzung: FPx4
+  bleibt FPx4 (Float verlustfrei), MTF rechnet in [0,1] mit clamp01;
+  Autostretch-Histogramme über Float-Bins (floor(v×65536), geclampt).
+- Autostretch und manueller/iterativer Stretch funktionieren in beiden Modi
+  (Tests: FPx4-Stretch in [0,1], Kanalmaske, Float-Perzentilen; 16-Bit-Pfad
+  unverändert, Regressionstests grün).
 
 ## AG10 — Clipping HQ an/aus
 

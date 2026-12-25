@@ -27,6 +27,9 @@ Verzeichnis.
    `ImageIO::load` konvertiert FPx4 nicht auf 16 Bit; Anzeige zeigt das Bild
    korrekt (Display-Konvertierung auf 8 Bit); Toolbar-Badge zeigt HQ-Status
    der geladenen Datei (an bei Float-Bild, aus bei 16-Bit-Bild).
+   **Kurzinfo (User-Entscheid 2026-12-24):** Bildpixel/Pixelformat zeigen
+   Auflösung und Quell-Bittiefe/Datentyp der Datei — z. B. 8-Bit-JPEG →
+   „…\n8 Bit Int" (intern 16 Bit), Float32-FITS mit HQ aus → „32 Bit Float".
 6. **AG6 Umstellung Smart Pointer + Renames:** `m_original`, `m_current` und
    `m_Process` (`MainWindow`) sind `std::unique_ptr<ImageDocument>`
    („kein Bild“ = `nullptr`); `ImageView` nutzt `m_current`/`m_original`

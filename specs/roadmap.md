@@ -480,6 +480,12 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   (Bittiefe als „Bit" ausgeschrieben, z. B. „16 Bit Int" / „32 Bit Float" —
   User-Entscheid 2026-12-24; Grid-Layout siehe Querschnitt); die Einstellung
   selbst liegt nur im Menü (User-Entscheid 2026-12-23).
+  **Pixelformat der QUELLDATEI (User-Entscheid 2026-12-24):** Auflösung und
+  Pixelformat zeigen die Bittiefe und den Datentyp des **eingelesenen Bildes**
+  (Quell-Bittiefe aus den Loader-Metadaten `sourceBitDepth`/`sourceDataType`),
+  auch wenn intern mit 16 Bit verarbeitet wird — z. B. „8 Bit Int" für ein
+  8-Bit-JPEG, „32 Bit Float" für ein Float32-FITS (auch mit HQ aus, intern
+  16 Bit). Auflösung = Auflösung der Quelle (keine Neuberechnung).
 - **Speichern:** Writer (FITS/XISF/TIFF) erkennen `Format_RGBX32FPx4` und
   schreiben Float verlustfrei zurück (z. B. FITS BITPIX -32 ohne /65535)
   (User-Entscheid 2026-12-23).

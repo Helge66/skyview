@@ -1482,7 +1482,16 @@ void MainWindow::updateImageFormatLabel()
         return;
     }
     const QImage img = m_original->image();
+    // Phase 10 AG5 (User-Entscheid 2026-12-24): Pixelformat zeigt die Bittiefe
+    // und den Datentyp der QUELLDATEI (Metadaten des Loaders), nicht die interne
+    // Pipeline — z. B. 8-Bit-JPEG intern 16 Bit -> Anzeige „8 Bit Int".
+    const QMap<QString, QString> meta = m_original->metadata();
+    const QString srcBits = meta.value(QStringLiteral("sourceBitDepth"));
     QString pixelFormat;
+    if (!srcBits.isEmpty()) {
+        const bool srcFloat = meta.value(QStringLiteral("sourceDataType")) == QLatin1String("float");
+        pixelFormat = tr("%1 Bit %2").arg(srcBits, srcFloat ? tr("Float") : tr("Int"));
+    } else
     switch (img.format()) {
     case QImage::Format_RGBX32FPx4:
     case QImage::Format_RGBA32FPx4:

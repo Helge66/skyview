@@ -85,6 +85,24 @@ std::unique_ptr<ImageDocument> XisfLoader::load(const QString &path, bool hqMode
         throw SkyviewError(QString::fromLatin1(kFunction), tr("Keine XISF-Magic"));
 
     const XisfHeader header = parseHeader(file);
+    // Phase 10 AG5: Quell-Bittiefe/-Typ für die Toolbar-Kurzinfo hinterlegen.
+    QMap<QString, QString> metadata = header.keywords;
+    {
+        const QString sf = header.sampleFormat;
+        int srcBits = 16;
+        bool srcFloat = false;
+        if (sf == QLatin1String("UInt8"))
+            srcBits = 8;
+        else if (sf == QLatin1String("UInt16") || sf == QLatin1String("Int16"))
+            srcBits = 16;
+        else if (sf == QLatin1String("UInt32") || sf == QLatin1String("Int32"))
+            srcBits = 32;
+        else if (sf == QLatin1String("Float32")) { srcBits = 32; srcFloat = true; }
+        else if (sf == QLatin1String("Float64")) { srcBits = 64; srcFloat = true; }
+        metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(srcBits));
+        metadata.insert(QStringLiteral("sourceDataType"),
+                        srcFloat ? QStringLiteral("float") : QStringLiteral("int"));
+    }
     if (!file.seek(header.dataOffset))
         throw SkyviewError(QString::fromLatin1(kFunction), tr("XISF-Daten nicht erreichbar"));
     const QByteArray data = file.read(header.dataSize);
@@ -147,7 +165,7 @@ std::unique_ptr<ImageDocument> XisfLoader::load(const QString &path, bool hqMode
                 }
             }
         }
-        return std::make_unique<ImageDocument>(image, header.keywords, path);
+        return std::make_unique<ImageDocument>(image, metadata, path);
     }
 
     if (header.sampleFormat == QLatin1String("Float32")
@@ -228,5 +246,5 @@ std::unique_ptr<ImageDocument> XisfLoader::load(const QString &path, bool hqMode
         }
     }
 
-    return std::make_unique<ImageDocument>(image, header.keywords, path);
+    return std::make_unique<ImageDocument>(image, metadata, path);
 }

@@ -142,7 +142,10 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   **A** (Autostretch), **H** (Histogramm), **●** (Clipping, rot), **★**
   (Sterne-Detection, Funktion folgt in Phase 11); zentriert **<** **>**
   (vorheriges/nächstes Bild im Arbeitsverzeichnis, Wrap-Around); rechts daneben
-  **🖌** (Werkzeugmenü, vorläufig ohne Funktion); ganz rechts die Pixelanzeige.
+  **🖌** (Werkzeugmenü, vorläufig ohne Funktion); dann die **Anzeige-Kurzinfo**
+  (Phase 10: HQ-Status-Badge, darunter Auflösung und Pixelformat der
+  **Quelldatei** — z. B. „8 Bit Int" für ein 8-Bit-JPEG, auch wenn intern mit
+  16 Bit gearbeitet wird); ganz rechts die Pixelanzeige.
   Toggle-Buttons übernehmen beim Start den persistierten Menü-Wert; ein Klick
   auf einen Button wird nicht persistiert und ändert nicht die Menü-Checkbox
   (User-Entscheid 2026-12-19).

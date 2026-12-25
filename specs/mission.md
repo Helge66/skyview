@@ -28,6 +28,10 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Bearbeiten bis zum Ausgeben/Speichern darf kein Verlust in Auflösung oder
    Qualität der Bildinformationen auftreten. Einzige Ausnahme ist die Anzeige
    auf dem Monitor, die durch den Monitor vorgegeben ist.
+   Präzisierung (2026-12-24): Die Anzeige-Kurzinfo in der Werkzeugleiste
+   (Bildpixel/Pixelformat) zeigt **Auflösung und Bittiefe/Datentyp der
+   eingelesenen Quelldatei** — auch wenn intern mit einer anderen Bittiefe
+   gearbeitet wird (z. B. 8-Bit-JPEG intern 16 Bit → Anzeige „8 Bit Int").
    Präzisierung (2026-12-17): Die 16-Bit-Pipeline quantisiert jede Streck-Ausgabe
    auf 16-Bit-Ganzzahlen; **iteratives Strecken auf Basis dieser Ganzzahlen
    führt zu Qualitätsverlusten durch die Auflösungsbegrenzung** (die

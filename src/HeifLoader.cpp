@@ -75,6 +75,9 @@ std::unique_ptr<ImageDocument> HeifLoader::load(const QString &path, bool hqMode
     QMap<QString, QString> metadata;
     metadata.insert(QStringLiteral("size"), QStringLiteral("%1x%2").arg(width).arg(height));
     metadata.insert(QStringLiteral("format"), QStringLiteral("heif"));
+    // Phase 10 AG5: Quell-Bittiefe für die Toolbar-Kurzinfo (Quellbild vor Pipeline).
+    metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(bitsPerChannelOf(image)));
+    metadata.insert(QStringLiteral("sourceDataType"), QStringLiteral("int"));
 
     heif_image_release(img);
     heif_image_handle_release(handle);

@@ -42,6 +42,10 @@ sowie `plan.md` und `validation.md` in diesem Verzeichnis.
    von oben nach unten: **HQ-Badge, Bildpixel (Auflösung), Pixelformat** —
    Bildpixel und Pixelformat untereinander, Bittiefe als „Bit" ausgeschrieben
    (z. B. „16 Bit Int", „32 Bit Float"; User-Entscheid 2026-12-24).
+   **Pixelformat = Quell-Bittiefe/Datentyp der eingelesenen Datei**
+   (User-Entscheid 2026-12-24): Auflösung und Pixelformat zeigen die
+   Eigenschaften der Quelle (Loader-Metadaten `sourceBitDepth`/`sourceDataType`),
+   auch wenn intern mit 16 Bit verarbeitet wird (8-Bit-JPEG → „8 Bit Int").
    Die Einstellung selbst nur im Menü.
 7. **Bearbeitung:** Histogramm (AG8), MTF-Stretch/Autostretch (AG9) und
    Clipping (AG10) funktionieren in beiden Modi (16 Bit und Float).

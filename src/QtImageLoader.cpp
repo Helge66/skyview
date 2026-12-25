@@ -28,6 +28,9 @@ std::unique_ptr<ImageDocument> QtImageLoader::load(const QString &path, bool hqM
     for (const QString &key : reader.textKeys())
         metadata.insert(key, reader.text(key));
     metadata.insert(QStringLiteral("size"), QStringLiteral("%1x%2").arg(image.width()).arg(image.height()));
+    // Phase 10 AG5: Quell-Bittiefe für die Toolbar-Kurzinfo (Quellbild vor Pipeline).
+    metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(bitsPerChannelOf(image)));
+    metadata.insert(QStringLiteral("sourceDataType"), QStringLiteral("int"));
 
     return std::make_unique<ImageDocument>(image, metadata, path);
 }

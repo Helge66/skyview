@@ -61,6 +61,9 @@ std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path, bool hqMode)
                     QString::fromUtf8(raw.imgdata.idata.make) + QLatin1Char(' ')
                         + QString::fromUtf8(raw.imgdata.idata.model));
     metadata.insert(QStringLiteral("iso"), QString::number(raw.imgdata.other.iso_speed));
+    // Phase 10 AG5: Quell-Bittiefe für die Toolbar-Kurzinfo (ARW-Container: 16 Bit).
+    metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(bitsPerChannelOf(image)));
+    metadata.insert(QStringLiteral("sourceDataType"), QStringLiteral("int"));
 
     return std::make_unique<ImageDocument>(image, metadata, path);
 }

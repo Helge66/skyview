@@ -120,6 +120,10 @@ std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path, bool hqMode
     }
     QMap<QString, QString> metadata;
     metadata.insert(QStringLiteral("size"), QStringLiteral("%1x%2").arg(width).arg(height));
+    // Phase 10 AG5: Quell-Bittiefe/-Typ für die Toolbar-Kurzinfo hinterlegen.
+    metadata.insert(QStringLiteral("sourceBitDepth"), QString::number(bps));
+    metadata.insert(QStringLiteral("sourceDataType"),
+                    sampleFormat == 3 ? QStringLiteral("float") : QStringLiteral("int"));
     char *desc = nullptr;
     if (TIFFGetField(tif, TIFFTAG_IMAGEDESCRIPTION, &desc) && desc)
         metadata.insert(QStringLiteral("ImageDescription"), QString::fromUtf8(desc));
