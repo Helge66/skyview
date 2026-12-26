@@ -2,6 +2,7 @@
 // Klartext mit Funktionsangabe, bestätigungspflichtig, schließt nach OK.
 #include <QtTest>
 #include <QAbstractButton>
+#include <QCoreApplication>
 #include <QMessageBox>
 #include <QTimer>
 
@@ -49,7 +50,11 @@ void TestErrorDialog::showsFunctionAndMessage()
     QVERIFY(m_found);
     QVERIFY(m_seenText.contains(QStringLiteral("FitsLoader::load"))); // Funktionsangabe
     QVERIFY(m_seenText.contains(QStringLiteral("Datei öffnen fehlgeschlagen: Test"))); // Klartext
-    QCOMPARE(m_seenTitle, QStringLiteral("Fehler"));
+    // Sprachunabhängig: erwarteten Titel wie der Produktionscode über translate() ermitteln
+    // (CI-Runner haben englische Systemsprache — hartkodiertes „Fehler" schlägt dort fehl).
+    const QString expectedTitle = QCoreApplication::translate("ErrorDialog", "Fehler");
+    QVERIFY(!m_seenTitle.isEmpty());
+    QCOMPARE(m_seenTitle, expectedTitle);
 }
 
 void TestErrorDialog::isModalAndClosesAfterOk()
