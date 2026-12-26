@@ -9,7 +9,20 @@
       "args": ["${workspaceFolder}/testdata/linear-rgb.fit"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
-      "environment": [],
+      "environment": [
+        {
+          "name": "QT_QPA_PLATFORMTHEME",
+          "value": "${env:QT_QPA_PLATFORMTHEME}"
+        },
+        {
+          "name": "XDG_CURRENT_DESKTOP",
+          "value": "${env:XDG_CURRENT_DESKTOP}"
+        },
+        {
+          "name": "QT_QPA_PLATFORM",
+          "value": "${env:QT_QPA_PLATFORM}"
+        }
+      ],
       "preLaunchTask": "cmake: build (Debug)",
       "MIMode": "gdb",
       "setupCommands": [
@@ -63,7 +76,20 @@
       "args": ["${workspaceFolder}/testdata/linear-rgb.fit"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
-      "environment": [],
+      "environment": [
+        {
+          "name": "QT_QPA_PLATFORMTHEME",
+          "value": "${env:QT_QPA_PLATFORMTHEME}"
+        },
+        {
+          "name": "XDG_CURRENT_DESKTOP",
+          "value": "${env:XDG_CURRENT_DESKTOP}"
+        },
+        {
+          "name": "QT_QPA_PLATFORM",
+          "value": "${env:QT_QPA_PLATFORM}"
+        }
+      ],
       "preLaunchTask": "cmake: build (Release)",
       "MIMode": "gdb",
       "setupCommands": [
