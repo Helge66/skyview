@@ -56,24 +56,22 @@ jobs:
 
       - name: CMake konfigurieren (Windows)
         if: runner.os == 'Windows'
-        shell: pwsh
+        shell: cmd
         run: |
-          # Nicht auf GITHUB_ENV verlassen: VCPKG_ROOT lokal aus RUNNER_TEMP neu setzen
-          # (Cross-Step-Env kam als leer an). Qt6 (aqtinstall) liegt unter C:\Qt —
-          # CMAKE_PREFIX_PATH lokal setzen. VS-Generator statt Ninja: Qt6 msvc2022_64
-          # ist nur mit MSVC (cl.exe) linkbar, nicht mit MinGW.
-          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
-          $env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
-            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
-            -DVCPKG_TARGET_TRIPLET=x64-windows
+          rem MSVC-Developer-Umgebung laden: Qt6 msvc2022_64 und vcpkg-MSVC-Builds
+          rem sind nur mit cl.exe linkbar, nicht mit MinGW (Ninja allein pickt MinGW).
+          for %%E in (Enterprise Professional Community) do (
+            if exist "C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvarsall.bat" (
+              call "C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvarsall.bat" x64
+              goto :vcvars_done
+            )
+          )
+          :vcvars_done
+          set VCPKG_ROOT=%RUNNER_TEMP%\vcpkg
+          set CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
+          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
-        if: runner.os == 'Windows'
-        run: cmake --build build --config Debug
-
-      - name: Build (Linux/macOS)
-        if: runner.os != 'Windows'
         run: cmake --build build
 
       - name: Unit-Tests ausführen (CTest)
