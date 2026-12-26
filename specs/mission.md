@@ -44,6 +44,12 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Einlese-Pixelformat des Bildes; ist für ein Dateiformat keine Pixelformat-Wahl
    möglich (z. B. JPEG/BMP/HEIF/ARW nur 8 Bit), ist die Auswahl **inaktiv**
    (User-Entscheid 2026-12-24).
+   Präzisierung (2026-12-24, Pixelwertanzeige): Die Pixelwertanzeige in der
+   Werkzeugleiste liest die Farbwerte **aus dem Dokument in voller Präzision**
+   (nicht aus dem 8-Bit-Anzeigebild): 16-Bit-Pipeline /65535, HQ-Float (FPx4)
+   direkt aus [0,1] (kein /65535); Anzeige relativ 0,000–1,000 mit 3
+   Nachkommastellen in beiden Modi; bei Autostretch/MTF die Werte des
+   aktuell angezeigten (gestreckten) Bildes.
    Präzisierung (2026-12-17): Die 16-Bit-Pipeline quantisiert jede Streck-Ausgabe
    auf 16-Bit-Ganzzahlen; **iteratives Strecken auf Basis dieser Ganzzahlen
    führt zu Qualitätsverlusten durch die Auflösungsbegrenzung** (die

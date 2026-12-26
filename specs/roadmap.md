@@ -501,7 +501,9 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   Renames (`m_pristine` → `m_original`, `m_document` → `m_current`,
   `m_stretchBase` → `m_Process`, inkl. `ImageView`; User-Entscheid
   2026-12-24); AG8 Histogramm HQ an/aus; AG9 MTF-Stretch HQ an/aus;
-  AG10 Clipping HQ an/aus; AG11 Speichern im HQ-Modus (Float verlustfrei).
+  AG10 Clipping HQ an/aus; AG11 Speichern im HQ-Modus (Float verlustfrei);
+  AG12 Pixelwertanzeige im HQ Mode (Doku: volle Präzession aus dem Dokument,
+  FPx4 float [0,1] ohne /65535, 3 Nachkommastellen — User-Entscheid 2026-12-24).
 
 ## Phase 11 — Sternenerkennung (Star Detection)
 

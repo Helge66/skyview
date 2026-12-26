@@ -59,7 +59,12 @@ sowie `plan.md` und `validation.md` in diesem Verzeichnis.
    Resampling); Default = Einleseformat/-pixelformat; bei nicht möglicher
    Pixelformat-Wahl (z. B. JPEG nur 8 Bit) ist die Auswahl inaktiv
    (User-Entscheid 2026-12-24, siehe mission.md Kernprinzip 5).
-9. **Staging:** Umsetzung in AG1–AG11 gemäß `plan.md`; jede AG einzeln testbar.
+10. **Pixelwertanzeige im HQ Mode (AG12, User-Entscheid 2026-12-24):** Die
+    Werkzeugleisten-Pixelanzeige liest weiterhin das aktuell angezeigte Dokument
+    in voller Präzision (nicht das 8-Bit-Anzeigebild); FPx4 float [0,1] direkt
+    (kein /65535), 16 Bit /65535; Anzeige 0,000–1,000 mit 3 Nachkommastellen
+    in beiden Modi; Mono repliziert R=G=B.
+9. **Staging:** Umsetzung in AG1–AG12 gemäß `plan.md`; jede AG einzeln testbar.
    **AG6 (User-Entscheid 2026-12-24, umgesetzt):** `MainWindow::m_pristine`
    und `MainWindow::m_stretchBase` werden von `QImage` auf
    `std::unique_ptr<ImageDocument>` umgestellt und umbenannt

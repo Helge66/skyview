@@ -51,6 +51,11 @@ Verzeichnis.
     Auflösung); „Speichern unter…" erlaubt wahlfreies Dateiformat +
     Pixelformat (Default Einleseformat; Auflösung unverändert; Pixelformat-
     Auswahl bei nicht unterstützten Formaten inaktiv).
-11. **Querschnitt:** Persistierungs-, Rückfrage- und Shortcut-Regeln
+11. **AG12 Pixelwertanzeige (User-Entscheid 2026-12-24):** Pixelwert unter dem
+    Mauszeiger wird aus dem Dokument gelesen (volle Präzision, nicht aus dem
+    8-Bit-Anzeigebild): FPx4 float [0,1] geclampt (kein /65535), 16 Bit /65535;
+    Anzeige 0,000–1,000 (3 Nachkommastellen) in beiden Modi; Mono R=G=B; bei
+    Autostretch/MTF Werte des angezeigten (gestreckten) Bildes.
+12. **Querschnitt:** Persistierungs-, Rückfrage- und Shortcut-Regeln
     (`../roadmap.md` Querschnitt) bleiben eingehalten; HQ Mode setzt kein
     Dirty-Flag allein durch Einlesen.

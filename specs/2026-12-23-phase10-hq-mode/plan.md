@@ -151,3 +151,18 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   ignorieren pf (8 Bit). „Speichern unter…“: Pixelfomat-Dialog nur wenn das
   Zielformat >1 Pixelformat erlaubt, Default = Einlese-Pixelformat.
 - 16-Bit-Speichern unverändert.
+
+## AG12 — Pixelwertanzeige im HQ Mode
+
+**User-Entscheid 2026-12-24:** Die Pixelwertanzeige (Werkzeugleiste, Phase 7)
+braucht durch den HQ Mode **keine Verhaltensänderung**, das wird hier festgeschrieben:
+
+- Wertequelle bleibt das **aktuell angezeigte Dokument** (`m_current`), nicht das
+  auf 8 Bit gewandelte Anzeige-Zwischenbild — volle Präzision in beiden Modi.
+- FPx4 (HQ an): Float-Wert liegt bereits normiert in [0,1] vor, wird geclampt,
+  **kein /65535**; 16-Bit-Pipeline unverändert (/65535). Skala identisch [0,1].
+- Anzeigeformat unverändert: relativ 0,000–1,000 mit **3 Nachkommastellen** in
+  beiden Modi (User-Entscheid 2026-12-24: 3 Stellen beibehalten).
+- Mono (FPx4 mit repliziertem Kanal): R=G=B=Mono-Wert wie bei Grayscale.
+- Bei aktivem Autostretch/MTF zeigt die Anzeige die Werte des gestreckten
+  Bildes (Status quo Phase 7, User-Entscheid 2026-12-24).
