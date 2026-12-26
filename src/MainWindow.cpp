@@ -243,7 +243,8 @@ MainWindow::MainWindow(QWidget *parent)
     scrollArea->setObjectName(QStringLiteral("imageScrollArea"));
     scrollArea->setWidgetResizable(false);
     scrollArea->setAlignment(Qt::AlignCenter);
-    scrollArea->setBackgroundRole(QPalette::Dark);
+    // Korrektur HGI 
+ //   scrollArea->setBackgroundRole(QPalette::Dark);
     scrollArea->setFrameShape(QFrame::NoFrame); // flach: kein 3D-Rahmen, nahtloser Übergang zur Histogramm-Leiste
     scrollArea->setWidget(m_view);
     m_scrollArea = scrollArea;
