@@ -94,8 +94,8 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int ch
     // Ausgabe bleibt FPx4 (Float verlustfrei, kein /65535).
     if (isFpx4(image.format())) {
         QImage out(image.size(), image.format());
-        const bool useC[3] = {(bool)(channelMask & kChannelR), (bool)(channelMask & kChannelG),
-                              (bool)(channelMask & kChannelB)};
+        const bool useC[3] = {(channelMask & kChannelR) != 0, (channelMask & kChannelG) != 0,
+                              (channelMask & kChannelB) != 0};
         for (int y = 0; y < image.height(); ++y) {
             const float *inLine = reinterpret_cast<const float *>(image.constScanLine(y));
             float *outLine = reinterpret_cast<float *>(out.scanLine(y));
@@ -123,7 +123,8 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int ch
     QImage out(src.size(), src.format());
     const double maxVal = 65535.0;
     // Kanalmaske (konzept §5): nicht ausgewählte Kanäle bleiben unverändert.
-    const bool useC[3] = {channelMask & kChannelR, channelMask & kChannelG, channelMask & kChannelB};
+    const bool useC[3] = {(channelMask & kChannelR) != 0, (channelMask & kChannelG) != 0,
+                          (channelMask & kChannelB) != 0};
 
     for (int y = 0; y < src.height(); ++y) {
         const quint16 *inLine = reinterpret_cast<const quint16 *>(src.constScanLine(y));

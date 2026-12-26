@@ -107,7 +107,8 @@ endif()
 get_target_property(QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
 get_filename_component(QT_BIN_DIR ${QMAKE_EXECUTABLE} DIRECTORY)
 find_program(LRELEASE_EXECUTABLE NAMES lrelease lrelease6
-  HINTS ${QT_BIN_DIR} /usr/lib/qt6/bin
+  HINTS ${QT_BIN_DIR} ${QT_BIN_DIR}/../libexec/bin /usr/lib/qt6/bin
+        /opt/homebrew/opt/qt6/libexec/bin /opt/homebrew/bin
   REQUIRED)
 set(SKYVIEW_TS_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/translations/skyview_de.ts
