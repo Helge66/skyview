@@ -45,7 +45,8 @@ jobs:
           $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
           git clone --depth 1 https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
           & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
-          & "$env:VCPKG_ROOT\vcpkg.exe" install cfitsio:x64-windows tiff:x64-windows libheif:x64-windows libraw:x64-windows
+          # libheif mit x265-Feature: sonst fehlt der HEVC-Encoder und der HEIF-Roundtrip-Test schlägt fehl
+          & "$env:VCPKG_ROOT\vcpkg.exe" install cfitsio:x64-windows tiff:x64-windows "libheif[x265]:x64-windows" libraw:x64-windows
           echo "VCPKG_ROOT=$env:VCPKG_ROOT" >> "$GITHUB_ENV"
 
       - name: CMake konfigurieren (Linux/macOS)
