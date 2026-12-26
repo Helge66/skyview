@@ -126,10 +126,28 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   das Float-Original (volle Präzision), nicht das 8-Bit-Anzeigebild.
 - 16-Bit-Pfad unverändert (weiterhin /65535) — Regressionstest grün.
 
-## AG11 — Speichern im HQ Mode
+## AG11 — Speichern im HQ Mode (verlustfrei + Format-/Pixelformat-Wahl) (umgesetzt)
 
-- Writer erkennen `Format_RGBX32FPx4` und schreiben Float verlustfrei:
-  FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32 — sonst ginge die
-  HQ-Präzision beim Speichern verloren (User-Entscheid 2026-12-23).
-- `ImageIO::save` reicht das FPx4-Bild unverändert an die Writer durch.
+**User-Entscheid 2026-12-24 (Spec-Ergänzung, mission.md Kernprinzip 5):**
+- **Verlustfrei:** Writer erkennen `Format_RGBX32FPx4` und schreiben Float
+  verlustfrei: FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32 — sonst
+  ginge die HQ-Präzision beim Speichern verloren (User-Entscheid 2026-12-23).
+  `ImageIO::save` reicht das FPx4-Bild unverändert an die Writer durch.
+- **„Speichern"** schreibt exakt im **Einleseformat und Pixelformat der
+  Quelldatei** (gleiche Auflösung) — z. B. Float32-FITS bleibt Float32-Datei,
+  auch wenn mit HQ aus intern 16 Bit vorlag (Rückkonvertierung beim Schreiben).
+- **„Speichern unter…"**: Dateiformat wahlfrei (fit, tiff, xisf, heif, jpg, png,
+  bmp, arw); Auflösung und Bildinhalt unverändert (kein Resampling).
+  Zusätzlich wählbares **Pixelformat**, soweit das Format es unterstützt
+  (z. B. FITS 8/16/32/64 Int + 32/64 Float, TIFF 8/16/32 Int + 32 Float,
+  PNG 8/16 Int). **Default = Einleseformat und Einlese-Pixelformat** des Bildes.
+  Ist für das gewählte Dateiformat keine Pixelformat-Wahl möglich (JPEG/BMP/
+  HEIF/ARW nur 8 Bit), ist die Pixelformat-Auswahl **inaktiv**.
+- Umsetzung: `PixelFormat`-Enum (`IImageWriter.h`), `ImageIO::save(doc, path, pf)`
+  mit `supportedPixelFormats()`/`sourcePixelFormat()` (Metadaten `sourceBitDepth`/
+  `sourceDataType`, Fallback FITS-BITPIX); FITS-Writer schreibt BITPIX 8/16/32
+  (unsigned + BZERO) bzw. -32/-64, FPx4 verlustfrei ohne /65535; TIFFWriter
+  (8/16/32 UINT, 32 IEEEFP), XisfWriter (UInt8/16/32, Float32/64); Qt/HEIF/ARW
+  ignorieren pf (8 Bit). „Speichern unter…“: Pixelfomat-Dialog nur wenn das
+  Zielformat >1 Pixelformat erlaubt, Default = Einlese-Pixelformat.
 - 16-Bit-Speichern unverändert.

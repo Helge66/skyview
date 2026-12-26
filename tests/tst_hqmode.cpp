@@ -39,7 +39,11 @@ static QString makeFloatFits(QTemporaryDir &dir, bool mono)
             }
         }
     }
-    ImageDocument doc(img, {}, path);
+    // Phase 10 AG11: Source-Pixelformat float (BITPIX -32) ueber Metadaten
+    QMap<QString, QString> meta;
+    meta.insert(QStringLiteral("sourceBitDepth"), QStringLiteral("32"));
+    meta.insert(QStringLiteral("sourceDataType"), QStringLiteral("float"));
+    ImageDocument doc(img, meta, path);
     ImageIO::save(doc, path);
     return path;
 }

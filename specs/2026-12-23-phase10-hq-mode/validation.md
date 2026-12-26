@@ -43,9 +43,14 @@ Verzeichnis.
 9. **AG10 Clipping (umgesetzt):** Clipping-Overlay wertet FPx4 relativ zu 1.0
    aus (Schwellen % wie eingestellt, intern /1.0); 16-Bit-Pfad weiterhin relativ
    zu 65535.
-10. **AG11 Speichern:** FPx4-Bild speichern (FITS/XISF/TIFF) schreibt Float
+10. **AG11 Speichern (umgesetzt):** FPx4-Bild speichern (FITS/XISF/TIFF) schreibt Float
     verlustfrei (kein /65535); erneutes Laden der gespeicherten Datei liefert
     die gleichen Float-Werte (Roundtrip). 16-Bit-Speichern unverändert.
+    **Format-/Pixelformat-Regel (User-Entscheid 2026-12-24):** „Speichern"
+    schreibt exakt im Einleseformat + Pixelformat der Quelle (gleiche
+    Auflösung); „Speichern unter…" erlaubt wahlfreies Dateiformat +
+    Pixelformat (Default Einleseformat; Auflösung unverändert; Pixelformat-
+    Auswahl bei nicht unterstützten Formaten inaktiv).
 11. **Querschnitt:** Persistierungs-, Rückfrage- und Shortcut-Regeln
     (`../roadmap.md` Querschnitt) bleiben eingehalten; HQ Mode setzt kein
     Dirty-Flag allein durch Einlesen.

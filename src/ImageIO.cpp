@@ -129,7 +129,7 @@ std::unique_ptr<ImageDocument> ImageIO::load(const QString &path, bool hqMode)
     return document;
 }
 
-void ImageIO::save(const ImageDocument &document, const QString &path)
+void ImageIO::save(const ImageDocument &document, const QString &path, PixelFormat pixelFormat)
 {
     const QString format = detectFormat(path);
     if (format.isEmpty())
@@ -153,5 +153,66 @@ void ImageIO::save(const ImageDocument &document, const QString &path)
     else
         throw SkyviewError(QString::fromLatin1(kFunction),
                            QStringLiteral("Speichern in Format '%1' nicht unterstützt").arg(format));
-    writer->save(document, path);
+    // Phase 10 AG11: Ziel-Pixelformat durchreichen (8-Bit-Formate ignorieren es).
+    writer->save(document, path, pixelFormat);
 }
+
+QList<PixelFormat> ImageIO::supportedPixelFormats(const QString &format)
+{
+    // Phase 10 AG11 (User-Entscheid 2026-12-24): nur Formate mit echter Wahl
+    // liefern mehr als ein Pixelformat; sonst ist die Auswahl inaktiv.
+    if (format == QLatin1String("fit"))
+        return {PixelFormat::Int8, PixelFormat::Int16, PixelFormat::Int32,
+                PixelFormat::Float32, PixelFormat::Float64};
+    if (format == QLatin1String("tiff"))
+        return {PixelFormat::Int8, PixelFormat::Int16, PixelFormat::Int32, PixelFormat::Float32};
+    if (format == QLatin1String("xisf"))
+        return {PixelFormat::Int8, PixelFormat::Int16, PixelFormat::Int32,
+                PixelFormat::Float32, PixelFormat::Float64};
+    if (format == QLatin1String("png"))
+        return {PixelFormat::Int8, PixelFormat::Int16};
+    // jpg, bmp, heif, arw: nur 8 Bit — keine Pixelformat-Wahl (inaktiv)
+    return {PixelFormat::Int8};
+}
+
+PixelFormat ImageIO::sourcePixelFormat(const ImageDocument &document)
+{
+    // Phase 10 AG11: Einlese-Pixelformat aus den Loader-Metadaten; Fallback:
+    // FITS-BITPIX aus den Header-Metadaten.
+    const QMap<QString, QString> meta = document.metadata();
+    const int bits = meta.value(QStringLiteral("sourceBitDepth")).toInt();
+    const bool isFloat = meta.value(QStringLiteral("sourceDataType")) == QLatin1String("float");
+    if (bits > 0) {
+        if (isFloat)
+            return bits == 64 ? PixelFormat::Float64 : PixelFormat::Float32;
+        switch (bits) {
+        case 8: return PixelFormat::Int8;
+        case 32: return PixelFormat::Int32;
+        default: return PixelFormat::Int16;
+        }
+    }
+    const QString bitpix = meta.value(QStringLiteral("BITPIX"));
+    if (bitpix == QLatin1String("-64"))
+        return PixelFormat::Float64;
+    if (bitpix == QLatin1String("-32"))
+        return PixelFormat::Float32;
+    if (bitpix == QLatin1String("8"))
+        return PixelFormat::Int8;
+    if (bitpix == QLatin1String("32") || bitpix == QLatin1String("64"))
+        return PixelFormat::Int32;
+    return PixelFormat::Int16;
+}
+
+QString ImageIO::pixelFormatName(PixelFormat pf)
+{
+    switch (pf) {
+    case PixelFormat::Int8: return QStringLiteral("8 Bit Int");
+    case PixelFormat::Int16: return QStringLiteral("16 Bit Int");
+    case PixelFormat::Int32: return QStringLiteral("32 Bit Int");
+    case PixelFormat::Float32: return QStringLiteral("32 Bit Float");
+    case PixelFormat::Float64: return QStringLiteral("64 Bit Float");
+    case PixelFormat::Source: return QStringLiteral("Wie eingelesen");
+    }
+    return QString();
+}
+

@@ -488,7 +488,12 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   16 Bit). Auflösung = Auflösung der Quelle (keine Neuberechnung).
 - **Speichern:** Writer (FITS/XISF/TIFF) erkennen `Format_RGBX32FPx4` und
   schreiben Float verlustfrei zurück (z. B. FITS BITPIX -32 ohne /65535)
-  (User-Entscheid 2026-12-23).
+  (User-Entscheid 2026-12-23). **„Speichern"** schreibt exakt im Einleseformat
+  und Pixelformat der Quelldatei (gleiche Auflösung); **„Speichern unter…"**
+  ist wahlfrei in allen unterstützten Dateiformaten mit wählbarem Pixelformat
+  möglich (Default Einleseformat; bei nicht unterstützten Formaten Auswahl
+  inaktiv; kein Resampling) — User-Entscheid 2026-12-24, siehe mission.md
+  Kernprinzip 5.
 - Umsetzung stufenweise in AGs (siehe Detail-Spec): AG1 Lesen ≤16 Bit, HQ an;
   AG2 Lesen >16 Bit, HQ aus; AG3 Lesen+Anzeigen ≤16 Bit, HQ an; AG4 Lesen+
   Anzeigen >16 Bit, HQ aus; AG5 Lesen+Anzeigen >16 Bit, HQ an (Float-Pfad +

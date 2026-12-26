@@ -7,6 +7,7 @@
 #include <QMainWindow>
 
 #include "MtfStretch.h" // Phase 4: MTF-Parameter
+#include "IImageWriter.h" // Phase 10 AG11: PixelFormat für saveTo
 
 class IImageLoader;
 class ImageDocument;
@@ -41,9 +42,10 @@ public:
     bool openFile(const QString &path);
 
     // Speichert das aktuelle Bild (AG3/AG6). saveTo(path) mit Überschreib-Rückfrage.
+    // Phase 10 AG11: pixelFormat = Ziel-Pixelformat (Default Source = Einlese-Pixelformat).
     bool save();
     bool saveAs();
-    bool saveTo(const QString &path);
+    bool saveTo(const QString &path, PixelFormat pixelFormat = PixelFormat::Source);
 
     // Arbeitsverzeichnis (AG4): Verzeichnis der zuletzt geöffneten Datei.
     QString workingDirectory() const { return m_workingDir; }

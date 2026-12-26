@@ -51,6 +51,14 @@ sowie `plan.md` und `validation.md` in diesem Verzeichnis.
    Clipping (AG10) funktionieren in beiden Modi (16 Bit und Float).
 8. **Speichern:** Writer schreiben FPx4 verlustfrei als Float zurück
    (FITS BITPIX -32 ohne /65535, XISF float, TIFF Float32).
+   **„Speichern"** schreibt exakt im Einleseformat und Pixelformat der
+   Quelldatei (gleiche Auflösung; User-Entscheid 2026-12-24). **„Speichern
+   unter…"** ist wahlfrei in allen unterstützten Dateiformaten möglich
+   (fit, tiff, xisf, heif, jpg, png, bmp, arw) mit wählbarem Pixelformat,
+   soweit das Format es unterstützt; Auflösung/Bildinhalt unverändert (kein
+   Resampling); Default = Einleseformat/-pixelformat; bei nicht möglicher
+   Pixelformat-Wahl (z. B. JPEG nur 8 Bit) ist die Auswahl inaktiv
+   (User-Entscheid 2026-12-24, siehe mission.md Kernprinzip 5).
 9. **Staging:** Umsetzung in AG1–AG11 gemäß `plan.md`; jede AG einzeln testbar.
    **AG6 (User-Entscheid 2026-12-24, umgesetzt):** `MainWindow::m_pristine`
    und `MainWindow::m_stretchBase` werden von `QImage` auf

@@ -1,10 +1,13 @@
 #include "XisfWriter.h"
 
+#include <cstring>
+
 #include <QCoreApplication>
 #include <QFile>
 #include <QXmlStreamWriter>
 
 #include "ImageDocument.h"
+#include "ImageIO.h"
 #include "SkyviewError.h"
 
 namespace {
@@ -17,11 +20,35 @@ constexpr qint64 kDataOffset = 16 + kHeaderSize;
 
 void XisfWriter::save(const ImageDocument &document, const QString &path)
 {
+    save(document, path, PixelFormat::Source);
+}
+
+void XisfWriter::save(const ImageDocument &document, const QString &path, PixelFormat pf)
+{
+    // Phase 10 AG11: Ziel-Pixelformat; Source = Einlese-Pixelformat (Metadaten).
+    if (pf == PixelFormat::Source)
+        pf = ImageIO::sourcePixelFormat(document);
+    QString sampleFormat;
+    QString bounds;
+    int bytesPerSample = 2;
+    switch (pf) {
+    case PixelFormat::Int8: sampleFormat = QStringLiteral("UInt8"); bounds = QStringLiteral("0:255"); bytesPerSample = 1; break;
+    case PixelFormat::Int32: sampleFormat = QStringLiteral("UInt32"); bounds = QStringLiteral("0:4294967295"); bytesPerSample = 4; break;
+    case PixelFormat::Float32: sampleFormat = QStringLiteral("Float32"); bounds = QStringLiteral("0:1"); bytesPerSample = 4; break;
+    case PixelFormat::Float64: sampleFormat = QStringLiteral("Float64"); bounds = QStringLiteral("0:1"); bytesPerSample = 8; break;
+    case PixelFormat::Int16:
+    case PixelFormat::Source: sampleFormat = QStringLiteral("UInt16"); bounds = QStringLiteral("0:65535"); bytesPerSample = 2; break;
+    }
     // 16-Bit-Pipeline: verlustfrei als UInt16 schreiben (kein 8-Bit-Crush).
-    const QImage image = document.image().convertToFormat(QImage::Format_RGBX64);
+    // FPx4 bleibt unverändert (Float verlustfrei bei Float32/Float64).
+    QImage image = document.image();
+    const bool isFloat = image.format() == QImage::Format_RGBX32FPx4
+                         || image.format() == QImage::Format_RGBA32FPx4;
+    if (!isFloat && !imageIsGray(image))
+        image = image.convertToFormat(QImage::Format_RGBX64);
     const int w = image.width();
     const int h = image.height();
-    const qint64 dataSize = static_cast<qint64>(w) * h * 3 * 2;
+    const qint64 dataSize = static_cast<qint64>(w) * h * 3 * bytesPerSample;
 
     QString xml;
     {
@@ -33,8 +60,8 @@ void XisfWriter::save(const ImageDocument &document, const QString &path)
         xw.writeAttribute(QStringLiteral("xmlns"), QStringLiteral("http://www.pixinsight.com/xisf"));
         xw.writeStartElement(QStringLiteral("Image"));
         xw.writeAttribute(QStringLiteral("geometry"), QStringLiteral("%1:%2:3").arg(w).arg(h));
-        xw.writeAttribute(QStringLiteral("sampleFormat"), QStringLiteral("UInt16"));
-        xw.writeAttribute(QStringLiteral("bounds"), QStringLiteral("0:65535"));
+        xw.writeAttribute(QStringLiteral("sampleFormat"), sampleFormat);
+        xw.writeAttribute(QStringLiteral("bounds"), bounds);
         xw.writeAttribute(QStringLiteral("colorSpace"), QStringLiteral("RGB"));
         xw.writeAttribute(QStringLiteral("location"),
                           QStringLiteral("attachment:%1:%2").arg(kDataOffset).arg(dataSize));
@@ -65,18 +92,51 @@ void XisfWriter::save(const ImageDocument &document, const QString &path)
     if (xmlBytes.size() < kHeaderSize)
         file.write(QByteArray(static_cast<int>(kHeaderSize - xmlBytes.size()), '\0'));
 
-    // Ebenen getrennt (R, G, B), 16 Bit pro Sample (little-endian), wie im XISF-Standard.
+    // Ebenen getrennt (R, G, B), little-endian, bytesPerSample je Pixelformat (XISF-Standard).
     QByteArray data(static_cast<int>(dataSize), '\0');
     const qint64 planeSize = static_cast<qint64>(w) * h;
     for (int y = 0; y < h; ++y) {
-        const quint16 *src = reinterpret_cast<const quint16 *>(image.constScanLine(y));
         for (int x = 0; x < w; ++x) {
             const qint64 base = static_cast<qint64>(y) * w + x;
-            const quint16 rgb[3] = {src[4 * x + 0], src[4 * x + 1], src[4 * x + 2]};
             for (int c = 0; c < 3; ++c) {
+                const double v = channel01(image, x, y, c);
                 const qint64 idx = base + c * planeSize;
-                data[2 * idx] = static_cast<char>(rgb[c] & 0xFF);
-                data[2 * idx + 1] = static_cast<char>((rgb[c] >> 8) & 0xFF);
+                qint64 off = bytesPerSample * idx;
+                switch (pf) {
+                case PixelFormat::Int8: {
+                    const quint8 b = static_cast<quint8>(qRound(v * 255.0));
+                    data[off] = static_cast<char>(b);
+                    break;
+                }
+                case PixelFormat::Int32: {
+                    const quint32 u = static_cast<quint32>(qRound(v * 4294967295.0));
+                    for (int k = 0; k < 4; ++k)
+                        data[off + k] = static_cast<char>((u >> (8 * k)) & 0xFF);
+                    break;
+                }
+                case PixelFormat::Float32: {
+                    const float f = static_cast<float>(v);
+                    quint32 u;
+                    memcpy(&u, &f, 4);
+                    for (int k = 0; k < 4; ++k)
+                        data[off + k] = static_cast<char>((u >> (8 * k)) & 0xFF);
+                    break;
+                }
+                case PixelFormat::Float64: {
+                    const double d = v;
+                    quint64 u;
+                    memcpy(&u, &d, 8);
+                    for (int k = 0; k < 8; ++k)
+                        data[off + k] = static_cast<char>((u >> (8 * k)) & 0xFF);
+                    break;
+                }
+                default: { // UInt16
+                    const quint16 u = static_cast<quint16>(qRound(v * 65535.0));
+                    data[2 * idx] = static_cast<char>(u & 0xFF);
+                    data[2 * idx + 1] = static_cast<char>((u >> 8) & 0xFF);
+                    break;
+                }
+                }
             }
         }
     }

@@ -32,6 +32,18 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    (Bildpixel/Pixelformat) zeigt **Auflösung und Bittiefe/Datentyp der
    eingelesenen Quelldatei** — auch wenn intern mit einer anderen Bittiefe
    gearbeitet wird (z. B. 8-Bit-JPEG intern 16 Bit → Anzeige „8 Bit Int").
+   Präzisierung (2026-12-24, Speichern): **„Speichern"** schreibt die Bilddaten
+   verlustfrei **exakt im Einleseformat und Pixelformat der Quelldatei**
+   (gleiche Auflösung); liegt intern eine andere Bittiefe vor (z. B.
+   Float32-Quelle mit HQ aus → intern 16 Bit), wird beim Schreiben in das
+   Quell-Pixelformat konvertiert. **„Speichern unter…"** erlaubt die wahlfreie
+   Speicherung in allen unterstützten Dateiformaten (fit, tiff, xisf, heif, jpg,
+   png, bmp, arw) mit wählbarem Pixelformat (z. B. 16 Bit Int, 32 Bit Float),
+   soweit das gewählte Format es unterstützt — Auflösung und Bildinhalt bleiben
+   unverändert (kein Resampling). Default ist immer das Einleseformat und
+   Einlese-Pixelformat des Bildes; ist für ein Dateiformat keine Pixelformat-Wahl
+   möglich (z. B. JPEG/BMP/HEIF/ARW nur 8 Bit), ist die Auswahl **inaktiv**
+   (User-Entscheid 2026-12-24).
    Präzisierung (2026-12-17): Die 16-Bit-Pipeline quantisiert jede Streck-Ausgabe
    auf 16-Bit-Ganzzahlen; **iteratives Strecken auf Basis dieser Ganzzahlen
    führt zu Qualitätsverlusten durch die Auflösungsbegrenzung** (die

@@ -8,6 +8,9 @@
 #include <QGuiApplication>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFont>
 #include <QHBoxLayout>
@@ -1533,10 +1536,41 @@ bool MainWindow::saveAs()
         this, tr("Bilddatei speichern"), m_workingDir, ImageIO::loadFilter());
     if (path.isEmpty())
         return false;
-    return saveTo(path);
+    // Phase 10 AG11 (User-Entscheid 2026-12-24): „Speichern unter…" — wahlfreies
+    // Dateiformat (über den Dialog-Filter) + wählbares Pixelformat, soweit das
+    // Format es unterstützt; Default = Einlese-Pixelformat. Bei nur einem
+    // möglichen Pixelformat ist die Auswahl inaktiv (kein Dialog).
+    PixelFormat pf = PixelFormat::Source;
+    const QString format = ImageIO::detectFormat(path);
+    const QList<PixelFormat> options = ImageIO::supportedPixelFormats(format);
+    if (options.size() > 1) {
+        QDialog dlg(this);
+        dlg.setWindowTitle(tr("Pixelformat wählen"));
+        auto *layout = new QVBoxLayout(&dlg);
+        auto *label = new QLabel(tr("Pixelformat für %1:").arg(QFileInfo(path).fileName()), &dlg);
+        auto *combo = new QComboBox(&dlg);
+        const PixelFormat srcPf = ImageIO::sourcePixelFormat(*m_current);
+        int defaultIndex = 0;
+        for (PixelFormat p : options) {
+            combo->addItem(ImageIO::pixelFormatName(p), static_cast<int>(p));
+            if (p == srcPf)
+                defaultIndex = combo->count() - 1; // Default: Einlese-Pixelformat
+        }
+        combo->setCurrentIndex(defaultIndex);
+        auto *btnBox = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+        connect(btnBox, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+        connect(btnBox, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+        layout->addWidget(label);
+        layout->addWidget(combo);
+        layout->addWidget(btnBox);
+        if (dlg.exec() != QDialog::Accepted)
+            return false; // abgebrochen
+        pf = static_cast<PixelFormat>(combo->currentData().toInt());
+    }
+    return saveTo(path, pf);
 }
 
-bool MainWindow::saveTo(const QString &path)
+bool MainWindow::saveTo(const QString &path, PixelFormat pixelFormat)
 {
     if (!m_current)
         return false;
@@ -1551,7 +1585,9 @@ bool MainWindow::saveTo(const QString &path)
     }
     BusyCursor busy; // Schreiben: Anwender kann das Programm nicht bedienen
     try {
-        ImageIO::save(*m_current, path);
+        // Phase 10 AG11: „Speichern" (save()) verwendet Default Source = Einleseformat
+        // + Einlese-Pixelformat der Quelldatei (gleiche Auflösung).
+        ImageIO::save(*m_current, path, pixelFormat);
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         return false;

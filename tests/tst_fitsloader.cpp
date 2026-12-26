@@ -85,7 +85,11 @@ void TestFitsLoader::floatFitsRoundtripNotBlack()
     QImage img(2, 1, QImage::Format_Grayscale16);
     reinterpret_cast<quint16 *>(img.scanLine(0))[0] = 983;   // ~0.015
     reinterpret_cast<quint16 *>(img.scanLine(0))[1] = 32768; // ~0.5
-    ImageDocument doc(img, {}, QStringLiteral("t.fit"));
+    // Phase 10 AG11: Source-Pixelformat ueber Metadaten -> float (BITPIX -32)
+    QMap<QString, QString> meta;
+    meta.insert(QStringLiteral("sourceBitDepth"), QStringLiteral("32"));
+    meta.insert(QStringLiteral("sourceDataType"), QStringLiteral("float"));
+    ImageDocument doc(img, meta, QStringLiteral("t.fit"));
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString path = dir.filePath(QStringLiteral("stretched.fit"));

@@ -28,6 +28,10 @@ private slots:
     void roundtrip();
     void unsupportedFormatThrows();
     void dirtyFlagLogic();
+    void fpx4RoundtripFitFloatLossless();   // Phase 10 AG11: FPx4 -> FITS Float verlustfrei
+    void saveUsesSourcePixelFormat();      // Phase 10 AG11: Speichern = Einlese-Pixelformat
+    void tiffFloat32Roundtrip();            // Phase 10 AG11: TIFF Float32 verlustfrei
+    void supportedPixelFormatsPerFormat();   // Phase 10 AG11: Auswahl je Dateiformat
     void jpgSavedAtMaxQuality();
 };
 
@@ -166,6 +170,102 @@ void TestImageIO::dirtyFlagLogic()
         QVERIFY2(filter.contains(QLatin1String(ext)), ext);
     QVERIFY(filter.contains(QStringLiteral(";;")));
     QVERIFY(filter.contains(QStringLiteral("Alle Dateien (*)")));
+}
+
+void TestImageIO::fpx4RoundtripFitFloatLossless()
+{
+    // Phase 10 AG11: FPx4-Dokument als FITS speichern -> Float verlustfrei (kein /65535),
+    // Roundtrip liefert die gleichen Float-Werte.
+    QImage img(3, 2, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    const float vals[12] = {0.0f, 0.25f, 0.5f, 1.0f, 0.1f, 0.9f, 0.33f, 0.66f, 0.123f, 0.456f, 0.789f, 1.0f};
+    for (int i = 0; i < 12; ++i)
+        px[i] = vals[i];
+    float *px1 = reinterpret_cast<float *>(img.scanLine(1));
+    for (int i = 0; i < 12; ++i)
+        px1[i] = vals[i] * 0.5f;
+    QMap<QString, QString> meta;
+    meta.insert(QStringLiteral("sourceBitDepth"), QStringLiteral("32"));
+    meta.insert(QStringLiteral("sourceDataType"), QStringLiteral("float"));
+    meta.insert(QStringLiteral("ROWORDER"), QStringLiteral("TOP-DOWN")); // keine vertikale Spiegelung
+    ImageDocument doc(img, meta, QStringLiteral("hq.fit"), QStringLiteral("fit"));
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString target = dir.filePath(QStringLiteral("hq-out.fit"));
+    ImageIO::save(doc, target, PixelFormat::Source); // Source = 32 Bit Float
+    QVERIFY(QFileInfo::exists(target));
+
+    auto re = ImageIO::load(target, /*hqMode=*/true);
+    QVERIFY(re != nullptr);
+    QCOMPARE(re->image().format(), QImage::Format_RGBX32FPx4);
+    const float *r0 = reinterpret_cast<const float *>(re->image().constScanLine(0));
+    for (int i = 0; i < 12; ++i) {
+        if (i % 4 == 3)
+            continue; // X/Alpha wird nicht gespeichert (Reload setzt 1.0)
+        QVERIFY(qAbs(double(r0[i]) - double(vals[i])) < 1e-6);
+    }
+}
+
+void TestImageIO::saveUsesSourcePixelFormat()
+{
+    // Phase 10 AG11: „Speichern" ins Quellformat schreibt das Einlese-Pixelformat.
+    // 16-Bit-TIFF-Quelle -> Speichern als .tiff mit Source = 16 Bit (nicht Float32).
+    auto doc = ImageIO::load(testData(QStringLiteral("linear-rgb-16i.tiff")));
+    QVERIFY(doc != nullptr);
+    QCOMPARE(ImageIO::sourcePixelFormat(*doc), PixelFormat::Int16);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString target = dir.filePath(QStringLiteral("out.tiff"));
+    ImageIO::save(*doc, target, PixelFormat::Source);
+    auto re = ImageIO::load(target);
+    QVERIFY(re != nullptr);
+    QCOMPARE(re->image().format(), QImage::Format_RGBX64);
+    QCOMPARE(ImageIO::sourcePixelFormat(*re), PixelFormat::Int16);
+    // Pixelwerte identisch (16-Bit-Roundtrip verlustfrei)
+    QCOMPARE(re->image().size(), doc->image().size());
+    QVERIFY(memcmp(re->image().constScanLine(0), doc->image().constScanLine(0),
+                   doc->image().bytesPerLine()) == 0);
+}
+
+void TestImageIO::tiffFloat32Roundtrip()
+{
+    // Phase 10 AG11: FPx4 als TIFF Float32 speichern -> verlustfrei.
+    QImage img(2, 2, QImage::Format_RGBX32FPx4); // Zeile = 2 px * 4 floats = 8 floats
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    const float vals[8] = {0.0f, 0.25f, 0.5f, 1.0f, 0.75f, 0.125f, 0.625f, 1.0f};
+    for (int i = 0; i < 8; ++i)
+        px[i] = vals[i];
+    float *px1 = reinterpret_cast<float *>(img.scanLine(1));
+    const float vals1[8] = {0.333f, 0.667f, 0.111f, 1.0f, 0.999f, 0.001f, 0.5f, 0.5f};
+    for (int i = 0; i < 8; ++i)
+        px1[i] = vals1[i];
+    ImageDocument doc(img, {}, QStringLiteral("f.tiff"), QStringLiteral("tiff"));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString target = dir.filePath(QStringLiteral("f32.tiff"));
+    ImageIO::save(doc, target, PixelFormat::Float32);
+    auto re = ImageIO::load(target, /*hqMode=*/true); // Float32-TIFF mit HQ an -> FPx4
+    QVERIFY(re != nullptr);
+    QCOMPARE(re->image().format(), QImage::Format_RGBX32FPx4);
+    const float *r0 = reinterpret_cast<const float *>(re->image().constScanLine(0));
+    for (int i = 0; i < 8; ++i)
+        QVERIFY(qAbs(double(r0[i]) - double(vals[i])) < 1e-6);
+}
+
+void TestImageIO::supportedPixelFormatsPerFormat()
+{
+    // Phase 10 AG11: Formate mit Wahl liefern >1 Pixelformat, 8-Bit-Formate genau 1 (inaktiv).
+    QVERIFY(ImageIO::supportedPixelFormats(QStringLiteral("fit")).size() > 1);
+    QVERIFY(ImageIO::supportedPixelFormats(QStringLiteral("tiff")).size() > 1);
+    QVERIFY(ImageIO::supportedPixelFormats(QStringLiteral("xisf")).size() > 1);
+    QCOMPARE(ImageIO::supportedPixelFormats(QStringLiteral("png")).size(), 2);
+    QCOMPARE(ImageIO::supportedPixelFormats(QStringLiteral("jpg")).size(), 1);
+    QCOMPARE(ImageIO::supportedPixelFormats(QStringLiteral("bmp")).size(), 1);
+    QCOMPARE(ImageIO::supportedPixelFormats(QStringLiteral("heif")).size(), 1);
+    QCOMPARE(ImageIO::supportedPixelFormats(QStringLiteral("arw")).size(), 1);
+    QCOMPARE(ImageIO::pixelFormatName(PixelFormat::Int16), QStringLiteral("16 Bit Int"));
+    QCOMPARE(ImageIO::pixelFormatName(PixelFormat::Float32), QStringLiteral("32 Bit Float"));
 }
 
 QTEST_GUILESS_MAIN(TestImageIO)

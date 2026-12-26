@@ -8,4 +8,6 @@ class XisfWriter : public IImageWriter
 {
 public:
     void save(const ImageDocument &document, const QString &path) override;
+    // Phase 10 AG11: Pixelformat UInt8/UInt16/UInt32/Float32/Float64.
+    void save(const ImageDocument &document, const QString &path, PixelFormat pf) override;
 };
