@@ -59,17 +59,21 @@ jobs:
         shell: pwsh
         run: |
           # Nicht auf GITHUB_ENV verlassen: VCPKG_ROOT lokal aus RUNNER_TEMP neu setzen
-          # (Cross-Step-Env kam als leer an), choco-bin für Ninja in den PATH hängen.
+          # (Cross-Step-Env kam als leer an). Qt6 (aqtinstall) liegt unter C:\Qt —
+          # CMAKE_PREFIX_PATH lokal setzen. VS-Generator statt Ninja: Qt6 msvc2022_64
+          # ist nur mit MSVC (cl.exe) linkbar, nicht mit MinGW.
           $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
-          $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
-          # Qt6 (aqtinstall) liegt unter C:\Qt — CMAKE_PREFIX_PATH aus GITHUB_ENV
-          # kommt im pwsh-Schritt nicht an, daher lokal setzen:
           $env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
-          cmake -S . -B build -G Ninja `
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
+        if: runner.os == 'Windows'
+        run: cmake --build build --config Debug
+
+      - name: Build (Linux/macOS)
+        if: runner.os != 'Windows'
         run: cmake --build build
 
       - name: Unit-Tests ausführen (CTest)
