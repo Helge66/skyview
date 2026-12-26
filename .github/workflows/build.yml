@@ -58,18 +58,12 @@ jobs:
         if: runner.os == 'Windows'
         shell: cmd
         run: |
-          rem MSVC-Developer-Umgebung laden: Qt6 msvc2022_64 und vcpkg-MSVC-Builds
-          rem sind nur mit cl.exe linkbar, nicht mit MinGW (Ninja allein pickt MinGW).
-          for %%E in (Enterprise Professional Community) do (
-            if exist "C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvarsall.bat" (
-              call "C:\Program Files\Microsoft Visual Studio\2022\%%E\VC\Auxiliary\Build\vcvarsall.bat" x64
-              goto :vcvars_done
-            )
-          )
-          :vcvars_done
+          rem MSVC-Developer-Umgebung laden (vswhere -> vcvarsall): Qt6 msvc2022_64 und
+          rem vcpkg-MSVC-Builds sind nur mit cl.exe linkbar, nicht mit MinGW.
+          for /f "usebackq delims=" %%V in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%V\VC\Auxiliary\Build\vcvarsall.bat" x64
           set VCPKG_ROOT=%RUNNER_TEMP%\vcpkg
           set CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
-          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows
+          cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
         run: cmake --build build
