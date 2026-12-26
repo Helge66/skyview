@@ -107,7 +107,7 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   Kanalmaske wie gehabt, Histogramm rechnet FPx4 direkt).
 - 16-Bit-Pfad unverändert (Regressionstests grün).
 
-## AG9 — MTF-Histogrammtransformation HQ an/aus (umgesetzt)
+## AG9 — nMTF-Histogrammtransformatio HQ an/aus (umgesetzt)
 
 - `MtfStretch::applyToImage` für FPx4: Float-Pfad in [0,1] (statt quint16/65535);
   `estimateAuto`/`estimateAutoLinked` mit Float-Perzentilen. Umsetzung: FPx4
@@ -117,11 +117,14 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   (Tests: FPx4-Stretch in [0,1], Kanalmaske, Float-Perzentilen; 16-Bit-Pfad
   unverändert, Regressionstests grün).
 
-## AG10 — Clipping HQ an/aus
+## AG10 — Clipping HQ an/aus (umgesetzt)
 
 - `ImageView::applyClipping` für FPx4: Schwellen als Anteil von **1.0**
   statt 65535 (Prozentwerte aus den Einstellungen bleiben %, intern /1.0).
-- 16-Bit-Pfad unverändert (weiterhin /65535).
+  Umsetzung: eigener FPx4-Zweig (Float-Schwellen direkt gegen `blackFrac`/
+  `whiteFrac`, Ausgabe RGBX64); `paintEvent` übergibt bei FPx4 + RGB-Ansicht
+  das Float-Original (volle Präzision), nicht das 8-Bit-Anzeigebild.
+- 16-Bit-Pfad unverändert (weiterhin /65535) — Regressionstest grün.
 
 ## AG11 — Speichern im HQ Mode
 

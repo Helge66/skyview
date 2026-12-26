@@ -78,6 +78,7 @@ public:
     // Weißpunkt > whiteFrac. Markierung: blau = Schwarzpunkt, rot = Weißpunkt.
     // Auswertung am ANGEZEIGTEN Bild (Revidierung 2026-12-18: unterstützt
     // manuelles MTF-Stretching und Autostretch gleichermaßen).
+    // Phase 10 AG10: FPx4 — Schwellen als Anteil von 1.0 (Float [0,1]).
     void setClipping(bool on, double blackFrac, double whiteFrac);
     bool clipping() const { return m_clippingOn; }
     static QImage applyClipping(const QImage &src, double blackFrac, double whiteFrac);

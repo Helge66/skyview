@@ -168,6 +168,32 @@ void ImageView::setClipping(bool on, double blackFrac, double whiteFrac)
 
 QImage ImageView::applyClipping(const QImage &src, double blackFrac, double whiteFrac)
 {
+    // Phase 10 AG10: FPx4 — Schwellen als Anteil von 1.0 (Float-Wertebereich
+    // [0,1] statt 65535); Prozentwerte aus den Einstellungen bleiben %, intern /1.0.
+    if (src.format() == QImage::Format_RGBX32FPx4 || src.format() == QImage::Format_RGBA32FPx4) {
+        QImage img(src.size(), QImage::Format_RGBX64);
+        for (int y = 0; y < src.height(); ++y) {
+            const float *in = reinterpret_cast<const float *>(src.constScanLine(y));
+            QRgba64 *line = reinterpret_cast<QRgba64 *>(img.scanLine(y));
+            for (int x = 0; x < src.width(); ++x) {
+                const double r = in[x * 4 + 0], g = in[x * 4 + 1], b = in[x * 4 + 2];
+                const double mx = qMax(r, qMax(g, b));
+                const double mn = qMin(r, qMin(g, b));
+                if (mx > whiteFrac)
+                    line[x] = QRgba64::fromRgba64(65535, 0, 0, 65535);   // Weißpunkt: rot
+                else if (mn < blackFrac)
+                    line[x] = QRgba64::fromRgba64(0, 0, 65535, 65535);   // Schwarzpunkt: blau
+                else {
+                    auto to16 = [](double v) {
+                        v = v < 0.0 ? 0.0 : (v > 1.0 ? 1.0 : v);
+                        return quint16(qRound(v * 65535.0));
+                    };
+                    line[x] = QRgba64::fromRgba64(to16(r), to16(g), to16(b), 65535);
+                }
+            }
+        }
+        return img;
+    }
     // Schwellen absolut bezogen auf 16-Bit-Max (65535), Defaults < 0,05 % / > 99 %.
     // Auswertung am angezeigten Bild (Revidierung 2026-12-18): Clipping soll das
     // manuelle und automatische Strecken unterstützen, nicht nur das Original.
@@ -283,9 +309,15 @@ void ImageView::paintEvent(QPaintEvent *)
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     if (m_clippingOn) {
         // Phase 6 AG5: Clipping-Overlay (gecachter Markierungs-Layer), Auswertung
-        // am angezeigten Bild (2026-12-18)
+        // am angezeigten Bild (2026-12-18). Phase 10 AG10: Bei FPx4 und RGB-Ansicht
+        // das Float-Original übergeben (volle Präzision, Schwellen /1.0) —
+        // nicht das auf 8 Bit konvertierte Anzeigebild.
         if (m_clipDirty) {
-            m_clipCache = applyClipping(display, m_blackFrac, m_whiteFrac);
+            const QImage &srcImg = m_current->image();
+            const bool fpx4 = srcImg.format() == QImage::Format_RGBX32FPx4
+                              || srcImg.format() == QImage::Format_RGBA32FPx4;
+            m_clipCache = applyClipping(fpx4 && m_channel == Channel::RGB ? srcImg : display,
+                                        m_blackFrac, m_whiteFrac);
             m_clipDirty = false;
         }
         painter.drawImage(rect(), m_clipCache);

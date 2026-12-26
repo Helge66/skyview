@@ -37,6 +37,7 @@ private slots:
     void zoomPercentLabel();        // Phase 6 AG4
     void clippingMarksThresholdPixels(); // Phase 6 AG5
     void clippingEvaluatedOnDisplayedImage(); // 2026-12-18: Clipping am angezeigten Bild auswerten
+    void clippingFpx4ThresholdsRelativeToOne(); // Phase 10 AG10: FPx4-Schwellen /1.0
     void resetZoomRestoresFit();
     void channelSwitchDoesNotTouchDocument();
     void scrollbarsOnlyOnOverflowAxes();
@@ -302,6 +303,35 @@ void TestImageView::clippingEvaluatedOnDisplayedImage()
     const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
     QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));        // blau (Anzeige 0)
     QCOMPARE(line[1], QRgba64::fromRgba64(50000, 50000, 50000, 65535)); // unmarkiert
+}
+
+void TestImageView::clippingFpx4ThresholdsRelativeToOne()
+{
+    // Phase 10 AG10: FPx4 — Schwellen als Anteil von 1.0 (nicht 65535).
+    // Defaults: Schwarzpunkt < 0,05 %, Weißpunkt > 99 % — bei Float [0,1] direkt.
+    QImage img(4, 1, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    px[0] = 0.0f;  px[1] = 0.0f;  px[2] = 0.0f;  px[3] = 1.0f;  // Pixel 0: schwarz -> blau
+    px[4] = 0.5f;  px[5] = 0.5f;  px[6] = 0.5f;  px[7] = 1.0f;  // Pixel 1: Mitte -> unmarkiert
+    px[8] = 0.995f; px[9] = 0.995f; px[10] = 0.995f; px[11] = 1.0f; // Pixel 2: > 0,99 -> rot
+    px[12] = 0.001f; px[13] = 0.001f; px[14] = 0.001f; px[15] = 1.0f; // Pixel 3: < 0,0005? nein: 0,001 > 0,0005 -> unmarkiert
+
+    const QImage out = ImageView::applyClipping(img, 0.0005, 0.99);
+    QCOMPARE(out.format(), QImage::Format_RGBX64);
+    const QRgba64 *line = reinterpret_cast<const QRgba64 *>(out.scanLine(0));
+    QCOMPARE(line[0], QRgba64::fromRgba64(0, 0, 65535, 65535));          // blau
+    QCOMPARE(line[1], QRgba64::fromRgba64(32768, 32768, 32768, 65535));  // 0,5 -> 32768 unmarkiert
+    QCOMPARE(line[2], QRgba64::fromRgba64(65535, 0, 0, 65535));          // rot
+    QCOMPARE(line[3], QRgba64::fromRgba64(66, 66, 66, 65535));            // 0,001 -> ~66 unmarkiert
+
+    // 16-Bit-Pfad unverändert: gleiche Fractions auf 65535 bezogen
+    QImage g(2, 1, QImage::Format_Grayscale16);
+    reinterpret_cast<quint16 *>(g.scanLine(0))[0] = 0;
+    reinterpret_cast<quint16 *>(g.scanLine(0))[1] = 65535;
+    const QImage outG = ImageView::applyClipping(g, 0.0005, 0.99);
+    const QRgba64 *gl = reinterpret_cast<const QRgba64 *>(outG.scanLine(0));
+    QCOMPARE(gl[0], QRgba64::fromRgba64(0, 0, 65535, 65535));
+    QCOMPARE(gl[1], QRgba64::fromRgba64(65535, 0, 0, 65535));
 }
 
 void TestImageView::resetZoomRestoresFit()

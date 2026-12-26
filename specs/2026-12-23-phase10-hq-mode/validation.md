@@ -40,8 +40,9 @@ Verzeichnis.
    [0,1], 256/65536 Bins, Mono eine Linie); 16-Bit-Histogramm unverändert.
 8. **AG9 MTF:** Manuelle/iterative MTF und Autostretch liefern auf FPx4-Bildern
    plausible Float-Ergebnisse in [0,1]; auf 16-Bit-Bildern unverändert.
-9. **AG10 Clipping:** Clipping-Overlay wertet FPx4 relativ zu 1.0 aus
-   (Schwellen % wie eingestellt); 16-Bit-Pfad weiterhin relativ zu 65535.
+9. **AG10 Clipping (umgesetzt):** Clipping-Overlay wertet FPx4 relativ zu 1.0
+   aus (Schwellen % wie eingestellt, intern /1.0); 16-Bit-Pfad weiterhin relativ
+   zu 65535.
 10. **AG11 Speichern:** FPx4-Bild speichern (FITS/XISF/TIFF) schreibt Float
     verlustfrei (kein /65535); erneutes Laden der gespeicherten Datei liefert
     die gleichen Float-Werte (Roundtrip). 16-Bit-Speichern unverändert.
