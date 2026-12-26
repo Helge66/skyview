@@ -38,8 +38,10 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   `restoreOverrideCursor`).
 - **Plattform-Theme & Color Scheme:** Die GUI übernimmt Themes/Stil und
   Color Scheme des Users (Linux (Ubuntu etc.), Windows, macOS) über das
-  Qt-Standardverhalten — kein `setStyle`/eigenes Stylesheet; nur der
-  Bildanzeigebereich weicht intentional schwarz ab (Letterbox/Pillarbox).
+  Qt-Standardverhalten — kein `setStyle`/eigenes Stylesheet; **keine
+  Farbvorgabe, Systemvorgabe** (User-Entscheid 2026-12-26). Einzige
+  Ausnahme: die Bildfläche selbst (`ImageView`) ist schwarz; die Letterbox-/
+  Pillarbox-Balken folgen der System-Palette (Window).
 - **Programm-Icon:** eigenes Icon (`resources/icon.svg`, Motiv: Nachthimmel
   mit Sternen und Teleskop), eingebettet als Qt-Ressource; plattformspezifisch
   `icon.ico` (Windows, in die exe via .rc) und `icon.icns` (macOS).

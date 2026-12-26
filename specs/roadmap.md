@@ -81,8 +81,11 @@ vorausgesetzt:
   Plattform-Themes/-Stile und das Color Scheme des Users der jeweiligen
   Plattform (Linux (Ubuntu etc.), Windows, macOS) — umgesetzt durch das
   Qt-Standardverhalten (nativer Plattform-Stil und System-Palette), ohne
-  eigenes Styling zu erzwingen. Ausnahme: der Bildanzeigebereich ist
-  intentional schwarz (Letterbox-Pillarbox-Balken).
+  eigenes Styling zu erzwingen — **keine Farbvorgabe, Systemvorgabe**
+  (User-Entscheid 2026-12-26). Einzige Ausnahme: die Bildfläche selbst
+  (`ImageView`) ist schwarz (Bildanzeige, keine UI-Farbe). Die Letterbox-/
+  Pillarbox-Balken des Viewports und die Histogramm-Leiste folgen der
+  System-Palette (Window) — siehe Phase 6 (Histogramm-Hintergrund = Balken-Farbe).
 - Verlustfreiheit: In der Bearbeitungskette Einlesen → Bearbeiten →
   Ausgeben/Speichern kein Verlust von Auflösung/Qualität der Bildinformationen
   (siehe mission.md Kernprinzip 5). Ausnahme: die Monitor-Anzeige, die durch
@@ -621,3 +624,20 @@ User-Anweisung.
     Checkbox soll durch eine kräftigere schwarze Umrandung klarer erkennbar sein
     (z. B. im MTF-Fenster bei den Farb-Checkboxen R/G/B; User-Entscheid 2026-12-19).
 - **Sprachauswahl unter Einstellungen als Dropdown**.
+- **Rückfrage beim Einschalten von Autostretch (2026-12-24):** Wenn Autostretch
+  eingeschaltet wird (Menü/Shortcut Strg+A/Toolbar „A") und im aktuellen Bild
+  (`m_current`) bereits Manipulationen vorliegen (Dirty-Flag gesetzt, z. B. durch
+  manuelles/iteratives MTF), soll eine **Rückfrage** an den User erfolgen, ob alle
+  Änderungen verworfen werden sollen (Autostretch arbeitet auf `m_original` und
+  überschreibt die Anzeige in `m_current`). Ohne Zustimmung bleiben die
+  Manipulationen erhalten. Betrifft Kernprinzip 2 (Autostretch ist keine
+  Manipulation) vs. Kernprinzip 3 (User behält Kontrolle) — Kollision auflösen.
+- **Autostretch bei MTF-Änderung in `m_current` abschalten (2026-12-24):** Sobald
+  aus der MTF-Histogrammtransformation Änderungen in das Objekt `m_current`
+  geschrieben werden („OK“ mit Dirty-Flag / „Anwenden“-Runden), muss der
+  **Autostretch der aktuellen Sitzung ausgeschaltet** werden (Menü-Checkbox,
+  Shortcut Strg+A, Toolbar „A“ synchron), da Autostretch nur auf `m_original`
+  arbeitet und eine Kombination mit manuellen Manipulationen in `m_current` zu
+  widersprüchlichen Anzeigen führt. Umgekehrt: Autostretch an + MTF öffnen →
+  MTF-Sitzung startet auf dem gestreckten Bild (Status quo), keine Doppelstreckung
+  beim Autostretch.
