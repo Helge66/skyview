@@ -62,6 +62,9 @@ jobs:
           # (Cross-Step-Env kam als leer an), choco-bin für Ninja in den PATH hängen.
           $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
           $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
+          # Qt6 (aqtinstall) liegt unter C:\Qt — CMAKE_PREFIX_PATH aus GITHUB_ENV
+          # kommt im pwsh-Schritt nicht an, daher lokal setzen:
+          $env:CMAKE_PREFIX_PATH = "C:\Qt\6.8.3\msvc2022_64"
           cmake -S . -B build -G Ninja `
             "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows
