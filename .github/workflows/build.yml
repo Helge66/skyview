@@ -65,7 +65,16 @@ jobs:
           set CMAKE_PREFIX_PATH=C:\Qt\6.8.3\msvc2022_64
           cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%\scripts\buildsystems\vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows
 
-      - name: Build
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          rem Gleiche MSVC-Umgebung wie beim Konfigurieren: sonst fehlen INCLUDE/LIB (SDK-Header).
+          for /f "usebackq delims=" %%V in (`"C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%V\VC\Auxiliary\Build\vcvarsall.bat" x64
+          cmake --build build
+
+      - name: Build (Linux/macOS)
+        if: runner.os != 'Windows'
         run: cmake --build build
 
       - name: Unit-Tests ausführen (CTest)
