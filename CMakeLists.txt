@@ -8,8 +8,11 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
 
-# GUI: Qt6 (Systeminstallation, siehe README); Qt6::Test für Unit-Tests
+# GUI: Qt6 (Systeminstallation, siehe README); Qt6::Test für Unit-Tests.
+# LinguistTools ist optional: wo installiert, liefert es das Target Qt6::lrelease;
+# sonst wird lrelease per find_program gesucht (Fallback, siehe i18n-Block).
 find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+find_package(Qt6 COMPONENTS LinguistTools QUIET)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
 find_library(CFITSIO_LIBRARY NAMES cfitsio)
@@ -104,12 +107,20 @@ endif()
 
 # i18n (AG1): .ts-Dateien mit lrelease zu .qm kompilieren und in die
 # ausführbare Datei einbetten (Ressourcen-Pfad :/i18n/skyview_<lang>.qm).
-get_target_property(QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
-get_filename_component(QT_BIN_DIR ${QMAKE_EXECUTABLE} DIRECTORY)
-find_program(LRELEASE_EXECUTABLE NAMES lrelease lrelease6
-  HINTS ${QT_BIN_DIR} ${QT_BIN_DIR}/../libexec/bin /usr/lib/qt6/bin
-        /opt/homebrew/opt/qt6/libexec/bin /opt/homebrew/bin
-  REQUIRED)
+# lrelease: bevorzugt das CMake-Target Qt6::lrelease (LinguistTools-Paket,
+# z. B. Linux qt6-tools-dev), Fallback find_program (Binary im Qt-bin-Verzeichnis,
+# z. B. /usr/lib/qt6/bin oder Homebrew-keg).
+if(TARGET Qt6::lrelease)
+  set(SKYVIEW_LRELEASE Qt6::lrelease)
+else()
+  get_target_property(QMAKE_EXECUTABLE Qt6::qmake IMPORTED_LOCATION)
+  get_filename_component(QT_BIN_DIR ${QMAKE_EXECUTABLE} DIRECTORY)
+  find_program(LRELEASE_EXECUTABLE NAMES lrelease lrelease6
+    HINTS ${QT_BIN_DIR} ${QT_BIN_DIR}/../libexec/bin /usr/lib/qt6/bin
+          /opt/homebrew/opt/qt6/bin /opt/homebrew/opt/qt6/libexec/bin
+    REQUIRED)
+  set(SKYVIEW_LRELEASE ${LRELEASE_EXECUTABLE})
+endif()
 set(SKYVIEW_TS_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/translations/skyview_de.ts
   ${CMAKE_CURRENT_SOURCE_DIR}/translations/skyview_en.ts
@@ -119,7 +130,7 @@ foreach(TS_FILE IN LISTS SKYVIEW_TS_FILES)
   get_filename_component(QM_NAME ${TS_FILE} NAME_WE)
   set(QM_FILE ${CMAKE_CURRENT_BINARY_DIR}/i18n/${QM_NAME}.qm)
   add_custom_command(OUTPUT ${QM_FILE}
-    COMMAND ${LRELEASE_EXECUTABLE} ${TS_FILE} -qm ${QM_FILE}
+    COMMAND ${SKYVIEW_LRELEASE} ${TS_FILE} -qm ${QM_FILE}
     DEPENDS ${TS_FILE}
     COMMENT "lrelease ${TS_FILE}"
     VERBATIM)
