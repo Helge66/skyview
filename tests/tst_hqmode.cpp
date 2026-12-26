@@ -4,6 +4,7 @@
 #include <QtTest>
 #include <QCheckBox>
 #include <QLabel>
+#include <QSettings>
 #include <QTemporaryDir>
 
 #include "ImageIO.h"
@@ -53,6 +54,8 @@ class TestHqMode : public QObject
     Q_OBJECT
 
 private slots:
+    void initTestCase();
+    void init();
     void load16BitHqOnEqualsHqOff();        // AG1/AG3: ≤16 Bit mit HQ an = identisch
     void loadFloatFitsHqOffStays16Bit();    // AG2/AG4: >16 Bit mit HQ aus = 16 Bit
     void loadFloatFitsHqOnIsFloat();        // AG5: >16 Bit mit HQ an = FPx4 (RGB + Mono repliziert)
@@ -62,6 +65,20 @@ private slots:
     void toolbarImageFormatLabelShowsResolutionAndPixelFormat(); // AG5: Bildformat-Anzeige
     void toolbarBadgeWithAutostretchStillShowsLoadedFileHq(); // AG5: Autostretch darf HQ-Anzeige nicht verfälschen
 };
+
+void TestHqMode::initTestCase()
+{
+    QApplication::setOrganizationName(QStringLiteral("skyview-test"));
+    QApplication::setApplicationName(QStringLiteral("skyview-hqmode-test"));
+    QSettings().clear();
+}
+
+void TestHqMode::init()
+{
+    QSettings settings;
+    settings.remove(QStringLiteral("hqmode/enabled"));
+    settings.remove(QStringLiteral("autostretch/enabled"));
+}
 
 void TestHqMode::load16BitHqOnEqualsHqOff()
 {
