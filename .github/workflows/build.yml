@@ -57,10 +57,14 @@ jobs:
       - name: CMake konfigurieren (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: >
-          cmake -S . -B build -G Ninja
-          "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_TARGET_TRIPLET=x64-windows
+        run: |
+          # Nicht auf GITHUB_ENV verlassen: VCPKG_ROOT lokal aus RUNNER_TEMP neu setzen
+          # (Cross-Step-Env kam als leer an), choco-bin für Ninja in den PATH hängen.
+          $env:VCPKG_ROOT = "$env:RUNNER_TEMP\vcpkg"
+          $env:PATH = "C:\ProgramData\chocolatey\bin;$env:PATH"
+          cmake -S . -B build -G Ninja `
+            "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=x64-windows
 
       - name: Build
         run: cmake --build build
