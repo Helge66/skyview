@@ -94,8 +94,8 @@ QImage MtfStretch::applyToImage(const QImage &image, const Parameters &p, int ch
     // Ausgabe bleibt FPx4 (Float verlustfrei, kein /65535).
     if (isFpx4(image.format())) {
         QImage out(image.size(), image.format());
-        const bool useC[3] = {channelMask & kChannelR, channelMask & kChannelG,
-                              channelMask & kChannelB};
+        const bool useC[3] = {(bool)(channelMask & kChannelR), (bool)(channelMask & kChannelG),
+                              (bool)(channelMask & kChannelB)};
         for (int y = 0; y < image.height(); ++y) {
             const float *inLine = reinterpret_cast<const float *>(image.constScanLine(y));
             float *outLine = reinterpret_cast<float *>(out.scanLine(y));
