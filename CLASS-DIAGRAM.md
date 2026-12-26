@@ -1,7 +1,7 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 8 (Release 0.8.0). Quelle: `src/`, Schnittstellen gemäß
-`specs/tech-stack.md` § Architektur.
+Stand: Phase 10 (HQ Mode, Branch `feature/2026-12-23-phase10-hq-mode`).
+Quelle: `src/`, Schnittstellen gemäß `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
 
@@ -11,7 +11,9 @@ Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
 classDiagram
     class MainWindow {
         -ImageView* m_view
-        -unique_ptr~ImageDocument~ m_document
+        -unique_ptr~ImageDocument~ m_current (Phase 10 AG6: ehem. m_document)
+        -unique_ptr~ImageDocument~ m_original (Phase 10 AG6: ehem. m_pristine, unverändertes Ladeergebnis)
+        -unique_ptr~ImageDocument~ m_Process (Phase 10 AG6: ehem. m_stretchBase, temporäres Arbeitsbild)
         -QString m_workingDir
         -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
         -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
@@ -38,7 +40,8 @@ classDiagram
         +showZoomPercent() (Phase 6 AG4, nach Debounce 300 ms, 1 s sichtbar)
     }
     class ImageView {
-        -const ImageDocument* m_document
+        -const ImageDocument* m_current (Phase 10 AG6: umbenannt)
+        -QImage m_original (Phase 10 AG6: umbenannt, Clipping-Referenz)
         -FitMode m_fitMode
         -Channel m_channel
         -qreal m_scale
@@ -64,17 +67,23 @@ classDiagram
     }
     class ImageIO {
         <<static>>
-        +load(path) unique_ptr~ImageDocument~
-        +save(doc, path) void
+        +load(path, hqMode) unique_ptr~ImageDocument~ (Phase 10: HQ Mode)
+        +save(doc, path, pixelFormat) void (Phase 10 AG11)
+        +supportedPixelFormats(format) / sourcePixelFormat(doc) (Phase 10 AG11)
         +supportedPatterns() / loadFilter() QString
     }
     class IImageLoader {
         <<interface>>
-        +load(path) unique_ptr~ImageDocument~
+        +load(path, hqMode) unique_ptr~ImageDocument~ (Phase 10: HQ Mode)
     }
     class IImageWriter {
         <<interface>>
         +save(document, path) void
+        +save(document, path, PixelFormat) void (Phase 10 AG11, Default ignoriert pf)
+    }
+    class PixelFormat {
+        <<enumeration>>
+        Source / Int8 / Int16 / Int32 / Float32 / Float64 (Phase 10 AG11)
     }
     class MtfStretch {
         <<namespace>>

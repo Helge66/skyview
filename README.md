@@ -146,6 +146,15 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   (Phase 10: HQ-Status-Badge, darunter Auflösung und Pixelformat der
   **Quelldatei** — z. B. „8 Bit Int" für ein 8-Bit-JPEG, auch wenn intern mit
   16 Bit gearbeitet wird); ganz rechts die Pixelanzeige.
+- **HQ Mode (Phase 10):** Einstellungen → Allgemein → Sektion „HQ Mode"
+  (Default **aus**, persistiert). Bei **HQ an** werden >16-Bit-Quellen
+  (FITS BITPIX 32/64/−32/−64, XISF UInt32/Float, TIFF 32 Bit Float)
+  verlustfrei als Float geladen, bearbeitet (Histogramm, MTF/Autostretch,
+  Clipping) und gespeichert; ≤16-Bit-Quellen bleiben immer in der
+  16-Bit-Pipeline. **Speichern** schreibt exakt im Einleseformat und
+  Einlese-Pixelformat der Quelldatei; **Speichern unter…** erlaubt wahlfreies
+  Dateiformat + Pixelformat (Default = Einleseformat; bei reinen 8-Bit-Formaten
+  wie JPEG/BMP/HEIF/ARW ist die Pixelformat-Wahl inaktiv).
   Toggle-Buttons übernehmen beim Start den persistierten Menü-Wert; ein Klick
   auf einen Button wird nicht persistiert und ändert nicht die Menü-Checkbox
   (User-Entscheid 2026-12-19).

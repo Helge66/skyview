@@ -152,7 +152,7 @@ werden auf Smart Pointer vom Typ `ImageDocument` umgestellt und umbenannt:
   Zielformat >1 Pixelformat erlaubt, Default = Einlese-Pixelformat.
 - 16-Bit-Speichern unverändert.
 
-## AG12 — Pixelwertanzeige im HQ Mode
+## AG12 — Pixelwertanzeige im HQ Mode (umgesetzt)
 
 **User-Entscheid 2026-12-24:** Die Pixelwertanzeige (Werkzeugleiste, Phase 7)
 braucht durch den HQ Mode **keine Verhaltensänderung**, das wird hier festgeschrieben:
@@ -166,3 +166,15 @@ braucht durch den HQ Mode **keine Verhaltensänderung**, das wird hier festgesch
 - Mono (FPx4 mit repliziertem Kanal): R=G=B=Mono-Wert wie bei Grayscale.
 - Bei aktivem Autostretch/MTF zeigt die Anzeige die Werte des gestreckten
   Bildes (Status quo Phase 7, User-Entscheid 2026-12-24).
+- Umsetzung/Test: `ImageView::pixelValueAt` liest FPx4 float direkt [0,1]
+  (geclampt, kein /65535); Test `pixelValueAtFpx4ReadsDocumentFloat` (FPx4-Werte,
+  Mono R=G=B, 16-Bit-Regression /65535) grün.
+
+## AG13 — Tests und Doku (abgeschlossen)
+
+- Unit-Tests: CTest 8/8 grün (inkl. neuer FPx4-Tests für AG8–AG12).
+- `CLASS-DIAGRAM.md` aktualisiert (m_current/m_original/m_Process, PixelFormat,
+  load/save mit hqMode/PixelFormat); `README.md` Kurzanleitung um HQ Mode +
+  Speichern-Regeln ergänzt; `CHANGELOG.md` um Phase-10-Eintrag ergänzt.
+- Release 0.9.0 gemäß `../tech-stack.md` Versionierung (Phasen 10–17 bündeln,
+  User-Entscheid 2026-12-16) — Version bleibt 0.9.0.

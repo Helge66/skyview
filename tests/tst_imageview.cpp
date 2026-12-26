@@ -38,6 +38,7 @@ private slots:
     void clippingMarksThresholdPixels(); // Phase 6 AG5
     void clippingEvaluatedOnDisplayedImage(); // 2026-12-18: Clipping am angezeigten Bild auswerten
     void clippingFpx4ThresholdsRelativeToOne(); // Phase 10 AG10: FPx4-Schwellen /1.0
+    void pixelValueAtFpx4ReadsDocumentFloat();   // Phase 10 AG12: Pixelwertanzeige liest FPx4 float [0,1]
     void resetZoomRestoresFit();
     void channelSwitchDoesNotTouchDocument();
     void scrollbarsOnlyOnOverflowAxes();
@@ -332,6 +333,39 @@ void TestImageView::clippingFpx4ThresholdsRelativeToOne()
     const QRgba64 *gl = reinterpret_cast<const QRgba64 *>(outG.scanLine(0));
     QCOMPARE(gl[0], QRgba64::fromRgba64(0, 0, 65535, 65535));
     QCOMPARE(gl[1], QRgba64::fromRgba64(65535, 0, 0, 65535));
+}
+
+void TestImageView::pixelValueAtFpx4ReadsDocumentFloat()
+{
+    // Phase 10 AG12: Pixelwertanzeige liest das Dokument in voller Präzision —
+    // FPx4 float direkt aus [0,1] (kein /65535), nicht das 8-Bit-Anzeigebild.
+    QImage img(2, 1, QImage::Format_RGBX32FPx4);
+    float *px = reinterpret_cast<float *>(img.scanLine(0));
+    px[0] = 0.25f; px[1] = 0.5f; px[2] = 0.75f; px[3] = 1.0f;  // Pixel 0
+    px[4] = 0.1f;  px[5] = 0.1f;  px[6] = 0.1f;  px[7] = 1.0f;  // Pixel 1: Mono repliziert
+    ImageDocument doc(img, {}, QStringLiteral("hq.fit"), QStringLiteral("fit"));
+
+    ImageView view;
+    view.setDocument(&doc);
+    double r = -1, g = -1, b = -1;
+    QVERIFY(view.pixelValueAt(QPoint(0, 0), r, g, b));
+    QVERIFY(qAbs(r - 0.25) < 1e-6); // Float direkt, nicht /65535
+    QVERIFY(qAbs(g - 0.5) < 1e-6);
+    QVERIFY(qAbs(b - 0.75) < 1e-6);
+    const qreal s = view.scale();
+    QVERIFY(view.pixelValueAt(QPoint(qRound(1 * s), 0), r, g, b));
+    QVERIFY(qAbs(r - 0.1) < 1e-6 && qAbs(g - 0.1) < 1e-6 && qAbs(b - 0.1) < 1e-6); // Mono: R=G=B
+    // außerhalb des Bildes: false
+    QVERIFY(!view.pixelValueAt(QPoint(qRound(5 * s), qRound(5 * s)), r, g, b));
+
+    // 16-Bit-Pipeline unverändert: /65535
+    QImage g16(1, 1, QImage::Format_Grayscale16);
+    reinterpret_cast<quint16 *>(g16.scanLine(0))[0] = 32768;
+    ImageDocument doc16(g16, {}, QStringLiteral("a.fit"), QStringLiteral("fit"));
+    view.setDocument(&doc16);
+    QVERIFY(view.pixelValueAt(QPoint(0, 0), r, g, b));
+    QVERIFY(qAbs(r - 32768 / 65535.0) < 1e-9);
+    QVERIFY(qAbs(r - g) < 1e-12 && qAbs(g - b) < 1e-12);
 }
 
 void TestImageView::resetZoomRestoresFit()

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-24
+
+- **Phase 10 „HQ Mode" abgeschlossen (AG1–AG12, Branch
+  `feature/2026-12-23-phase10-hq-mode`)**: AG6 Smart-Pointer-Umstellung
+  (`m_original`/`m_current`/`m_Process` als `unique_ptr<ImageDocument>`, inkl.
+  ImageView-Renames), AG8 Histogramm FPx4 (Bins über [0,1]), AG9 MTF/Autostretch
+  FPx4 (Float [0,1], kein /65535), AG10 Clipping FPx4 (Schwellen /1.0), AG11
+  Speichern verlustfrei + Format-/Pixelformat-Wahl („Speichern" = Einleseformat,
+  „Speichern unter…" wahlfrei, Default Einlese-Pixelformat, 8-Bit-Formate
+  inaktiv), AG12 Pixelwertanzeige-Doku (volle Präzision aus dem Dokument).
+  Toolbar-Kurzinfo zeigt Quell-Bittiefe/-Typ der Datei (Metadaten
+  `sourceBitDepth`/`sourceDataType`). CTest 8/8 grün. Release gemäß
+  User-Entscheid 2026-12-16 gebündelt (0.9.0), Version unverändert.
+
 ## 2026-12-23
 
 - Spec (User-Entscheid 2026-12-23): **neue Phase 10 „HQ Mode" (High Quality
