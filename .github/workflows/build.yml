@@ -32,6 +32,19 @@ jobs:
           brew install cmake ninja qt6 cfitsio libtiff libheif libraw
           echo "CMAKE_PREFIX_PATH=$(brew --prefix qt6)" >> "$GITHUB_ENV"
 
+      - name: vcpkg-Downloads cachen (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          # Distfiles (downloads) und gebaute Pakete (installed) cachen:
+          # verhindert erneute Downloads bei transienten 503-Fehlern (z. B. raw.githubusercontent.com).
+          path: |
+            ${{ env.RUNNER_TEMP }}\vcpkg\downloads
+            ${{ env.RUNNER_TEMP }}\vcpkg\installed
+          key: vcpkg-windows-${{ hashFiles('CMakeLists.txt', 'tests/CMakeLists.txt') }}
+          restore-keys: |
+            vcpkg-windows-
+
       - name: Abhängigkeiten installieren (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -46,8 +59,16 @@ jobs:
           git clone --depth 1 https://github.com/microsoft/vcpkg.git $env:VCPKG_ROOT
           & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
           # libheif mit HEVC-Features: "hevc" = x265-Encoder (sonst schlägt der HEIF-Roundtrip-Test fehl),
-          # "libde265" = HEVC-Decoder (Fallback, falls ffmpeg-Plugin fehlt)
-          & "$env:VCPKG_ROOT\vcpkg.exe" install cfitsio:x64-windows tiff:x64-windows "libheif[hevc,libde265]:x64-windows" libraw:x64-windows
+          # "libde265" = HEVC-Decoder (Fallback, falls ffmpeg-Plugin fehlt).
+          # Retry-Schleife (3 Versuche): transiente Download-Fehler (HTTP 503) werden abgefangen.
+          $ports = 'cfitsio:x64-windows', 'tiff:x64-windows', 'libheif[hevc,libde265]:x64-windows', 'libraw:x64-windows'
+          $ok = $false
+          for ($i = 1; $i -le 3 -and -not $ok; $i++) {
+            Write-Host "vcpkg install Versuch $i/3 ..."
+            & "$env:VCPKG_ROOT\vcpkg.exe" install @ports
+            if ($LASTEXITCODE -eq 0) { $ok = $true } else { Write-Host "Versuch $i fehlgeschlagen (exit $LASTEXITCODE), retry ..."; Start-Sleep -Seconds 10 }
+          }
+          if (-not $ok) { throw "vcpkg install nach 3 Versuchen fehlgeschlagen" }
           echo "VCPKG_ROOT=$env:VCPKG_ROOT" >> "$GITHUB_ENV"
 
       - name: CMake konfigurieren (Linux/macOS)
