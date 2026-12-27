@@ -38,6 +38,21 @@
       "problemMatcher": ["$gcc"]
     },
     {
+      "label": "ctest (Debug)",
+      "type": "shell",
+      "command": "ctest",
+      "args": ["--test-dir", "build-debug", "-C", "Debug", "--output-on-failure"],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "PATH": "C:\\Qt\\6.8.3\\msvc2022_64\\bin;${env:VCPKG_ROOT}\\installed\\x64-windows\\bin;${env:PATH}",
+          "QT_QPA_PLATFORM": "offscreen"
+        }
+      },
+      "dependsOn": "cmake: build (Debug)",
+      "problemMatcher": []
+    },
+    {
       "label": "cmake: configure (Release)",
       "type": "shell",
       "command": "cmake",

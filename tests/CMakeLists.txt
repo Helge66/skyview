@@ -16,4 +16,9 @@ foreach(T IN LISTS SKYVIEW_TESTS)
   add_test(NAME ${T} COMMAND ${T})
   set_tests_properties(${T} PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+  if(WIN32)
+    set_tests_properties(${T} PROPERTIES
+      ENVIRONMENT_MODIFICATION
+        "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>;PATH=path_list_prepend:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin")
+  endif()
 endforeach()
