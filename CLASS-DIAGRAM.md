@@ -11,9 +11,10 @@ Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
 classDiagram
     class MainWindow {
         -ImageView* m_view
-        -unique_ptr~ImageDocument~ m_current (Phase 10 AG6: ehem. m_document)
-        -unique_ptr~ImageDocument~ m_original (Phase 10 AG6: ehem. m_pristine, unverändertes Ladeergebnis)
-        -unique_ptr~ImageDocument~ m_Process (Phase 10 AG6: ehem. m_stretchBase, temporäres Arbeitsbild)
+        -unique_ptr~ImageDocument~ m_current (Phase 10 AG6: ehem. m_document; Phase 11: bestätigte Manipulationen landen hier)
+        -unique_ptr~OriginalDocument~ m_original (Phase 11 AG1: ehem. unique_ptr~ImageDocument~, + Manipulationshistorie)
+        -unique_ptr~ImageDocument~ m_Process (Phase 11 AG4: Bild während Manipulation, wird im Bild-Fenster angezeigt)
+        -QImage m_mtfBase (Phase 11 AG4: Basis der MTF-Sitzung für die Vorschau)
         -QString m_workingDir
         -HistogramWidget* m_histogramBar (Phase 6 AG2: Leiste zw. Bild u. Werkzeugleiste)
         -QLabel* m_zoomLabel (Phase 6 AG4: Zoom-%-Overlay-Label im Viewport)
@@ -65,6 +66,22 @@ classDiagram
         +image() / metadata() / sourcePath() / format()
         +isDirty() / setDirty(bool)
     }
+    class OriginalDocument {
+        -QList~Manipulation~ m_history (Phase 11: chronologische Manipulationen)
+        +append(m) / history() / clearHistory() / truncateHistory(count)
+        +replay() QImage (deterministisch: Original + History)
+    }
+    class Manipulation {
+        +Type type (MtfStretch; erweiterbar)
+        +MtfStretch::Parameters params + int channelMask
+        +apply(img) QImage +description() QString
+    }
+    class HistoryDialog {
+        +setHistory(list) +selectedIndex() <<signal>> applyRequested(index)
+    }
+    OriginalDocument --|> ImageDocument : Phase 11 AG1
+    Manipulation ..> MtfStretch : apply via applyToImage
+    MainWindow ..> HistoryDialog : Funktionen → Historie (Phase 11 AG5)
     class ImageIO {
         <<static>>
         +load(path, hqMode) unique_ptr~ImageDocument~ (Phase 10: HQ Mode)

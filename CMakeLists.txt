@@ -49,6 +49,9 @@ add_library(skyview_core STATIC
   src/ImageView.cpp
   src/ImageView.h
   src/ImageDocument.h
+  src/OriginalDocument.h
+  src/HistoryDialog.cpp
+  src/HistoryDialog.h
   src/IImageLoader.h
   src/IImageWriter.h
   src/ImageIO.cpp

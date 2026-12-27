@@ -8,11 +8,13 @@
 
 #include "MtfStretch.h" // Phase 4: MTF-Parameter
 #include "IImageWriter.h" // Phase 10 AG11: PixelFormat für saveTo
+#include "OriginalDocument.h" // Phase 11 AG1: Originalbild + Manipulationshistorie
 
 class IImageLoader;
 class ImageDocument;
 class ImageView;
 class StretchDialog;
+class HistoryDialog;
 class QAction;
 class QCheckBox;
 class QMenu;
@@ -74,6 +76,7 @@ public:
     void openStretchDialog();
     void applyManualStretch(const MtfStretch::Parameters &p, int channelMask); // Live-Vorschau ab Arbeitsbild
     void applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask); // „Anwenden": kumulativ
+    void recordAutostretchIfNeeded(); // Phase 11: Autostretch als History-Eintrag, sobald auf gestrecktem Bild angewendet wird
     void setAutoStretch(bool on, bool persist = true);
     bool autoStretch() const { return m_autoStretch; }
     void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
@@ -89,6 +92,16 @@ public:
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
     const ImageDocument *document() const { return m_current.get(); } // für Tests
+    // Phase 11 AG2 (für Tests): Anzahl der History-Einträge des Originalbilds.
+    int historyCount() const { return m_original ? m_original->history().size() : 0; }
+    // Phase 11 (für Tests): History-Eintrag an Position i (leer, wenn kein Bild geladen).
+    Manipulation historyEntryAt(int i) const
+    {
+        static const Manipulation kEmpty{};
+        return (m_original && i >= 0 && i < m_original->history().size()) ? m_original->history().at(i)
+                                                                          : kEmpty;
+    }
+    void openHistoryDialog(); // Phase 11 AG5: Funktionen → Historie (erster Eintrag)
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -120,10 +133,13 @@ private:
     void showZoomPercent();      // Phase 6 AG4: Label zentral 1 s anzeigen
 
     ImageView *m_view = nullptr;
-    std::unique_ptr<ImageDocument> m_current;   // aktuell geladenes/bearbeitetes Bild (GUI-Schnittstelle)
+    std::unique_ptr<ImageDocument> m_current;   // aktuelles Bild; bestätigte Manipulationen (OK/Anwenden) landen hier (Phase 11, Kernprinzip 7)
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
-    std::unique_ptr<ImageDocument> m_original;  // Phase 10 AG6: unverändertes Ladeergebnis (nullptr = kein Bild)
-    std::unique_ptr<ImageDocument> m_Process;   // Phase 10 AG6: temporäres Arbeitsbild (kumulatives MTF-Arbeitsbild; zukünftig alle temporären Manipulationen)
+    std::unique_ptr<OriginalDocument> m_original; // Phase 10 AG6 / Phase 11 AG1: unverändertes Ladeergebnis + Manipulationshistorie (nullptr = kein Bild)
+    std::unique_ptr<ImageDocument> m_Process;   // Phase 11 AG4: Bild während einer Manipulation (Vorschau), wird währenddessen im Bild-Fenster angezeigt
+    QImage m_mtfBase;                           // Phase 11 AG4: unveränderte Basis der laufenden MTF-Sitzung (Vorschau rechnet ab dieser Basis)
+    int m_historyAtDialogOpen = 0;             // Phase 11 AG2: History-Stand beim Öffnen des MTF-Fensters (Rollback bei Abbrechen)
+    bool m_autostretchRecorded = false;        // Phase 11: Autostretch dieser MTF-Sitzung bereits als History-Eintrag aufgenommen
     bool m_hqMode = false;                       // Phase 10: HQ Mode (Einstellungen → Allgemein, persistiert)
     QCheckBox *m_hqModeCheck = nullptr;          // Phase 10: Checkbox Einstellungen → Allgemein → HQ Mode
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde

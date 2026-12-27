@@ -156,6 +156,17 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   schaltet die automatische Histogramm-Transformation an/aus (keine
   Manipulation, wird nicht gespeichert) — Shortcut **Strg+A**, Toolbar-Button
   **A**, Einstellung **auto/Link** unter Einstellungen → Stretch.
+- **Historie (Phase 11):** Funktionen → **Historie…** (erster Eintrag im Menü
+  Funktionen) zeigt die Liste aller bestätigten Manipulationen des aktuellen
+  Bildes (z. B. MTF-Streckung mit s/m/h und Kanälen), **neueste Änderung oben**
+  (max. 10 Zeilen sichtbar, danach Rollbalken). Auswahl eines Stands +
+  **Anwenden** stellt das Bild bis zu diesem Stand wieder her, löscht die jüngere
+  Historie und schließt den Dialog; **Schließen** schließt ohne Änderung. Beim Laden
+  eines neuen Bildes wird die Historie gelöscht. Autostretch allein erscheint nicht in
+  der Historie (keine Manipulation); wird bei aktivem Autostretch eine Transformation
+  auf dem gestreckten Bild angewendet, wird Autostretch als eigener erster Eintrag
+  in die Historie aufgenommen. Während der MTF-Bearbeitung zeigt die
+  Bildanzeige die Live-Vorschau.
 - **Histogramm:** Im MTF-Funktionsfenster wird oberhalb der Schieberegler
   das Histogramm des aktuell dargestellten Bildes als Liniengraph angezeigt
   (256 Bins, Kanal wählbar RGB oder einzeln R/G/B — bei Monobildern keine

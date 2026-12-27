@@ -9,9 +9,11 @@ Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfl
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 14** (nur Spec-Reihenfolge, keine
+Synchronbetrieb inzwischen **Phase 16** (nur Spec-Reihenfolge, keine
 Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
-Phase 10 eingeschoben).
+Phase 10, seit User-Entscheid 2026-12-27 Manipulationshistorie als neue
+Phase 11, seit User-Entscheid 2026-12-27 (2.) Histogramm-/MTF-Verbesserungen
+als neue Phase 12 eingeschoben).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -39,7 +41,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–18 verdrahtet.
+  Phasen 2–20 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -276,8 +278,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 13), Curves Transformation (Phase 15), Generalised Hyperbolic
-Stretch (GHS, Phase 16), Arc-Sinus-Transformation (Phase 17).
+Sättigung (Phase 15), Curves Transformation (Phase 17), Generalised Hyperbolic
+Stretch (GHS, Phase 18), Arc-Sinus-Transformation (Phase 19).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -361,8 +363,8 @@ Stretch (GHS, Phase 16), Arc-Sinus-Transformation (Phase 17).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 12 Tilt,
-  Phase 18 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 14 Tilt,
+  Phase 20 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -391,8 +393,8 @@ Stretch (GHS, Phase 16), Arc-Sinus-Transformation (Phase 17).
 ## Phase 8 (Release 0.8.0) — Oberfläche und Werkzeugleiste
 
 **User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
-alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch den
-Folge-Entscheid unten weiter verschoben — siehe aktuelle Phasen 10–18.)*
+alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch die
+Folge-Entscheide weiter verschoben — siehe aktuelle Phasen 10–20.)*
 **User-Entscheid 2026-12-18:** Phase 10 = Sternenerkennung (neu, erweiterter
 Scope: FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung); Tilt rückt
 direkt im Anschluss auf Phase 11; Sättigung und Synchronbetrieb tauschen
@@ -405,7 +407,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 11 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 13 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -418,7 +420,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 11 (Sternenerkennung))
+    Peak-Detection folgt in Phase 13 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -508,11 +510,70 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   AG12 Pixelwertanzeige im HQ Mode (Doku: volle Präzession aus dem Dokument,
   FPx4 float [0,1] ohne /65535, 3 Nachkommastellen — User-Entscheid 2026-12-24).
 
-## Phase 11 — Sternenerkennung (Star Detection)
+## Phase 11 — Manipulationshistorie ✅ abgeschlossen 2026-12-27
+
+Umgesetzt auf Branch `feature/2026-12-27-phase11-manipulationshistorie`
+(AG1–AG6, CTest 9/9 grün, manuelle Endprüfung ok). Details siehe unten.
+
+**User-Entscheid 2026-12-27:** Neue Phase 11 „Manipulationshistorie"; alle
+bisherigen Phasen ab Phase 11 um 1 nach hinten geschoben (Sternenerkennung 13,
+Tilt 14, Sättigung 15, Synchronbetrieb 16, Curves 17, GHS 18, Arc-Sinus 19,
+Platesolve 20 — durch den Folge-Entscheid unten nochmals +1 ab Phase 12).
+Architektur-Entscheid siehe mission.md Kernprinzip 7.
+Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
+
+- **Architektur:** `m_original` als von `ImageDocument` abgeleitete Klasse hält
+  das Originalbild (eingelesene Datei) + chronologische Liste der
+  klassifizierten Manipulationen mit Parametern (Streckung, Sättigung, Crop etc.).
+- `m_current` enthält das aktuelle Bild; bestätigte Manipulationen („OK" /
+  „Anwenden") werden darauf angewendet. `m_Process` enthält das Bild während
+  einer Manipulation und wird währenddessen im Bild-Fenster angezeigt.
+- **Deterministisches Replay:** `m_current` muss durch Anwendung der gespeicherten
+  Manipulationen auf das Originalbild erzeugbar sein (inkl. derselben Quantisierung
+  pro Schritt wie im Live-Pfad).
+- **Neues Bild laden → Historie löschen.**
+- **Menü Funktionen → „Historie" (erster Eintrag):** Anzeige aller Änderungen,
+  **umgekehrte Chronologie (jüngster Eintrag oben)**, max. 10 Zeilen sichtbar
+  (danach Rollbalken), alle Parameter lesbar; Button **„Anwenden"** am gewählten
+  Stand erzeugt das Bild in `m_current` bis zu diesem Stand, löscht die jüngere
+  Historie **und schließt den Dialog**; Button **„Schließen"** schließt ohne
+  Änderung (User-Entscheid 2026-12-27).
+- **Autostretch (User-Entscheid 2026-12-27, ergänzt 2026-12-27):** allein nicht
+  Teil der Historie, nie mitgespeichert; Replay auf das Original; Anzeige auf
+  `m_current`. **Wird bei aktivem Autostretch eine Transformation auf dem
+  gestreckten Bild angewendet (OK/Anwenden), wird Autostretch als erster History-
+  Eintrag (Typ Autostretch + Auto-Parameter) aufgenommen** (siehe mission.md
+  Kernprinzip 7).
+
+## Phase 12 — Histogramm-/MTF-Verbesserungen
+
+**User-Entscheid 2026-12-27 (2.):** Neue Phase 12; alle bisherigen Phasen ab
+Phase 12 um 1 nach hinten geschoben (Sternenerkennung 13, Tilt 14, Sättigung 15,
+Synchronbetrieb 16, Curves 17, GHS 18, Arc-Sinus 19, Platesolve 20). Aus dem
+Backlog überführt (Backlog-Regel):
+
+- **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
+  gewünscht (2026-12-19):** Ursache analysieren und bessere Variante
+  umsetzen — Kammfilter gegen Kammeffekt, **nur Anzeige**, Rohdaten (Tooltip)
+  bleiben ungefiltert; wirkt nach dem Pooling auf die Pixelspalten
+  (mission.md Kernprinzip 8, User-Entscheid 2026-12-27).
+- **MTF-Fenster: Rückfrage bei OK ohne „Anwenden" (2026-12-19):** Wurde per
+  „Anwenden" gestreckt, das Fenster aber mit **OK** verlassen, ohne dass die
+  Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"), nicht
+  stillschweigend verwerfen (User-Entscheid 2026-12-19).
+- **MTF-Fenster: Kanalwahl als Toggle-Button** — zusätzlich zu den Farb-Checkboxen
+  R/G/B einen Toggle-Button (z. B. „RGB" ↔ „einzeln") zur schnellen Umschaltung.
+- **MTF-Fenster: gesetzte Checkbox deutlicher hervorheben** — aktivierte
+  Checkbox durch kräftigere schwarze Umrandung klarer erkennbar (User-Entscheid
+  2026-12-19).
+- **Sprachauswahl unter Einstellungen als Dropdown.**
+
+## Phase 13 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
-weiteren Phasen +1.
+weiteren Phasen +1. *(Verschoben auf Phase 13 durch User-Entscheid 2026-12-27,
+siehe Phasen 11/12.)*
 
 - **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
   aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
@@ -526,18 +587,18 @@ weiteren Phasen +1.
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 12 — Tilt
+## Phase 14 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 11) und als Rechteck-Overlay anzeigen.
+  aus Phase 13) und als Rechteck-Overlay anzeigen.
 
-## Phase 13 — Sättigung
+## Phase 15 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 14 — Synchronbetrieb mehrerer Instanzen
+## Phase 16 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -548,22 +609,22 @@ weiteren Phasen +1.
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 15 — Curves Transformation
+## Phase 17 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
-  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+  das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 16 — Generalised Hyperbolic Stretch (GHS)
+## Phase 18 — Generalised Hyperbolic Stretch (GHS)
 
-- GHS als Funktionsfenster mit „OK“ und „Abbrechen“; das Funktionsfenster
-  schließt sich nach „OK“ oder „Abbrechen“.
+- GHS als Funktionsfenster mit „OK" und „Abbrechen"; das Funktionsfenster
+  schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 17 — Arc-Sinus-Transformation
+## Phase 19 — Arc-Sinus-Transformation
 
-- Arc-Sinus-Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
-  das Funktionsfenster schließt sich nach „OK“ oder „Abbrechen“.
+- Arc-Sinus-Transformation als Funktionsfenster mit „OK" und „Abbrechen";
+  das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 18 — Platesolve
+## Phase 20 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -576,16 +637,7 @@ Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
 Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
-- **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
-  gewünscht (2026-12-19):** Analyse und Umsetzung einer besseren Lösung —
-  der Kammfilter (D-Medianfilter, Fenster 3 gegen Kammeffekt, nur Anzeige,
-  wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie
-  erwartet; Ursache analysieren und verbesserte Variante umsetzen.
-- **Fehler: Histogramm bei Anzeige von Mono-Bildern (2026-12-19):** Wird ein
-  Monobild angezeigt, soll nur **ein** Histogramm-Graph angezeigt werden
-  (schwarz). Wird im Menü MTF-Transformation ein oder mehrere Kanäle zur
-  Bearbeitung deaktiviert, sollen die deaktivierten Kanäle **dunkler in der
-  Kanal-Farbe** dargestellt werden (wie bisher umgesetzt).
+- *(Kammfilter-Fehler nach Phase 12 überführt — siehe Phase 12.)*
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
 - **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
@@ -600,44 +652,21 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 11): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 13): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 12): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 11 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 14 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 14): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 13 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 16 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 13/15–17 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 18) ist
+- **Detail-Specs für Phase 15/17–19 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 20) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
   - „Anwenden"-Button **direkt links neben OK** platzieren (Reset-Button bleibt
     an seiner Position).
-  - Wurde per „Anwenden" gestreckt, aber das Fenster wird mit **OK** verlassen,
-    ohne dass die Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"),
-    nicht stillschweigend verwerfen (User-Entscheid 2026-12-19).
-  - **Kanalwahl als Toggle-Button** — zusätzlich zu den Farb-Checkboxen R/G/B
-    einen Toggle-Button (z. B. „RGB" ↔ „einzeln") zur schnellen Umschaltung.
-  - **Gesetzte Checkbox deutlicher hervorheben** — eine aktivierte (gesetzte)
-    Checkbox soll durch eine kräftigere schwarze Umrandung klarer erkennbar sein
-    (z. B. im MTF-Fenster bei den Farb-Checkboxen R/G/B; User-Entscheid 2026-12-19).
-- **Sprachauswahl unter Einstellungen als Dropdown**.
-- **Rückfrage beim Einschalten von Autostretch (2026-12-24):** Wenn Autostretch
-  eingeschaltet wird (Menü/Shortcut Strg+A/Toolbar „A") und im aktuellen Bild
-  (`m_current`) bereits Manipulationen vorliegen (Dirty-Flag gesetzt, z. B. durch
-  manuelles/iteratives MTF), soll eine **Rückfrage** an den User erfolgen, ob alle
-  Änderungen verworfen werden sollen (Autostretch arbeitet auf `m_original` und
-  überschreibt die Anzeige in `m_current`). Ohne Zustimmung bleiben die
-  Manipulationen erhalten. Betrifft Kernprinzip 2 (Autostretch ist keine
-  Manipulation) vs. Kernprinzip 3 (User behält Kontrolle) — Kollision auflösen.
-- **Autostretch bei MTF-Änderung in `m_current` abschalten (2026-12-24):** Sobald
-  aus der MTF-Histogrammtransformation Änderungen in das Objekt `m_current`
-  geschrieben werden („OK“ mit Dirty-Flag / „Anwenden“-Runden), muss der
-  **Autostretch der aktuellen Sitzung ausgeschaltet** werden (Menü-Checkbox,
-  Shortcut Strg+A, Toolbar „A“ synchron), da Autostretch nur auf `m_original`
-  arbeitet und eine Kombination mit manuellen Manipulationen in `m_current` zu
-  widersprüchlichen Anzeigen führt. Umgekehrt: Autostretch an + MTF öffnen →
-  MTF-Sitzung startet auf dem gestreckten Bild (Status quo), keine Doppelstreckung
-  beim Autostretch.
+  - *(Rückfrage bei OK ohne Anwenden, Kanalwahl-Toggle, Checkbox-Hervorhebung
+    und Sprachauswahl-Dropdown nach Phase 12 überführt — siehe Phase 12.)*
+
