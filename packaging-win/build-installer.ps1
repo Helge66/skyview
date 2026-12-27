@@ -8,8 +8,8 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $buildDir = Join-Path $repoRoot 'build-release'
 $releaseDir = Join-Path $buildDir 'Release'
 $cachePath = Join-Path $buildDir 'CMakeCache.txt'
-$outputDir = Join-Path $repoRoot 'dist\windows'
-$stageDir = Join-Path $outputDir 'skyview'
+$outputDir = Join-Path $repoRoot 'dist'
+$stageDir = Join-Path $outputDir 'windows\skyview'
 
 if (-not (Test-Path -LiteralPath $cachePath -PathType Leaf)) {
     throw "Configure the Release build first: $buildDir"
@@ -153,6 +153,18 @@ try {
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
         throw "Installer was not created: $installer"
     }
+
+    $installerPath = [IO.Path]::GetFullPath($installer)
+    foreach ($entry in Get-ChildItem -LiteralPath $outputDir -Force) {
+        if ([string]::Equals(
+                [IO.Path]::GetFullPath($entry.FullName),
+                $installerPath,
+                [StringComparison]::OrdinalIgnoreCase)) {
+            continue
+        }
+        Remove-Item -LiteralPath $entry.FullName -Recurse -Force
+    }
+
     Write-Host "Created: $installer"
 }
 finally {
