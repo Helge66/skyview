@@ -862,13 +862,21 @@ void TestMainWindow::phase9Ag2MenuEntries()
     QVERIFY(viewActions[1]->isChecked());
     QVERIFY(!viewActions[0]->isChecked());
 
-    // Menü „Funktionen“: keine redundanten An/Aus-Einträge mehr (User-Entscheid
-    // 2026-12-19) — nur das Submenü „Transformation“.
+    // Menü „Funktionen“: keine redundanten An/Aus-Einträge (User-Entscheid
+    // 2026-12-19) — nur das Submenü „Transformation“. Phase 11: zusätzlich genau
+    // ein direkter Eintrag „Historie…" als ERSTER Menüeintrag (Kernprinzip 7).
     int directActions = 0;
-    for (QAction *a : functionsMenu->actions())
-        if (!a->isSeparator() && a->menu() == nullptr)
+    QAction *firstDirect = nullptr;
+    for (QAction *a : functionsMenu->actions()) {
+        if (!a->isSeparator() && a->menu() == nullptr) {
+            if (!firstDirect)
+                firstDirect = a;
             ++directActions;
-    QCOMPARE(directActions, 0);
+        }
+    }
+    QCOMPARE(directActions, 1);
+    QVERIFY(firstDirect != nullptr);
+    QCOMPARE(firstDirect->text(), QStringLiteral("Historie…"));
 
     // Stattdessen Shortcut-Hinweise an den Einstellungs-Zeilen:
     // Einstellungen → Stretch: Strg+A; Einstellungen → Overlay: Strg+H/C/P + Strg+Shift+S (Sterne)

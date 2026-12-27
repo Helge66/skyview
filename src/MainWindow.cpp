@@ -39,6 +39,7 @@
 #include <QEvent>
 
 #include "ErrorDialog.h"
+#include "HistoryDialog.h" // Phase 11 AG5
 #include "Histogram.h"
 #include "HistogramWidget.h"
 #include "IImageLoader.h"
@@ -366,6 +367,9 @@ void MainWindow::setupMenuBar()
     // Phase 4: Menü „Funktionen" mit Submenü „Transformation" verdrahten
     // (provisorisch; finale Menü-Verdrahtung in Phase 7).
     QMenu *functionsMenu = menuBar()->addMenu(tr("Funktionen"));
+    // Phase 11 AG5: erster Eintrag im Menü „Funktionen": „Historie…"
+    QAction *historyAction = functionsMenu->addAction(tr("Historie…"));
+    connect(historyAction, &QAction::triggered, this, &MainWindow::openHistoryDialog);
     QMenu *transformationMenu = functionsMenu->addMenu(tr("Transformation"));
     QAction *histoAction = transformationMenu->addAction(tr("Histogrammtransformation…"));
     connect(histoAction, &QAction::triggered, this, &MainWindow::openStretchDialog);
@@ -939,7 +943,10 @@ void MainWindow::updateHistogramBar()
         m_histogramBar->hide();
         return;
     }
-    const QImage &img = m_current->image();
+    // Phase 11: Histogramm des ANGEZEIGTEN Bildes — während MTF-Bearbeitung ist das
+    // m_Process (Vorschau), sonst m_current.
+    const QImage &img = (m_view && m_view->document()) ? m_view->document()->image()
+                                                       : m_current->image();
     // Phase 10 AG8: FPx4 (HQ Mode) — Float-Pfad; Mono liegt als replizierter
     // Kanal vor und wird als eine Linie wie bei Grayscale dargestellt.
     const bool gray = img.format() == QImage::Format_Grayscale16
@@ -1203,8 +1210,9 @@ bool MainWindow::openFile(const QString &path)
     // Phase 4 / Phase 10 AG6: unverändertes Ladeergebnis als ImageDocument merken
     // (m_original, nullptr = kein Bild) und Autostretch ggf. anwenden
     // (keine Manipulation, kein Dirty-Flag).
-    m_original = std::make_unique<ImageDocument>(m_current->image(), m_current->metadata(),
-                                                 m_current->sourcePath(), m_current->format());
+    // Phase 11 AG2: neues Bild -> History leer (OriginalDocument-Ctor), unverändertes Ladeergebnis.
+    m_original = std::make_unique<OriginalDocument>(m_current->image(), m_current->metadata(),
+                                                    m_current->sourcePath(), m_current->format());
     if (m_autoStretch)
         m_current->setImage(autostretchedImage());
     m_view->setOriginalImage(m_original->image()); // Clipping-Overlay wertet das Original aus (2026-12-17)
@@ -1265,17 +1273,20 @@ void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channel
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_current->setImage(MtfStretch::applyToImage(m_Process->image(), p, channelMask));
+        // Phase 11 AG4: Vorschau landet in m_Process (Basis m_mtfBase) und wird
+        // im Bild-Fenster angezeigt; m_current bleibt unverändert (kein Dirty-Flag).
+        m_Process->setImage(MtfStretch::applyToImage(m_mtfBase, p, channelMask));
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         // Histogramm trotzdem synchron halten (zeigt das aktuell angezeigte Bild)
         if (m_stretchDialog)
-            m_stretchDialog->setPreviewImage(m_current->image());
+            m_stretchDialog->setPreviewImage(m_Process->image());
         return;
     }
-    refreshView();
+    m_view->replaceDocument(m_Process.get());
+    scheduleHistogramUpdate(); // Phase 11: Histogramm-Leiste folgt der Vorschau (m_Process)
     if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
-        m_stretchDialog->setPreviewImage(m_current->image());
+        m_stretchDialog->setPreviewImage(m_Process->image());
 }
 
 void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int channelMask)
@@ -1286,18 +1297,25 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int chan
         return;
     BusyCursor busy; // Busy-Cursor auch während MTF-Berechnung im Funktionsfenster (Querschnitt)
     try {
-        m_Process->setImage(MtfStretch::applyToImage(m_Process->image(), p, channelMask));
+        // Phase 11 AG2/AG4: „Anwenden" kumuliert auf der Sitzungs-Basis und hängt
+        // einen History-Eintrag an; m_Process ist die Vorschau, m_current bleibt
+        // bis OK unverändert.
+        m_Process->setImage(MtfStretch::applyToImage(m_mtfBase, p, channelMask));
+        m_mtfBase = m_Process->image();
         m_iterativeApplied = true;
-        m_current->setImage(m_Process->image());
+        recordAutostretchIfNeeded(); // Phase 11: Autostretch vor MTF-Eintrag in die History
+        if (m_original)
+            m_original->append(Manipulation{Manipulation::Type::MtfStretch, p, channelMask});
     } catch (const SkyviewError &error) {
         ErrorDialog::show(this, error);
         if (m_stretchDialog)
-            m_stretchDialog->setPreviewImage(m_current->image());
+            m_stretchDialog->setPreviewImage(m_Process->image());
         return;
     }
-    refreshView();
+    m_view->replaceDocument(m_Process.get());
+    scheduleHistogramUpdate(); // Phase 11: Histogramm-Leiste folgt der Vorschau (m_Process)
     if (m_stretchDialog) // Phase 5: Histogramm des Preview-Bildes aktualisieren
-        m_stretchDialog->setPreviewImage(m_current->image());
+        m_stretchDialog->setPreviewImage(m_Process->image());
 }
 
 void MainWindow::openStretchDialog()
@@ -1308,6 +1326,10 @@ void MainWindow::openStretchDialog()
     // gestreckte, sonst das Original).
     m_Process = std::make_unique<ImageDocument>(m_current->image(), m_current->metadata(),
                                                 m_current->sourcePath(), m_current->format());
+    // Phase 11: Sitzungs-Basis für die Vorschau + History-Stand für Rollback (AG2/AG4).
+    m_mtfBase = m_current->image();
+    m_historyAtDialogOpen = m_original ? m_original->history().size() : 0;
+    m_autostretchRecorded = false;
     m_iterativeApplied = false;
     // Nicht-modal (Roadmap Phase 4): Anzeigefenster bleibt bedienbar (Zoom,
     // Shortcutkeys), während das MTF-Fenster offen ist.
@@ -1329,36 +1351,53 @@ void MainWindow::openStretchDialog()
         applyIterativeStretch(dialog->parameters(), dialog->channelMask());
     });
     connect(dialog, &QDialog::accepted, this, [this] {
-        // OK: alle iterativen Streckungen übernehmen -> Manipulation, Dirty-Flag.
-        if (m_current) {
-            m_current->setImage(m_Process->image());
-            m_current->setDirty(true);
-            refreshView();
+        // Phase 11 AG2/AG3: OK übernimmt — m_current wird deterministisch per Replay
+        // (Original + History) neu erzeugt; Dirty-Flag, wenn History nicht leer.
+        recordAutostretchIfNeeded(); // Autostretch auf gestreckter Basis -> History-Eintrag
+        if (m_current && m_original) {
+            m_current->setImage(m_original->replay());
+            m_current->setDirty(!m_original->history().isEmpty());
         }
+        m_iterativeApplied = false;
+        if (m_current)
+            m_view->replaceDocument(m_current.get());
+        refreshView();
     });
     connect(dialog, &QDialog::rejected, this, [this] {
-        // Abbrechen: alle iterativen Streckungen nach Rückfrage verwerfen.
-        if (!m_current)
-            return;
-        bool discard = true;
-        if (m_iterativeApplied) {
-            discard = QMessageBox::question(
-                          this, tr("Streckung verwerfen"),
-                          tr("verwerfen?"),
-                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                      == QMessageBox::Yes;
-        }
-        if (discard) {
-            // Regression-Fix: bei aktivem Autostretch das gestreckte Bild
-            // wiederherstellen, nicht das lineare Original (User-Entscheid
-            // 2026-12-17: Autostretch bleibt nach Abbrechen des MTF-Fensters aktiv).
-            m_current->setImage(m_autoStretch ? autostretchedImage() : m_original->image());
-            m_current->setDirty(false);
-            refreshView();
-        }
+        // Phase 11 AG2: Abbrechen — m_current wurde während der Sitzung nicht
+        // verändert; nur die History auf den Stand beim Öffnen zurücksetzen.
+        if (m_original)
+            m_original->truncateHistory(m_historyAtDialogOpen);
+        m_iterativeApplied = false;
+        if (m_current)
+            m_view->replaceDocument(m_current.get());
+        refreshView();
     });
     dialog->show();
-    dialog->setPreviewImage(m_current->image()); // Phase 5: initiales Histogramm
+    m_view->replaceDocument(m_Process.get()); // Phase 11 AG4: Vorschau (m_Process) im Bild-Fenster
+    dialog->setPreviewImage(m_Process->image()); // Phase 5: initiales Histogramm
+}
+
+void MainWindow::openHistoryDialog()
+{
+    // Phase 11 AG5: Funktionen → Historie — chronologische Liste der Manipulationen.
+    if (!m_current || !m_original)
+        return;
+    HistoryDialog dlg(this);
+    dlg.setHistory(m_original->history());
+    connect(&dlg, &HistoryDialog::applyRequested, this, [this](int index) {
+        // „Anwenden" am gewählten Stand: History bis dahin kürzen und m_current
+        // deterministisch per Replay neu erzeugen; jüngere Historie löschen.
+        if (!m_original || index < 0)
+            return;
+        m_original->truncateHistory(index + 1);
+        if (m_current) {
+            m_current->setImage(m_original->replay());
+            m_current->setDirty(!m_original->history().isEmpty());
+        }
+        refreshView();
+    });
+    dlg.exec();
 }
 
 void MainWindow::setStarsVisible(bool on)
@@ -1396,8 +1435,33 @@ void MainWindow::setAutoStretch(bool on, bool persist)
     // Autostretch ist keine Manipulation (mission.md Kernprinzip 2):
     // kein Dirty-Flag, nie mitgespeichert, keine Rückfrage.
     BusyCursor busy; // Prozessieren: Anwender kann das Programm nicht bedienen (Querschnitt)
-    m_current->setImage(on ? autostretchedImage() : m_original->image());
+    // Phase 11 (User-Entscheid 2026-12-27): Autostretch aus -> letzten History-Stand
+    // (Replay aus Original + History) wiederherstellen, nicht das rohe Original.
+    m_current->setImage(on ? autostretchedImage() : m_original->replay());
     refreshView();
+}
+
+void MainWindow::recordAutostretchIfNeeded()
+{
+    // Phase 11 (User-Entscheid 2026-12-27): wird bei aktivem Autostretch eine
+    // Transformation auf dem gestreckten Bild angewendet (OK/Anwenden), kommt der
+    // Autostretch als eigener History-Eintrag VOR den Transformations-Einträgen —
+    // sonst wäre das Replay nicht deterministisch. Autostretch allein (ohne angewendete
+    // Transformation) landet nicht in der History (Kernprinzip 2).
+    if (!m_autoStretch || !m_original || m_autostretchRecorded)
+        return;
+    Manipulation m;
+    m.type = Manipulation::Type::Autostretch;
+    m.autostretchLinked = m_linkedAutoStretch;
+    const QImage &orig = m_original->image();
+    if (m_linkedAutoStretch) {
+        const MtfStretch::Parameters p = MtfStretch::estimateAutoLinked(orig);
+        m.autoParams.mono = m.autoParams.r = m.autoParams.g = m.autoParams.b = p;
+    } else {
+        m.autoParams = MtfStretch::estimateAuto(orig);
+    }
+    m_original->append(m);
+    m_autostretchRecorded = true;
 }
 
 QImage MainWindow::autostretchedImage() const

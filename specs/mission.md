@@ -62,6 +62,44 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    durch den Anwender erfährt (neue Features, Menüs, Shortcuts,
    UI-Verhalten), wird dort sofort dokumentiert** — die Kurzanleitung ist
    immer aktuell zu halten (siehe auch `roadmap.md` Querschnitt).
+7. **Manipulationshistorie und deterministische Rekonstruktion
+   (User-Entscheid 2026-12-27, Details in roadmap.md Phase 11):**
+   - `m_current` (`std::unique_ptr<ImageDocument>`) enthält das **aktuelle Bild**;
+     bestätigte Manipulationen (Funktionsfenster verlassen mit „OK" oder
+     „Anwenden") werden auf dieses Objekt angewendet.
+   - `m_Process` (`std::unique_ptr<ImageDocument>`) enthält das Bild **während**
+     einer Manipulation (z. B. Schieberegler Mittelton bei der MTF-Transformation)
+     und wird währenddessen im Bild-Fenster angezeigt.
+   - `m_original` — **von `ImageDocument` abgeleitete Klasse** — speichert das
+     **Originalbild (eingelesene Datei)** plus die **chronologische Liste der
+     klassifizierten Manipulationen (mit Parametern)** (Streckung, Sättigung,
+     Crop etc.). Durch Anwendung der gespeicherten Manipulationen auf das
+     Originalbild muss sich das bearbeitete Bild in `m_current`
+     **deterministisch** erzeugen lassen (Replay inkl. derselben Quantisierung
+     pro Schritt).
+   - Wird ein **neues Bild eingelesen, wird die Änderungshistorie gelöscht**.
+   - Menü **Funktionen → erster Eintrag „Historie"**: chronologische Anzeige aller
+     Änderungen; „Anwenden" am gewählten Änderungsstand erzeugt das Bild in
+     `m_current` bis zu diesem Stand und löscht die jüngere Historie; „Schließen"
+     schließt das Menü.
+   - **Autostretch (User-Entscheid 2026-12-27, ergänzt 2026-12-27):** Autostretch
+     allein ist **nicht Teil der Manipulationshistorie** und wird nie
+     mitgespeichert (Kernprinzip 2 bleibt bestehen). **Wird jedoch bei
+     eingeschaltetem Autostretch eine Transformation auf Basis des gestreckten
+     Bildes durchgeführt und angewendet (OK/Anwenden), wird der Autostretch als
+     eigener History-Eintrag (Typ „Autostretch" mit den verwendeten Auto-Parametern,
+     verkettet/ung verkettet) vor den Transformations-Einträgen aufgenommen** —
+     damit bleibt das Replay deterministisch. Beim Replay wird der Autostretch auf
+     das **Originalbild** angewendet (nie auf ein gestrecktes Zwischenprodukt).
+     Zur Anzeigezeit wird Autostretch auf das aktuell bearbeitete Bild (`m_current`)
+     angewendet — auch wenn dieses bereits gestreckt wurde (hebt die Präzisierung
+     2026-12-17 zu Kernprinzip 5 in diesem Punkt auf).
+
+8. **Histogramm-Anzeigequalität (User-Entscheid 2026-12-27):** Der Kammfilter
+   gegen den Kammeffekt in der Histogramm-Anzeige ist **reine Anzeige** — die
+   Rohdaten (Tooltip) bleiben ungefiltert. Der bisherige D-Medianfilter (Fenster 3,
+   wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie gewünscht;
+   in roadmap.md Phase 12 wird eine bessere Variante analysiert und umgesetzt.
 
 ## Erfolg sieht so aus
 

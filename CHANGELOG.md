@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-27
+
+- **Phase 11 „Manipulationshistorie" umgesetzt (Branch
+  `feature/2026-12-27-phase11-manipulationshistorie`, Spec
+  `specs/2026-12-27-phase11-manipulationshistorie/`, mission.md Kernprinzip 7)**:
+  - `OriginalDocument : ImageDocument` (Originalbild + chronologische
+    `QList<Manipulation>`; `Manipulation` = Typ + Parameter, erweiterbar für
+    alle bildmanipulierenden Funktionen) mit deterministischem `replay()`.
+  - MTF: Vorschau läuft auf `m_Process` und wird während der Manipulation im
+    Bild-Fenster angezeigt (`ImageView::replaceDocument`, Zoom bleibt bei
+    gleicher Größe erhalten); `m_current` wird erst bei OK per Replay neu
+    erzeugt (Dirty-Flag nur bei nicht-leerer History); Abbrechen rollt die
+    History zurück. „Anwenden" hängt History-Einträge an.
+  - Autostretch allein erzeugt keine History-Einträge (Kernprinzip 2); wird bei
+    aktivem Autostretch eine Transformation auf dem gestreckten Bild angewendet,
+    wird Autostretch als eigener erster History-Eintrag (Typ Autostretch +
+    Auto-Parameter) aufgenommen (User-Entscheid 2026-12-27); neues Bild
+    laden löscht die Historie.
+  - Menü Funktionen → erster Eintrag **„Historie…"**: chronologische Liste,
+    „Anwenden" (bis gewähltem Stand, jüngere Historie löschen) und „Schließen".
+  - Neuer Test `tst_history` (History anlegen/kürzen/löschen, Replay ==
+    Live-Pfad pixelgleich, Autostretch ohne Eintrag, Löschen beim Laden);
+    CTest 9/9 grün.
+
 ## 2026-12-24
 
 - **Phase 10 „HQ Mode" abgeschlossen (AG1–AG12, Branch

@@ -43,6 +43,9 @@ public:
     explicit ImageView(QWidget *parent = nullptr);
 
     void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
+    // Phase 11 AG4: Dokument austauschen (z. B. m_Process während MTF-Manipulation);
+    // bei gleicher Bildgröße bleibt der Zoom erhalten (kein refit).
+    void replaceDocument(const ImageDocument *document);
     const ImageDocument *document() const { return m_current; } // für Tests
     // Unverändertes Originalbild (optional, 2026-12-17/18): bleibt verfügbar,
     // wird aber seit Revidierung 2026-12-18 NICHT mehr vom Clipping-Overlay
