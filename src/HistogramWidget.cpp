@@ -1,5 +1,6 @@
 #include "HistogramWidget.h"
 
+
 #include <QMouseEvent>
 #include <QPainter>
 #include <QToolTip>
@@ -45,6 +46,14 @@ void HistogramWidget::setLogScale(bool on)
     update();
 }
 
+void HistogramWidget::setShowXLabels(bool on)
+{
+    // Phase 12 (User-Entscheid 2026-12-27): X-Achse in Helligkeitsstufen
+    // beschriften (10 Teilstriche; Wert = Helligkeit an der Stelle, linear).
+    m_showXLabels = on;
+    update();
+}
+
 void HistogramWidget::setCombFilter(bool on)
 {
     // 2026-12-18: Kammfilter nur für die Anzeige (Medianfilter auf der Linie)
@@ -75,8 +84,6 @@ void HistogramWidget::setBackgroundTransparent(bool on)
     update();
 }
 
-
-
 void HistogramWidget::setCurve(const QVector<QPointF> &curve, double sMarker, double hMarker)
 {
     m_curve = curve;
@@ -87,24 +94,15 @@ void HistogramWidget::setCurve(const QVector<QPointF> &curve, double sMarker, do
 
 QRect HistogramWidget::graphRect() const
 {
-    return rect().adjusted(4, 4, -4, -4);
+    // Phase 12: bei X-Achsen-Beschriftung (Helligkeitsstufen) unten Platz für die Werte
+    return m_showXLabels ? rect().adjusted(4, 4, -4, -16) : rect().adjusted(4, 4, -4, -4);
 }
 
-QVector<const QVector<quint32> *> HistogramWidget::activeChannels() const
+void HistogramWidget::colBinRange(int col, int cols, int &lo, int &hi) const
 {
-    // Maske 0 (Graustufen): eine Mono-Linie; sonst die ausgewählten Kanäle.
-    if (m_mask == 0)
-        return {&m_mono};
-    QVector<const QVector<quint32> *> out;
-    if (m_mask & 0x1)
-        out << &m_r;
-    if (m_mask & 0x2)
-        out << &m_g;
-    if (m_mask & 0x4)
-        out << &m_b;
-    if (out.isEmpty())
-        out << &m_mono;
-    return out;
+    // linear: exakt mit Integer-Arithmetik
+    lo = int(qint64(col) * m_bins / cols);
+    hi = qMin(m_bins - 1, int(qint64(col + 1) * m_bins / cols) - 1);
 }
 
 double HistogramWidget::binY(quint32 count, quint32 maxCount) const
@@ -145,17 +143,25 @@ void HistogramWidget::paintEvent(QPaintEvent *)
             out[int(qint64(i) * cols / m_bins)] += d[i];
         return out;
     };
+    // Phase 12 AG1 (User-Entscheid 2026-12-27, Analyse am Testbild
+    // test-histogramm-auto-linear-rgb-16i.tiff): Kammfilter VOR dem Pooling auf
+    // die Roh-Bins — der Kammeffekt sitzt in den Roh-Bins, nicht in den gepoolten
+    // Pixelspalten (Median 3 pre-pool reduziert den Kamm von ~217 auf ~6 bei
+    // 400 Spalten, post-pool nur auf ~85). Nur Anzeige: Tooltip bleibt roh.
+    auto combFilter = [&](const QVector<quint32> &d) {
+        return m_combFilter ? Histogram::medianFilter(d) : d;
+    };
 
     // Skalierung über alle gezeichneten Kanäle (ausgewählt + abgewählt/dunkler),
-    // bezogen auf die tatsächlich gezeichneten (ggf. gepoolten) Werte.
+    // bezogen auf die tatsächlich gezeichneten (ggf. gefilterten + gepoolten) Werte.
     quint32 maxCount = 1;
     if (m_mask == 0) {
-        const QVector<quint32> p = pool(m_mono);
+        const QVector<quint32> p = pool(combFilter(m_mono));
         for (quint32 v : p)
             maxCount = qMax(maxCount, v);
     } else {
         for (const QVector<quint32> *d : {&m_r, &m_g, &m_b}) {
-            const QVector<quint32> p = pool(*d);
+            const QVector<quint32> p = pool(combFilter(*d));
             for (quint32 v : p)
                 maxCount = qMax(maxCount, v);
         }
@@ -182,12 +188,9 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         if (m_mask != 0 && !selected)
             color = color.darker(220); // abgewählt: dunkler, nicht ausgeblendet
         p.setPen(QPen(color, m_mask == 0x7 ? 1.5 : 2));
-        // 2026-12-18: Reihenfolge Pooling ZUERST, dann Kammfilter — der Medianfilter
-        // wirkt auf die gepoolten Pixelspalten, NICHT auf die Roh-Bins (bei 65536
-        // Bins ist jeder Peak 1 Bin breit; Median-3 auf Roh-Bins würde den Berg
-        // auslöschen). Tooltip bleibt exakter Roh-Bin.
-        const QVector<quint32> pooled = pool(d);
-        const QVector<quint32> draw = m_combFilter ? Histogram::medianFilter(pooled) : pooled;
+        // Phase 12 AG1: Kammfilter auf die Roh-Bins VOR dem Pooling (siehe oben);
+        // Tooltip liest weiterhin die ungefilterten Roh-Bins (Kernprinzip 8).
+        const QVector<quint32> draw = pool(combFilter(d));
         const int n = draw.size();
         QPolygonF poly;
         poly.reserve(n);
@@ -215,6 +218,29 @@ void HistogramWidget::paintEvent(QPaintEvent *)
         const double x = r.left() + marker * r.width();
         p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()));
     }
+
+    // Phase 12 (User-Entscheid 2026-12-27): X-Achse in Helligkeitsstufen beschriften —
+    // 10 Teilstriche, Wert = Helligkeit an dieser Achsposition (linear).
+    if (m_showXLabels) {
+        p.setPen(palette().color(QPalette::Text));
+        QFont f = p.font();
+        f.setPointSize(qMax(7, f.pointSize() - 1));
+        p.setFont(f);
+        for (int k = 0; k <= 10; ++k) {
+            const double xNorm = k / 10.0;
+            const int bin = qMin(m_bins - 1, int(xNorm * m_bins)); // linear
+            // Helligkeitsstufe je nach Bin-Anzahl: 256 Bins = 8-Bit-Skala (0–255),
+            // 65536 Bins = 16-Bit-Skala (0–65535) — Wert = Bin-Index (Korrektur 2026-12-27)
+            const int value = bin;
+            const double x = r.left() + xNorm * r.width();
+            // letzter Wert (k=10) rechtsbündig an der Graph-Kante, damit er nicht
+            // über den Widget-Rand hinausragt (User-Entscheid 2026-12-27)
+            const bool last = (k == 10);
+            const QRectF labelRect(last ? x - 60 : x - 30, r.bottom() + 2, 60, 12);
+            p.drawText(labelRect, (last ? Qt::AlignRight : Qt::AlignHCenter) | Qt::AlignTop,
+                       QString::number(value));
+        }
+    }
 }
 
 QString HistogramWidget::hoverTextAt(const QPoint &pos) const
@@ -229,11 +255,12 @@ QString HistogramWidget::hoverTextAt(const QPoint &pos) const
     const int cols = qMax(1, r.width());
     const int col = qBound(0, int((pos.x() - r.left()) / double(r.width()) * cols), cols - 1);
     // Bins, die in diese Spalte gepoolt werden (identisch zu paintEvent)
-    const int binLo = int(qint64(col) * m_bins / cols);
-    const int binHi = qMin(m_bins - 1, int(qint64(col + 1) * m_bins / cols) - 1);
-    const int step = 65536 / m_bins;
-    const int lo = binLo * step;
-    const int hi = qMax(lo, qMin(65535, (binHi + 1) * step - 1)); // leere Spalte: lo == hi
+    int binLo, binHi;
+    colBinRange(col, cols, binLo, binHi);
+    // Helligkeitsbereich in der Skala der Bin-Anzahl (Korrektur 2026-12-27):
+    // 256 Bins -> 8-Bit-Werte 0–255, 65536 Bins -> 16-Bit-Werte 0–65535 (Bin-Index)
+    const int lo = binLo;
+    const int hi = qMax(lo, binHi); // leere Spalte: lo == hi
     QStringList lines;
     lines << tr("Helligkeit %1–%2").arg(lo).arg(hi);
     auto colSum = [&](const QVector<quint32> &d) -> quint64 {

@@ -132,6 +132,12 @@ classDiagram
         +setCurve(curve, s, h) void
         +hoverTextAt(pos) QString
     }
+    class FilePanelWidget {
+        <<QWidget>>
+        +refresh(fileNames, currentFile) void
+        +tree() QTreeWidget*
+        +fileSelected(fileName) signal
+    }
     class SkyviewError {
         +function() QString
         +message() QString
@@ -149,6 +155,7 @@ classDiagram
 
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
+    MainWindow --> FilePanelWidget : Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9)
     MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
     MainWindow --> QLabel : Pixelanzeige rechts in der Werkzeugleiste (Phase 7)
     MainWindow --> ImageDocument : hält temporäres Bild

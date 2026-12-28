@@ -545,28 +545,54 @@ Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
   Eintrag (Typ Autostretch + Auto-Parameter) aufgenommen** (siehe mission.md
   Kernprinzip 7).
 
-## Phase 12 — Histogramm-/MTF-Verbesserungen
+## Phase 12 — Histogramm-/MTF-Verbesserungen ✅ abgeschlossen 2026-12-27
 
 **User-Entscheid 2026-12-27 (2.):** Neue Phase 12; alle bisherigen Phasen ab
 Phase 12 um 1 nach hinten geschoben (Sternenerkennung 13, Tilt 14, Sättigung 15,
 Synchronbetrieb 16, Curves 17, GHS 18, Arc-Sinus 19, Platesolve 20). Aus dem
-Backlog überführt (Backlog-Regel):
+Backlog überführt (Backlog-Regel). Detail-Spec:
+`specs/2026-12-27-phase12-histogram-mtf-verbesserungen/`:
 
 - **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
-  gewünscht (2026-12-19):** Ursache analysieren und bessere Variante
-  umsetzen — Kammfilter gegen Kammeffekt, **nur Anzeige**, Rohdaten (Tooltip)
-  bleiben ungefiltert; wirkt nach dem Pooling auf die Pixelspalten
-  (mission.md Kernprinzip 8, User-Entscheid 2026-12-27).
+  gewünscht (2026-12-19):** Analyse am Testbild
+  `testdata/test-histogramm-auto-linear-rgb-16i.tiff` (2026-12-27): Kamm sitzt in
+  den **Roh-Bins**, nicht nach dem Pooling. **Entschieden:** Median Fenster 3
+  **vor dem Pooling auf die Roh-Bins** Anuwenden (statt auf die Pixelspalten) —
+  nur Anzeige, Rohdaten (Tooltip) bleiben ungefiltert (mission.md Kernprinzip 8,
+  User-Entscheid 2026-12-27; Details im Phase-12-Plan AG1).
 - **MTF-Fenster: Rückfrage bei OK ohne „Anwenden" (2026-12-19):** Wurde per
   „Anwenden" gestreckt, das Fenster aber mit **OK** verlassen, ohne dass die
   Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"), nicht
   stillschweigend verwerfen (User-Entscheid 2026-12-19).
-- **MTF-Fenster: Kanalwahl als Toggle-Button** — zusätzlich zu den Farb-Checkboxen
-  R/G/B einen Toggle-Button (z. B. „RGB" ↔ „einzeln") zur schnellen Umschaltung.
+- **MTF-Fenster: Kanalwahl als Toggle-Button** — *(User-Entscheid 2026-12-27:
+  nicht gewollt, wieder entfernt; Kanalwahl nur über die Farb-Checkboxen R/G/B).*
 - **MTF-Fenster: gesetzte Checkbox deutlicher hervorheben** — aktivierte
   Checkbox durch kräftigere schwarze Umrandung klarer erkennbar (User-Entscheid
   2026-12-19).
 - **Sprachauswahl unter Einstellungen als Dropdown.**
+- **Histogramm X-Achse log2 — entfernt (User-Entscheid 2026-12-27):** Die geplante
+  log2-Skalierung der X-Achse wurde auf User-Wunsch wieder entfernt (Constitution,
+  Specs, Source, Tests); die X-Achse bleibt **linear**.
+- **Histogramm X-Achse in Helligkeitsstufen beschriftet (User-Entscheid
+  2026-12-27):** Checkbox **„Helligkeitsstufen (X-Achse)“** in derselben Sektion
+  (Default **aus**, persistiert `overlay/histogramXLabels`) — X-Achse mit
+  10 Teilstrichen, beschriftet mit der jeweiligen Helligkeit (Skala je 16Bit:
+  0–255 bzw. 0–65535); **letzter Wert rechtsbündig** an der Graph-Kante
+  (User-Entscheid 2026-12-27).
+- **Bildwechsel-Shortcuts (User-Entscheid 2026-12-27):** Die Steuerbuttons
+  `<`/`>` erhalten die Shortcutkeys **Pfeiltaste links (←)** und **Pfeiltaste
+  rechts (→)** — genehmigte Ausnahme von der globalen Shortcut-Regel
+  (User-Zustimmung liegt vor); Belegung in der Shortcut-Tabelle `README.md`,
+  Hinweis im Tooltip der Buttons.
+- **Bilddatei-Fenster (optional, rechts) (mission.md Kernprinzip 9,
+  User-Entscheid 2026-12-27):** Fenster rechts mit den Bilddateien des
+  Arbeitsverzeichnisses, gefiltert auf anzeigbare Formate (FIT, XISF, HEIF,
+  TIFF, JPG, PNG, BMP, ARW); **sortierbar** nach Name und Dateityp; Laufbalken
+  rechts; Markierung zeigt synchron zu `<`/`>` auf das aktuell angezeigte Bild;
+  Auswahl per Mauszeiger lädt die Datei. Sichtbarkeit persistiert als Checkbox
+  unter **Einstellungen → Allgemein**, plus **Toggle-Button mit Bilddatei-Icon**
+  in der Werkzeugleiste und Shortcut **Strg+F** (neue Belegung, User-Zustimmung
+  gemäß globaler Shortcut-Regel).
 
 ## Phase 13 — Sternenerkennung (Star Detection)
 
@@ -665,8 +691,9 @@ User-Anweisung.
   Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 20) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
-  - „Anwenden"-Button **direkt links neben OK** platzieren (Reset-Button bleibt
-    an seiner Position).
-  - *(Rückfrage bei OK ohne Anwenden, Kanalwahl-Toggle, Checkbox-Hervorhebung
-    und Sprachauswahl-Dropdown nach Phase 12 überführt — siehe Phase 12.)*
+  - *(„Anwenden"-Button direkt links neben OK — umgesetzt 2026-12-27 in Phase 12;
+    Reset bleibt links an seiner Position.)*
+  - *(Rückfrage bei OK ohne Anwenden, Checkbox-Hervorhebung und
+    Sprachauswahl-Dropdown nach Phase 12 überführt — siehe Phase 12;
+    Kanalwahl-Toggle nach User-Entscheid 2026-12-27 nicht gewollt.)*
 

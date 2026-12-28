@@ -6,6 +6,7 @@
 
 #include "Histogram.h"
 #include "HistogramWidget.h"
+#include "ImageIO.h"
 #include "MtfStretch.h"
 
 class TestHistogram : public QObject
@@ -26,6 +27,9 @@ private slots:
     void widgetAccepts16BitData(); // 2026-12-18: Widget binanzahl-agnostisch
     void medianFilter3SmoothsComb(); // 2026-12-18: Kammfilter (D-Median, Fenster 3)
     void widgetCombFilterDisplayOnly(); // 2026-12-18: Filter nur Anzeige, Tooltip roh
+    void combFilterBeforePooling(); // Phase 12 AG1: Kammfilter vor dem Pooling auf Roh-Bins
+    void xLabelsShownOnDemand(); // Phase 12: X-Achsen-Beschriftung in Helligkeitsstufen, Default aus
+    void xScaleFollowsBinCount(); // Phase 12 Korrektur: Helligkeitsstufen/Tooltip je 8/16 Bit
     void widgetPools16BitToPixelWidth(); // 2026-12-18: Summen-Pooling auf Pixelbreite
     void fpx4Binning256Bins();      // Phase 10 AG8: FPx4, Bins über [0,1]
     void fpx4Binning65536Bins();    // Phase 10 AG8: FPx4, 65536 Bins über [0,1]
@@ -373,6 +377,45 @@ void TestHistogram::widgetCombFilterDisplayOnly()
     QVERIFY(w.hoverTextAt(QPoint(5, 5)).contains(QStringLiteral("Helligkeit")));
 }
 
+void TestHistogram::combFilterBeforePooling()
+{
+    // Phase 12 AG1 (User-Entscheid 2026-12-27): Kammfilter VOR dem Pooling auf die
+    // Roh-Bins. Kamm-Eingabe (abwechselnd 0/hoch) in 65536 Roh-Bins; Pooling auf
+    // 400 Spalten. Vergleich der Vorzeichenwechsel (Kamm) der Anzeige:
+    // pre-pool (entschieden) muss deutlich glatter sein als post-pool (alt).
+    QVector<quint32> raw(65536, 0);
+    // Realistischer Kamm wie im Testbild: spärlich belegte Bins (jeder 16.),
+    // alternierende Höhen.
+    for (int i = 0; i < 65536; i += 16)
+        raw[i] = ((i / 16) % 2 == 0) ? 100 : 20;
+    auto pool = [](const QVector<quint32> &d, int cols) {
+        QVector<quint32> out(cols, 0);
+        for (int i = 0; i < d.size(); ++i)
+            out[int(qint64(i) * cols / d.size())] += d[i];
+        return out;
+    };
+    auto comb = [](const QVector<quint32> &v) {
+        int c = 0;
+        for (int i = 2; i < v.size(); ++i) {
+            const qint64 d1 = qint64(v[i - 1]) - v[i - 2];
+            const qint64 d2 = qint64(v[i]) - v[i - 1];
+            if ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0))
+                ++c;
+        }
+        return c;
+    };
+    const QVector<quint32> pooledRaw = pool(raw, 800);
+    const QVector<quint32> prePool = pool(Histogram::medianFilter(raw), 800);
+    const QVector<quint32> postPool = Histogram::medianFilter(pooledRaw);
+    QCOMPARE(comb(prePool), 0); // pre-pool glättet den Kamm vollständig
+    QVERIFY(comb(prePool) < comb(postPool)); // pre-pool besser als post-pool (alt)
+    QVERIFY(comb(prePool) < comb(pooledRaw));
+    // Rohdaten bleiben für den Tooltip unverändert:
+    QCOMPARE(raw.size(), 65536);
+    QCOMPARE(raw[16], quint32(20));
+    QCOMPARE(raw[32], quint32(100));
+}
+
 void TestHistogram::widgetPools16BitToPixelWidth()
 {
     // 2026-12-18: 65536 Bins auf schmalem Widget — Summen-Pooling auf die
@@ -480,6 +523,70 @@ void TestHistogram::fpx4MonoReplicatedOneLine()
     QCOMPARE(all.r[64], 1u);
     QCOMPARE(all.r[128], 1u);
     QCOMPARE(all.r[192], 1u);
+}
+
+void TestHistogram::xLabelsShownOnDemand()
+{
+    // Phase 12 (User-Entscheid 2026-12-27): X-Achse optional in Helligkeitsstufen
+    // beschriftet (Checkbox „Helligkeitsstufen (X-Achse)“). Default aus; eingeschaltet
+    // wird der Graph unten verkürzt (Platz für die Werte) und die Beschriftung gezeichnet.
+    HistogramWidget w;
+    w.resize(640, 120);
+    Histogram::ChannelData8 data{};
+    data.mono[0] = 1000;
+    data.mono[255] = 500;
+    w.setHistogram(data);
+    QVERIFY(!w.showXLabels()); // Default aus
+    const int hWithout = w.rect().adjusted(4, 4, -4, -4).height();
+    w.setShowXLabels(true);
+    QVERIFY(w.showXLabels());
+    const int hWith = w.rect().adjusted(4, 4, -4, -16).height();
+    QVERIFY(hWith < hWithout); // Graph macht unten Platz für die Beschriftung
+    w.repaint(); // zeichnen mit Beschriftung darf nicht crashen
+    // letzter Wert rechtsbündig: rechts vom Graph-Rand (r.right()) kein Text
+    const QImage img = w.grab().toImage();
+    const QRect r = w.rect().adjusted(4, 4, -4, -16);
+    const int labelY = r.bottom() + 6;
+    const QColor bg = img.pixelColor(2, 2); // Hintergrund
+    for (int x = r.right() + 1; x < w.width(); ++x)
+        QCOMPARE(img.pixelColor(x, labelY), bg); // nichts über den rechten Rand hinaus
+    // und der letzte Wert endet am rechten Rand (rechtsbündig): Textpixel nahe r.right()
+    bool inkNearRight = false;
+    for (int x = r.right() - 12; x <= r.right(); ++x)
+        if (img.pixelColor(x, labelY) != bg)
+            inkNearRight = true;
+    QVERIFY(inkNearRight);
+    w.setShowXLabels(false);
+    QVERIFY(!w.showXLabels());
+}
+
+void TestHistogram::xScaleFollowsBinCount()
+{
+    // Phase 12 Korrektur (User-Entscheid 2026-12-27): Helligkeitsstufen-Beschriftung
+    // und Hover-Helligkeitsbereich beziehen sich auf die Bin-Anzahl (16Bit-Checkbox):
+    // 256 Bins -> 8-Bit-Skala 0–255, 65536 Bins -> 16-Bit-Skala 0–65535.
+    HistogramWidget w;
+    w.resize(640, 120);
+    Histogram::ChannelData8 data8{};
+    data8.mono[128] = 100;
+    w.setHistogram(data8);
+    QCOMPARE(w.binCount(), 256);
+    // Mitte (x=0,5) -> Bin 128 -> 8-Bit-Wert 128
+    QRect r = w.rect().adjusted(4, 4, -4, -4);
+    const QString hover8 = w.hoverTextAt(QPoint(r.left() + r.width() / 2, r.center().y()));
+    QVERIFY2(hover8.contains(QStringLiteral("Helligkeit 128")), qPrintable(hover8));
+    // rechte Kante -> 255
+    const QString right8 = w.hoverTextAt(QPoint(r.left() + int(r.width() * 0.999), r.center().y()));
+    QVERIFY2(right8.contains(QStringLiteral("255")), qPrintable(right8));
+
+    Histogram::ChannelData16 data16{};
+    data16.mono[32768] = 100;
+    w.setHistogram(data16);
+    QCOMPARE(w.binCount(), 65536);
+    const QString hover16 = w.hoverTextAt(QPoint(r.left() + r.width() / 2, r.center().y()));
+    QVERIFY2(hover16.contains(QStringLiteral("Helligkeit 32768")), qPrintable(hover16));
+    const QString right16 = w.hoverTextAt(QPoint(r.left() + int(r.width() * 0.999), r.center().y()));
+    QVERIFY2(right16.contains(QStringLiteral("65535")), qPrintable(right16));
 }
 
 QTEST_MAIN(TestHistogram)

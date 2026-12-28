@@ -17,16 +17,19 @@ class StretchDialog;
 class HistoryDialog;
 class QAction;
 class QCheckBox;
+class QComboBox;
 class QMenu;
 class QDoubleSpinBox;
 class QLabel;
 class QPushButton;
 class QScrollArea;
 class QSpinBox;
+class QSplitter;
 class QTimer;
 class QToolBar;
 class QTranslator;
 class HistogramWidget;
+class FilePanelWidget;
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
 // Bildanzeigebereich zentral (AG2, plan.md).
@@ -83,6 +86,8 @@ public:
     bool linkedAutoStretch() const { return m_linkedAutoStretch; }
     bool histogram16Bit() const { return m_histogram16Bit; } // 2026-12-18: für Tests
     bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
+    void setHistogramXLabels(bool on); // Phase 12: X-Achse in Helligkeitsstufen beschriftet
+    bool histogramXLabels() const { return m_histogramXLabels; } // Phase 12: für Tests
     void setPixelValuesVisible(bool on); // Phase 7: Pixelanzeige (Messen) an/aus
     bool pixelValuesVisible() const { return m_pixelValuesVisible; } // Phase 7: für Tests
     void setStarsVisible(bool on); // Phase 8 AG2: Sterne-Detection Toggle (UI only, keine Funktion bis Phase 10)
@@ -91,6 +96,13 @@ public:
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
+    // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts (Einstellungen → Allgemein,
+    // Toolbar-Toggle, Strg+F); Default aus, persistiert via QSettings filepanel/visible.
+    void setFilePanelVisible(bool on, bool persist = true);
+    bool filePanelVisible() const { return m_filePanelVisible; } // für Tests
+    void setFilePanelWidth(int px, bool persist = true); // Phase 12 AG6: Breite des Panels (in X änderbar via Splitter)
+    int filePanelWidth() const { return m_filePanelWidth; } // für Tests
+    void refreshFilePanel(); // Liste + Markierung nach Bildwechsel aktualisieren
     const ImageDocument *document() const { return m_current.get(); } // für Tests
     // Phase 11 AG2 (für Tests): Anzahl der History-Einträge des Originalbilds.
     int historyCount() const { return m_original ? m_original->history().size() : 0; }
@@ -140,6 +152,7 @@ private:
     QImage m_mtfBase;                           // Phase 11 AG4: unveränderte Basis der laufenden MTF-Sitzung (Vorschau rechnet ab dieser Basis)
     int m_historyAtDialogOpen = 0;             // Phase 11 AG2: History-Stand beim Öffnen des MTF-Fensters (Rollback bei Abbrechen)
     bool m_autostretchRecorded = false;        // Phase 11: Autostretch dieser MTF-Sitzung bereits als History-Eintrag aufgenommen
+    bool m_paramsDirty = false;                // Phase 12 AG2: Schieberegler seit letztem „Anwenden" verändert (OK-Rückfrage)
     bool m_hqMode = false;                       // Phase 10: HQ Mode (Einstellungen → Allgemein, persistiert)
     QCheckBox *m_hqModeCheck = nullptr;          // Phase 10: Checkbox Einstellungen → Allgemein → HQ Mode
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
@@ -156,12 +169,14 @@ private:
     QCheckBox *m_histogramLogCheck = nullptr;
     QCheckBox *m_histogram16BitCheck = nullptr;    // 2026-12-18: „16Bit" (65536 Bins)
     QCheckBox *m_histogramCombCheck = nullptr;     // 2026-12-18: „Kammfilter"
+    QCheckBox *m_histogramXLabelsCheck = nullptr; // Phase 12: „Helligkeitsstufen (X-Achse)“, Default aus, persistiert
     QSpinBox *m_histogramHeightSpin = nullptr;     // Einstellungen → Overlay → Histogramm (Höhe)
     QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
     bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
     bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
     bool m_histogram16Bit = false;                 // Default 256 Bins (persistiert QSettings, 2026-12-18)
     bool m_histogramCombFilter = false;            // Default aus (persistiert QSettings, 2026-12-18)
+    bool m_histogramXLabels = false;              // Phase 12: X-Achsen-Beschriftung Helligkeitsstufen, Default AUS (persistiert)
     int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
 
     // Phase 6 AG4: Zoom-Prozentanzeige
@@ -210,8 +225,16 @@ private:
     QCheckBox *m_starsVisibleCheck = nullptr; // Einstellungen → Overlay → Sektion „Sternanalyse“
 
     // Phase 9 AG3: Einstellungen → Allgemein → Sektion „Sprache“
-    QAction *m_langDeAction = nullptr; // „Deutsch“ (checkable, exklusiv)
-    QAction *m_langEnAction = nullptr; // „English“ (checkable, exklusiv)
+    QComboBox *m_langCombo = nullptr; // Phase 12 AG5: Sprachauswahl als Dropdown (de/en)
+
+    // Phase 12 AG6: Bilddatei-Fenster rechts (Kernprinzip 9), in X änderbar (QSplitter)
+    FilePanelWidget *m_filePanel = nullptr;   // Panel rechts im Zentral-Widget
+    QSplitter *m_splitter = nullptr;           // teilt linke Spalte / Panel (X-Größe änderbar)
+    QPushButton *m_filePanelBtn = nullptr;    // Toolbar-Toggle 📁 (nur Sitzung, nicht persistiert; Anzeige des Buttons persistiert über Sektion „Werkzeugleiste“)
+    QCheckBox *m_filePanelCheck = nullptr;   // Einstellungen → Allgemein → Sektion „Bilddateien“: an/aus (persistiert filepanel/visible)
+    QSpinBox *m_filePanelWidthSpin = nullptr; // Einstellungen → Allgemein → Sektion „Bilddateien“: Breite (persistiert filepanel/width)
+    bool m_filePanelVisible = false;           // Default aus (persistiert QSettings filepanel/visible)
+    int m_filePanelWidth = 200;                // Vorgabe beim Öffnen, persistiert QSettings filepanel/width
 
     // Phase 9 AG4: Einstellungen → Allgemein → Sektion „Werkzeugleiste“ —
     // Sichtbarkeit einzelner Toolbar-Buttons (persistiert QSettings, Default sichtbar)

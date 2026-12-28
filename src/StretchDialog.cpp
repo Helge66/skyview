@@ -104,10 +104,12 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     auto makeChannelBox = [this](const QString &color, QCheckBox **box) {
         *box = new QCheckBox(this);
         (*box)->setChecked(true);
-        // Checkbox-Kästchen in Kanal-Farbe (ohne Text)
+        // Checkbox-Kästchen in Kanal-Farbe (ohne Text). Phase 12 AG4
+        // (User-Entscheid 2026-12-19): gesetzte Checkbox kräftiger hervorheben
+        // (2px statt 1px schwarzer Rand).
         (*box)->setStyleSheet(QStringLiteral(
             "QCheckBox::indicator { width: 14px; height: 14px; background-color: %1; }"
-            "QCheckBox::indicator:checked { background-color: %1; border: 1px solid black; }")
+            "QCheckBox::indicator:checked { background-color: %1; border: 2px solid black; }")
                                    .arg(color));
         connect(*box, &QCheckBox::toggled, this, &StretchDialog::onChannelButtonToggled);
         return *box;
@@ -130,10 +132,12 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     auto *resetButton = new QPushButton(tr("Reset (Default)"), this);
     connect(resetButton, &QPushButton::clicked, this, &StretchDialog::onReset);
     buttonRow->addWidget(resetButton);
+    buttonRow->addStretch(1);
+    // Phase 12 (Backlog, User-Entscheid 2026-12-27): „Anwenden" direkt links neben
+    // OK/Abbrechen platzieren (Reset bleibt an seiner Position links).
     auto *applyButton = new QPushButton(tr("Anwenden"), this);
     connect(applyButton, &QPushButton::clicked, this, &StretchDialog::onApply);
     buttonRow->addWidget(applyButton);
-    buttonRow->addStretch(1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);

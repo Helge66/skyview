@@ -27,6 +27,7 @@
 #include <QWidgetAction>
 #include <QMessageBox>
 #include <QScrollArea>
+#include <QSplitter>
 #include <QScreen>
 #include <QVBoxLayout>
 #include <functional>
@@ -41,6 +42,7 @@
 #include "ErrorDialog.h"
 #include "HistoryDialog.h" // Phase 11 AG5
 #include "Histogram.h"
+#include "FilePanelWidget.h"
 #include "HistogramWidget.h"
 #include "IImageLoader.h"
 #include "ImageDocument.h"
@@ -74,6 +76,7 @@ QAction *menuHeading(QMenu *menu, const QString &text)
 {
     auto *label = new QLabel(text, menu);
     label->setAlignment(Qt::AlignHCenter);
+    label->setContentsMargins(6, 6, 6, 2); // vernünftiger Abstand um die Überschrift
     QFont font = label->font();
     font.setBold(true);
     label->setFont(font);
@@ -251,16 +254,28 @@ MainWindow::MainWindow(QWidget *parent)
     m_scrollArea = scrollArea;
 
     auto *central = new QWidget(this);
-    auto *centralLayout = new QVBoxLayout(central);
+    auto *centralLayout = new QHBoxLayout(central);
     centralLayout->setContentsMargins(0, 0, 0, 0);
     centralLayout->setSpacing(0);
-    centralLayout->addWidget(scrollArea, 1);
+    auto *leftColumn = new QWidget(central);
+    auto *leftLayout = new QVBoxLayout(leftColumn);
+    leftLayout->setContentsMargins(0, 0, 0, 0);
+    leftLayout->setSpacing(0);
+    leftLayout->addWidget(scrollArea, 1);
+    // Phase 12 AG6: QSplitter — Bilddatei-Fenster rechts in X (Breite) änderbar
+    m_splitter = new QSplitter(Qt::Horizontal, central);
+    m_splitter->setObjectName(QStringLiteral("mainSplitter"));
+    m_splitter->setChildrenCollapsible(false);
+    m_splitter->addWidget(leftColumn);
+    m_splitter->setStretchFactor(0, 1);
+    m_splitter->setStretchFactor(1, 0);
+    centralLayout->addWidget(m_splitter);
     setCentralWidget(central);
 
     // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste.
-    m_histogramBar = new HistogramWidget(central);
+    m_histogramBar = new HistogramWidget(leftColumn);
     m_histogramBar->setObjectName(QStringLiteral("histogramBar"));
-    centralLayout->addWidget(m_histogramBar);
+    leftLayout->addWidget(m_histogramBar);
 
     // Phase 6 AG2: persistierte Einstellungen laden (Defaults: aus / linear / 120 px)
     {
@@ -269,6 +284,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_histogramLog = settings.value(QStringLiteral("overlay/histogramLog10"), false).toBool();
         m_histogram16Bit = settings.value(QStringLiteral("overlay/histogram16Bit"), false).toBool(); // 2026-12-18
         m_histogramCombFilter = settings.value(QStringLiteral("overlay/histogramCombFilter"), false).toBool(); // 2026-12-18
+        m_histogramXLabels = settings.value(QStringLiteral("overlay/histogramXLabels"), false).toBool(); // Phase 12: X-Achsen-Beschriftung, Default AUS
         m_histogramHeight = qBound(40, settings.value(QStringLiteral("overlay/histogramHeight"), 120).toInt(), 480);
         m_autoStretch = settings.value(QStringLiteral("autostretch/enabled"), false).toBool();
         m_linkedAutoStretch = settings.value(QStringLiteral("autostretch/linked"), false).toBool();
@@ -277,7 +293,33 @@ MainWindow::MainWindow(QWidget *parent)
         m_clipWhitePct = settings.value(QStringLiteral("overlay/clippingWhitePct"), 99.0).toDouble();
         m_pixelValuesVisible = settings.value(QStringLiteral("overlay/pixelValuesVisible"), true).toBool(); // Phase 7, Default an (User-Entscheid 2026-12-18)
         m_hqMode = settings.value(QStringLiteral("hqmode/enabled"), false).toBool(); // Phase 10 AG1, Default aus
+        m_filePanelVisible = settings.value(QStringLiteral("filepanel/visible"), false).toBool(); // Phase 12 AG6, Default aus (persistierte Checkbox in Sektion „Bilddateien“)
+        m_filePanelWidth = qBound(120, settings.value(QStringLiteral("filepanel/width"), 200).toInt(), 480); // Phase 12 AG6: Vorgabe beim Öffnen
     }
+
+    // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts im Splitter (in X änderbar).
+    m_filePanel = new FilePanelWidget(m_splitter);
+    m_filePanel->setObjectName(QStringLiteral("filePanel"));
+    m_filePanel->setMinimumWidth(120);
+    m_filePanel->setVisible(m_filePanelVisible);
+    m_splitter->addWidget(m_filePanel);
+    // Klick auf einen Eintrag lädt die Datei (Arbeitsverzeichnis-Logik wie < / >)
+    connect(m_filePanel, &FilePanelWidget::fileSelected, this, [this](const QString &name) {
+        if (!m_workingDir.isEmpty())
+            openFile(QDir(m_workingDir).absoluteFilePath(name));
+    });
+    // Ziehen des Splitters ändert die Breite nur für die Programmlaufzeit
+    // (NICHT persistiert — User-Entscheid 2026-12-27; persistiert wird nur
+    // die über die Spinbox in „Bilddateien“ eingestellte Vorgabe).
+    connect(m_splitter, &QSplitter::splitterMoved, this, [this](int, int) {
+        if (m_filePanel && m_filePanel->isVisible())
+            setFilePanelWidth(m_filePanel->width(), /*persist=*/false);
+    });
+    // Anfangsbreite (Vorgabe beim Öffnen) anwenden, sobald das Fenster Layout hat
+    QTimer::singleShot(0, this, [this] {
+        if (m_splitter && m_filePanel)
+            m_splitter->setSizes({ qMax(1, m_splitter->width() - m_filePanelWidth), m_filePanelWidth });
+    });
 
     setupMenuBar();
     setupToolBar();
@@ -391,24 +433,27 @@ void MainWindow::setupMenuBar()
     // Untermenü (Reihenfolge: Allgemein, Stretch, Overlay) mit Sektion „Sprache“.
     QMenu *generalMenu = settingsMenu->addMenu(tr("Allgemein"));
     menuHeading(generalMenu, tr("Sprache"));
-    auto *langGroup = new QActionGroup(generalMenu);
-    langGroup->setExclusive(true);
-    m_langDeAction = generalMenu->addAction(tr("Deutsch"));
-    m_langDeAction->setCheckable(true);
-    m_langDeAction->setChecked(s_language == QStringLiteral("de"));
-    langGroup->addAction(m_langDeAction);
-    connect(m_langDeAction, &QAction::triggered, this, [this] {
-        applyLanguage(QStringLiteral("de"), /*persist=*/true); // explizite Wahl persistiert
+    // Phase 12 AG5 (User-Entscheid 2026-12-27): Sprachauswahl als Dropdown
+    // (statt zweier Radio-Actions); Persistierung wie bisher.
+    m_langCombo = new QComboBox(generalMenu);
+    m_langCombo->addItem(tr("Deutsch"), QStringLiteral("de"));
+    m_langCombo->addItem(tr("English"), QStringLiteral("en"));
+    m_langCombo->setCurrentIndex(s_language == QStringLiteral("en") ? 1 : 0);
+    connect(m_langCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        const QString lang = m_langCombo->itemData(index).toString();
+        if (lang == s_language)
+            return;
+        applyLanguage(lang, /*persist=*/true); // explizite Wahl persistiert
         onLanguageChanged();
     });
-    m_langEnAction = generalMenu->addAction(tr("English"));
-    m_langEnAction->setCheckable(true);
-    m_langEnAction->setChecked(s_language == QStringLiteral("en"));
-    langGroup->addAction(m_langEnAction);
-    connect(m_langEnAction, &QAction::triggered, this, [this] {
-        applyLanguage(QStringLiteral("en"), /*persist=*/true);
-        onLanguageChanged();
-    });
+    auto *langRow = new QWidget(generalMenu);
+    auto *langRowLayout = new QHBoxLayout(langRow);
+    langRowLayout->setContentsMargins(6, 4, 6, 4);
+    langRowLayout->addWidget(m_langCombo);
+    langRowLayout->addStretch(1);
+    auto *langAction = new QWidgetAction(generalMenu);
+    langAction->setDefaultWidget(langRow);
+    generalMenu->addAction(langAction);
     // Phase 10 AG1 (User-Entscheid 2026-12-23): Sektion „HQ Mode" — an/aus,
     // Default aus, persistiert via QSettings hqmode/enabled. Wirkt auf das
     // nächste Laden (>16-Bit-Quellen dann verlustfrei als Float).
@@ -416,7 +461,7 @@ void MainWindow::setupMenuBar()
     menuHeading(generalMenu, tr("HQ Mode"));
     auto *hqRow = new QWidget(generalMenu);
     auto *hqRowLayout = new QHBoxLayout(hqRow);
-    hqRowLayout->setContentsMargins(6, 2, 6, 2);
+    hqRowLayout->setContentsMargins(6, 4, 6, 4);
     auto *hqLabel = new QLabel(tr("HQ Mode"), hqRow);
     m_hqModeCheck = new QCheckBox(hqRow);
     m_hqModeCheck->setObjectName(QStringLiteral("hqModeCheck"));
@@ -428,7 +473,45 @@ void MainWindow::setupMenuBar()
     hqRowAction->setDefaultWidget(hqRow);
     generalMenu->addAction(hqRowAction);
     connect(m_hqModeCheck, &QCheckBox::toggled, this, [this](bool on) { setHqMode(on, /*persist=*/true); });
-    // Phase 9 AG4: Sektion „Werkzeugleiste“ (Sichtbarkeit einzelner Buttons)
+    // Phase 12 AG6 (Kernprinzip 9): Sektion „Bilddateien“ ÜBER „Werkzeugleiste“ —
+    // BEIDE Parameter des Bilddatei-Fensters liegen hier und persistieren:
+    // an/aus (filepanel/visible) + Breite als Vorgabe beim Öffnen (filepanel/width).
+    // Der Shortcut Strg+F wirkt nur für die aktuelle Sitzung (nicht persistiert).
+    generalMenu->addSeparator();
+    menuHeading(generalMenu, tr("Bilddateien"));
+    auto *filePanelRow = new QWidget(generalMenu);
+    auto *filePanelLayout = new QVBoxLayout(filePanelRow);
+    filePanelLayout->setContentsMargins(6, 4, 6, 4);
+    m_filePanelCheck = new QCheckBox(tr("Bilddatei-Fenster anzeigen"), filePanelRow);
+    m_filePanelCheck->setObjectName(QStringLiteral("filePanelCheck"));
+    m_filePanelCheck->setChecked(m_filePanelVisible); // Default aus, persistiert
+    addShortcutHintBesideCheckBox(filePanelLayout, m_filePanelCheck, filePanelRow,
+                                  QKeySequence(Qt::CTRL | Qt::Key_F)); // grau rechts (Strg+F)
+    auto *widthRow = new QHBoxLayout();
+    widthRow->setContentsMargins(0, 0, 0, 0);
+    widthRow->addWidget(new QLabel(tr("Breite"), filePanelRow));
+    m_filePanelWidthSpin = new QSpinBox(filePanelRow);
+    m_filePanelWidthSpin->setObjectName(QStringLiteral("filePanelWidthSpin"));
+    m_filePanelWidthSpin->setRange(120, 480);
+    m_filePanelWidthSpin->setSuffix(QStringLiteral(" px"));
+    m_filePanelWidthSpin->setValue(m_filePanelWidth);
+    widthRow->addWidget(m_filePanelWidthSpin);
+    widthRow->addStretch(1);
+    filePanelLayout->addLayout(widthRow);
+    auto *filePanelAction = new QWidgetAction(generalMenu);
+    filePanelAction->setDefaultWidget(filePanelRow);
+    filePanelAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_F)); // Shortcut-Hinweis + fensterweit wirksam
+    generalMenu->addAction(filePanelAction);
+    // Shortcut: nur für die laufende Instanz/Sitzung, NICHT persistiert (User-Entscheid 2026-12-27)
+    connect(filePanelAction, &QAction::triggered, this,
+            [this] { setFilePanelVisible(!m_filePanelVisible, /*persist=*/false); });
+    // Menü-Checkbox: persistiert (filepanel/visible)
+    connect(m_filePanelCheck, &QCheckBox::toggled, this,
+            [this](bool on) { setFilePanelVisible(on, /*persist=*/true); });
+    connect(m_filePanelWidthSpin, &QSpinBox::valueChanged, this,
+            [this](int px) { setFilePanelWidth(px, /*persist=*/true); });
+    // Phase 9 AG4: Sektion „Werkzeugleiste“ (Sichtbarkeit einzelner Toolbar-Buttons) —
+    // darin persistierte Checkbox für die ANZEIGE des 📁-Toggle-Buttons (toolbar/filePanel).
     setupToolbarVisibilitySection(generalMenu);
     settingsMenu->addSeparator(); // nächste Sektion (Stretch) sichtbar getrennt
     // Menü „Stretch" mit darinliegender Sektion „Stretch" (User-Entscheid
@@ -439,7 +522,7 @@ void MainWindow::setupMenuBar()
     auto *autoStretchRow = new QWidget(stretchMenu);
     // User-Entscheid 2026-12-19: „Link“ UNTER „auto“ (vertikal wie andere Sektionen).
     auto *stretchLayout = new QVBoxLayout(autoStretchRow);
-    stretchLayout->setContentsMargins(6, 2, 6, 2);
+    stretchLayout->setContentsMargins(6, 4, 6, 4);
     auto *autoLabel = new QLabel(tr("auto"), autoStretchRow);
     auto *autoCheck = new QCheckBox(autoStretchRow);
     autoCheck->setChecked(m_autoStretch);
@@ -483,7 +566,7 @@ void MainWindow::setupMenuBar()
     auto *histRow = new QWidget(overlayMenu);
     // User-Entscheid 2026-12-17: Einträge der Sektion untereinander (vertikal)
     auto *histRowLayout = new QVBoxLayout(histRow);
-    histRowLayout->setContentsMargins(6, 2, 6, 2);
+    histRowLayout->setContentsMargins(6, 4, 6, 4);
     m_histogramVisibleCheck = new QCheckBox(tr("an/aus"), histRow);
     m_histogramVisibleCheck->setChecked(m_histogramVisible); // Default aus
     // (Hint Strg+H hängt inline an der Checkbox — siehe addShortcutHintBesideCheckBox unten)
@@ -493,8 +576,11 @@ void MainWindow::setupMenuBar()
     m_histogram16BitCheck->setChecked(m_histogram16Bit); // Default aus (256 Bins)
     m_histogramCombCheck = new QCheckBox(tr("Kammfilter"), histRow); // 2026-12-18: Medianfilter Anzeige
     m_histogramCombCheck->setChecked(m_histogramCombFilter); // Default aus
+    m_histogramXLabelsCheck = new QCheckBox(tr("Helligkeitsstufen (X-Achse)"), histRow); // Phase 12: X-Achsen-Beschriftung, Default aus
+    m_histogramXLabelsCheck->setChecked(m_histogramXLabels);
     addShortcutHintBesideCheckBox(histRowLayout, m_histogramVisibleCheck, histRow, QKeySequence(Qt::CTRL | Qt::Key_H)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
     histRowLayout->addWidget(m_histogramLogCheck);
+    histRowLayout->addWidget(m_histogramXLabelsCheck); // Phase 12: Helligkeitsstufen (X-Achse)
     histRowLayout->addWidget(m_histogram16BitCheck);
     histRowLayout->addWidget(m_histogramCombCheck);
     auto *heightRow = new QHBoxLayout();
@@ -514,6 +600,7 @@ void MainWindow::setupMenuBar()
     connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
     connect(m_histogram16BitCheck, &QCheckBox::toggled, this, &MainWindow::setHistogram16Bit); // 2026-12-18
     connect(m_histogramCombCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramCombFilter); // 2026-12-18
+    connect(m_histogramXLabelsCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramXLabels); // Phase 12
     connect(m_histogramHeightSpin, &QSpinBox::valueChanged, this, &MainWindow::setHistogramHeight);
     // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis an der Sektions-Zeile
     histAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_H));
@@ -526,7 +613,7 @@ void MainWindow::setupMenuBar()
     menuHeading(overlayMenu, tr("Clipping"));
     auto *clipRow = new QWidget(overlayMenu);
     auto *clipLayout = new QVBoxLayout(clipRow); // Einträge untereinander
-    clipLayout->setContentsMargins(6, 2, 6, 2);
+    clipLayout->setContentsMargins(6, 4, 6, 4);
     m_clippingVisibleCheck = new QCheckBox(tr("an/aus"), clipRow);
     m_clippingVisibleCheck->setChecked(m_clippingVisible); // Default aus
     addShortcutHintBesideCheckBox(clipLayout, m_clippingVisibleCheck, clipRow, QKeySequence(Qt::CTRL | Qt::Key_C)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
@@ -563,7 +650,7 @@ void MainWindow::setupMenuBar()
     menuHeading(overlayMenu, tr("Messen"));
     auto *measureRow = new QWidget(overlayMenu);
     auto *measureLayout = new QVBoxLayout(measureRow);
-    measureLayout->setContentsMargins(6, 2, 6, 2);
+    measureLayout->setContentsMargins(6, 4, 6, 4);
     m_pixelValuesCheck = new QCheckBox(tr("Pixel"), measureRow); // User-Entscheid 2026-12-18: Benennung „Pixel“
     m_pixelValuesCheck->setChecked(m_pixelValuesVisible); // Default an (User-Entscheid 2026-12-18)
     addShortcutHintBesideCheckBox(measureLayout, m_pixelValuesCheck, measureRow, QKeySequence(Qt::CTRL | Qt::Key_P)); // grau rechts hinter „Pixel“ (Phase 9 AG2)
@@ -583,7 +670,7 @@ void MainWindow::setupMenuBar()
     menuHeading(overlayMenu, tr("Sternanalyse")); // User-Entscheid 2026-12-19: Sektion heißt „Sternanalyse“
     auto *starsRow = new QWidget(overlayMenu);
     auto *starsLayout = new QVBoxLayout(starsRow);
-    starsLayout->setContentsMargins(6, 2, 6, 2);
+    starsLayout->setContentsMargins(6, 4, 6, 4);
     m_starsVisibleCheck = new QCheckBox(tr("an/aus"), starsRow);
     m_starsVisibleCheck->setChecked(m_starsVisible); // Default aus (Phase 8: bis Phase 10 immer aus)
     addShortcutHintBesideCheckBox(starsLayout, m_starsVisibleCheck, starsRow, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
@@ -720,10 +807,10 @@ void MainWindow::setupToolbarVisibilitySection(QMenu *generalMenu)
     menuHeading(generalMenu, tr("Werkzeugleiste"));
     auto *row = new QWidget(generalMenu);
     auto *layout = new QVBoxLayout(row);
-    layout->setContentsMargins(6, 2, 6, 2);
-    auto addCheck = [this, row, layout](const QString &label, const QString &key) {
+    layout->setContentsMargins(6, 4, 6, 4);
+    auto addCheck = [this, row, layout](const QString &label, const QString &key, bool defaultVisible = true) {
         auto *cb = new QCheckBox(label, row);
-        cb->setChecked(QSettings().value(QStringLiteral("toolbar/") + key, true).toBool()); // Default sichtbar
+        cb->setChecked(QSettings().value(QStringLiteral("toolbar/") + key, defaultVisible).toBool());
         layout->addWidget(cb);
         m_toolVisChecks.insert(key, cb);
         connect(cb, &QCheckBox::toggled, this, [this, key](bool on) {
@@ -737,6 +824,7 @@ void MainWindow::setupToolbarVisibilitySection(QMenu *generalMenu)
     addCheck(tr("Sternanalyse (★)"), QStringLiteral("stars"));
     addCheck(tr("Bildwechsel (< >)"), QStringLiteral("imageNav")); // beide Buttons gemeinsam
     addCheck(tr("Werkzeugmenü (🖌)"), QStringLiteral("toolsMenu"));
+    addCheck(tr("Bilddatei-Fenster (📁)"), QStringLiteral("filePanel")); // Phase 12 AG6: steuert die ANZEIGE des 📁-Toggle-Buttons in der Werkzeugleiste (Default sichtbar)
     // KEINE Pixelanzeige-Checkbox hier (User-Entscheid 2026-12-19): redundant zu
     // Einstellungen → Overlay → Sektion „Messen“ (Checkbox „Pixel“ steuert die Anzeige).
     auto *rowAction = new QWidgetAction(generalMenu);
@@ -798,18 +886,32 @@ void MainWindow::setupToolBar()
     m_starsBtn->setToolTip(tr("Sterne-Detection an/aus (Strg+Shift+S)"));
     m_toolVisActions[QStringLiteral("stars")] = { m_toolBar->addWidget(m_starsBtn) }; // Phase 9 AG4
 
+    // Phase 12 AG6: Bilddatei-Fenster — Icon 📁, Toggle in der linken Gruppe, Strg+F
+    m_filePanelBtn = new QPushButton(QStringLiteral("\U0001F4C1"), m_toolBar);
+    m_filePanelBtn->setObjectName(QStringLiteral("filePanelBtn"));
+    m_filePanelBtn->setCheckable(true);
+    m_filePanelBtn->setToolTip(tr("Bilddatei-Fenster an/aus (Strg+F)"));
+    // Phase 12 AG6: Sichtbarkeit des Toggle-Buttons über Sektion „Werkzeugleiste“ steuerbar
+    m_toolVisActions[QStringLiteral("filePanel")] = { m_toolBar->addWidget(m_filePanelBtn) };
+
     // Zentriert: Bildwechsel < > (Funktion in AG3)
     auto *leftStretch = new QWidget(m_toolBar);
     leftStretch->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     m_toolBar->addWidget(leftStretch);
     m_prevBtn = new QPushButton(QStringLiteral("<"), m_toolBar);
     m_prevBtn->setObjectName(QStringLiteral("prevBtn"));
-    m_prevBtn->setToolTip(tr("Vorheriges Bild im Arbeitsverzeichnis"));
+    m_prevBtn->setToolTip(tr("Vorheriges Bild im Arbeitsverzeichnis (%1)")
+                              .arg(QKeySequence(Qt::Key_Left).toString(QKeySequence::NativeText)));
     QAction *prevAction = m_toolBar->addWidget(m_prevBtn);
+    // User-Entscheid 2026-12-27 (Phase 12): Shortcut Pfeiltaste links für <
+    prevAction->setShortcut(QKeySequence(Qt::Key_Left));
     m_nextBtn = new QPushButton(QStringLiteral(">"), m_toolBar);
     m_nextBtn->setObjectName(QStringLiteral("nextBtn"));
-    m_nextBtn->setToolTip(tr("Nächstes Bild im Arbeitsverzeichnis"));
+    m_nextBtn->setToolTip(tr("Nächstes Bild im Arbeitsverzeichnis (%1)")
+                              .arg(QKeySequence(Qt::Key_Right).toString(QKeySequence::NativeText)));
     QAction *nextAction = m_toolBar->addWidget(m_nextBtn);
+    // User-Entscheid 2026-12-27 (Phase 12): Shortcut Pfeiltaste rechts für >
+    nextAction->setShortcut(QKeySequence(Qt::Key_Right));
     // User-Entscheid 2026-12-24: Steuerbuttons etwas größer und hervorgehoben (fett)
     for (QPushButton *navBtn : { m_prevBtn, m_nextBtn }) {
         QFont navFont = navBtn->font();
@@ -889,14 +991,30 @@ void MainWindow::setupToolBar()
     connect(m_histogramBtn, &QPushButton::toggled, this, [this](bool on) { setHistogramBarVisible(on, /*persist=*/false); });
     connect(m_clippingBtn, &QPushButton::toggled, this, [this](bool on) { setClippingVisible(on, /*persist=*/false); });
     connect(m_starsBtn, &QPushButton::toggled, this, [this](bool on) { setStarsVisible(on); });
+    connect(m_filePanelBtn, &QPushButton::toggled, this,
+            [this](bool on) { setFilePanelVisible(on, /*persist=*/false); }); // Button nicht persistiert (User-Entscheid 2026-12-19)
     connect(m_prevBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(-1); });
     connect(m_nextBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(+1); });
+    // Phase 12 (User-Entscheid 2026-12-27): Shortcuts ← / → feuern die Toolbar-Actions
+    // (QPushButton im QToolBar feuert bei Shortcut nicht „clicked“, nur die Action)
+    connect(prevAction, &QAction::triggered, this, [this] { loadAdjacentImage(-1); });
+    connect(nextAction, &QAction::triggered, this, [this] { loadAdjacentImage(+1); });
 
     // Initialer Zustand: Default aus Overlay-Einstellungen (nicht persistiert in Toolbar)
     m_autoStretchBtn->setChecked(m_autoStretch);
     m_histogramBtn->setChecked(m_histogramVisible);
     m_clippingBtn->setChecked(m_clippingVisible);
     m_starsBtn->setChecked(false); // Sterne-Detection: immer aus beim Start
+    m_filePanelBtn->setChecked(m_filePanelVisible); // Phase 12 AG6: Startwert aus persistierter Einstellung
+
+    // User-Entscheid 2026-12-27 (Korrektur): 📁-Toggle hat dieselbe Größe wie die
+    // übrigen Toggle-Buttons (A/H/●/★) — Emoji-Icon darf nicht größer zeichnen.
+    {
+        QSize toggleSize = m_autoStretchBtn->sizeHint();
+        for (const QPushButton *b : { m_histogramBtn, m_clippingBtn, m_starsBtn })
+            toggleSize = toggleSize.expandedTo(b->sizeHint());
+        m_filePanelBtn->setFixedSize(toggleSize);
+    }
 
     // Phase 9 AG4: persistierte Sichtbarkeit der Toolbar-Buttons anwenden
     // (Default alle sichtbar; Checkboxen aus Einstellungen → Allgemein → Werkzeugleiste)
@@ -913,6 +1031,7 @@ void MainWindow::setupHistogramBar()
     m_histogramBar->setOverlayMode(false);
     m_histogramBar->setAutoFillBackground(false);
     m_histogramBar->setLogScale(m_histogramLog);
+    m_histogramBar->setShowXLabels(m_histogramXLabels); // Phase 12: Helligkeitsstufen-Beschriftung (Default aus)
     m_histogramBar->setFixedHeight(m_histogramHeight); // Default 120 px, 40–480 px
     m_histogramBar->hide(); // Default an/aus = aus
 
@@ -930,6 +1049,23 @@ void MainWindow::scheduleHistogramUpdate()
 {
     if (m_histogramTimer)
         m_histogramTimer->start(); // Debounce 300 ms (Querschnitt)
+}
+
+void MainWindow::setHistogramXLabels(bool on)
+{
+    // Phase 12 (User-Entscheid 2026-12-27): X-Achse der Histogramm-Leiste in
+    // Helligkeitsstufen beschriften (10 Teilstriche, linear);
+    // Default AUS, persistiert (overlay/histogramXLabels).
+    m_histogramXLabels = on;
+    QSettings settings;
+    settings.setValue(QStringLiteral("overlay/histogramXLabels"), on);
+    if (m_histogramXLabelsCheck && m_histogramXLabelsCheck->isChecked() != on) {
+        const QSignalBlocker b(m_histogramXLabelsCheck);
+        m_histogramXLabelsCheck->setChecked(on);
+    }
+    if (m_histogramBar)
+        m_histogramBar->setShowXLabels(on);
+    scheduleHistogramUpdate();
 }
 
 void MainWindow::updateHistogramBar()
@@ -1221,6 +1357,7 @@ bool MainWindow::openFile(const QString &path)
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     m_workingDir = QFileInfo(path).absolutePath();
+    refreshFilePanel(); // Phase 12 AG6: Bilddatei-Fenster aktualisieren (Liste + Markierung)
     scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Bildwechsel
     return true;
 }
@@ -1251,6 +1388,56 @@ void MainWindow::loadAdjacentImage(int direction)
     // Wrap-Around: am Ende wieder zum Anfang, am Anfang zum Ende
     index = (index + direction + files.size()) % files.size();
     openFile(QDir(m_workingDir).absoluteFilePath(files.at(index)));
+}
+
+void MainWindow::setFilePanelVisible(bool on, bool persist)
+{
+    // Phase 12 AG6 (User-Entscheid 2026-12-27): Nur die Menü-Checkbox persistiert
+    // (persist=true) und spiegelt sich im Toolbar-Button. Button-Klick und Shortcut
+    // (persist=false) gelten nur für die Sitzung und ändern die Menü-Checkbox NICHT.
+    m_filePanelVisible = on;
+    if (persist)
+        QSettings().setValue(QStringLiteral("filepanel/visible"), on); // persistierte Checkbox in Sektion „Bilddateien“
+    if (m_filePanel)
+        m_filePanel->setVisible(on);
+    if (persist && m_filePanelCheck) { // Menü-Checkbox nur bei persistierter Änderung spiegeln
+        const QSignalBlocker b(m_filePanelCheck);
+        m_filePanelCheck->setChecked(on);
+    }
+    if (m_filePanelBtn) {
+        const QSignalBlocker b(m_filePanelBtn);
+        m_filePanelBtn->setChecked(on);
+    }
+}
+
+void MainWindow::setFilePanelWidth(int px, bool persist)
+{
+    // Phase 12 AG6: Breite des Bilddatei-Fensters in X (Splitter); Vorgabe beim
+    // Öffnen wird persistiert (filepanel/width) und über die Spinbox in
+    // Einstellungen → Allgemein → Sektion „Bilddateien“ geändert.
+    m_filePanelWidth = qBound(120, px, 480);
+    if (persist) {
+        // Nur die Änderung über die Spinbox (Menü) persistiert die Vorgabe
+        QSettings().setValue(QStringLiteral("filepanel/width"), m_filePanelWidth);
+        if (m_filePanelWidthSpin) {
+            const QSignalBlocker b(m_filePanelWidthSpin);
+            m_filePanelWidthSpin->setValue(m_filePanelWidth);
+        }
+    }
+    // persist=false (Splitter-Ziehen per Maus): nur Laufzeit, weder QSettings
+    // noch die Vorgabe-Spinbox in „Bilddateien“ werden geändert (User-Entscheid 2026-12-27)
+    if (m_splitter && m_filePanel && m_filePanel->isVisible())
+        m_splitter->setSizes({ qMax(1, m_splitter->width() - m_filePanelWidth), m_filePanelWidth });
+}
+
+void MainWindow::refreshFilePanel()
+{
+    // Phase 12 AG6: Liste = Bilddateien im Arbeitsverzeichnis; Markierung =
+    // aktuell angezeigtes Bild (synchron zu < / > über openFile).
+    if (!m_filePanel)
+        return;
+    const QString current = m_current ? QFileInfo(m_current->sourcePath()).fileName() : QString();
+    m_filePanel->refresh(imageFilesInWorkingDir(), current);
 }
 
 void MainWindow::refreshView()
@@ -1303,6 +1490,7 @@ void MainWindow::applyIterativeStretch(const MtfStretch::Parameters &p, int chan
         m_Process->setImage(MtfStretch::applyToImage(m_mtfBase, p, channelMask));
         m_mtfBase = m_Process->image();
         m_iterativeApplied = true;
+        m_paramsDirty = false; // Phase 12 AG2: nach „Anwenden" ist der Stand sauber
         recordAutostretchIfNeeded(); // Phase 11: Autostretch vor MTF-Eintrag in die History
         if (m_original)
             m_original->append(Manipulation{Manipulation::Type::MtfStretch, p, channelMask});
@@ -1330,6 +1518,7 @@ void MainWindow::openStretchDialog()
     m_mtfBase = m_current->image();
     m_historyAtDialogOpen = m_original ? m_original->history().size() : 0;
     m_autostretchRecorded = false;
+    m_paramsDirty = false;
     m_iterativeApplied = false;
     // Nicht-modal (Roadmap Phase 4): Anzeigefenster bleibt bedienbar (Zoom,
     // Shortcutkeys), während das MTF-Fenster offen ist.
@@ -1344,13 +1533,33 @@ void MainWindow::openStretchDialog()
     // MTF-Fenster: 2,5-fache Breite der minimal durch die enthaltenen
     // Komponenten vorgegebenen Breite (Roadmap Phase 4).
     dialog->setMinimumWidth(qRound(dialog->minimumSizeHint().width() * 2.5));
-    connect(dialog, &StretchDialog::parametersChanged, this,
-            [this](double s, double m, double h, int mask) { applyManualStretch({s, m, h}, mask); });
+    connect(dialog, &StretchDialog::parametersChanged, this, [this](double s, double m, double h, int mask) {
+        m_paramsDirty = true; // Phase 12 AG2: für OK-Rückfrage merken
+        applyManualStretch({s, m, h}, mask);
+    });
     connect(dialog, &StretchDialog::applied, this, [this, dialog] {
         // kumulativ; Dialog resetet selbst
         applyIterativeStretch(dialog->parameters(), dialog->channelMask());
     });
-    connect(dialog, &QDialog::accepted, this, [this] {
+    connect(dialog, &QDialog::accepted, this, [this, dialog] {
+        // Phase 12 AG2 (User-Entscheid 2026-12-19): Wurde per „Anwenden" gestreckt,
+        // aber danach die Schieberegler verändert und OK gedrückt (ohne weiteres
+        // „Anwenden") -> Rückfrage, ob die Änderung noch angewendet werden soll.
+        if (m_iterativeApplied && m_paramsDirty) {
+            // Parameter/Maske VOR der Rückfrage auslesen: die QMessageBox läuft als
+            // eingebettete Eventloop — das Dialogfenster (WA_DeleteOnClose) kann
+            // währenddessen gelöscht werden, der Pointer wäre danach dangling.
+            const MtfStretch::Parameters p = dialog->parameters();
+            const int mask = dialog->channelMask();
+            const bool applyToo = QMessageBox::question(
+                                      this, tr("Änderung anwenden?"),
+                                      tr("Die aktuelle Schieberegler-Einstellung wurde noch nicht angewendet. Jetzt anwenden?"),
+                                      QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+                                  == QMessageBox::Yes;
+            if (applyToo)
+                applyIterativeStretch(p, mask);
+        }
+        m_paramsDirty = false;
         // Phase 11 AG2/AG3: OK übernimmt — m_current wird deterministisch per Replay
         // (Original + History) neu erzeugt; Dirty-Flag, wenn History nicht leer.
         recordAutostretchIfNeeded(); // Autostretch auf gestreckter Basis -> History-Eintrag
