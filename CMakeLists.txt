@@ -46,6 +46,8 @@ endforeach()
 add_library(skyview_core STATIC
   src/MainWindow.cpp
   src/MainWindow.h
+  src/FilePanelWidget.cpp
+  src/FilePanelWidget.h
   src/ImageView.cpp
   src/ImageView.h
   src/ImageDocument.h

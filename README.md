@@ -139,6 +139,9 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   die Wahl wird persistiert. Menüreihenfolge in Einstellungen: Allgemein,
   Stretch, Overlay.
 - **Speichern:** Datei → Speichern bzw. Speichern unter…
+- **Bildwechsel im Arbeitsverzeichnis:** Buttons **<** **>** in der Werkzeugleiste
+  (zentriert) oder die Shortcuts **←** (Pfeiltaste links) / **→** (Pfeiltaste
+  rechts), mit Wrap-Around; siehe Shortcut-Tabelle unten.
 - **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
   Auswahlfensters mit **Strg + linker Maustaste** (links nach rechts); Reset
   mit **Strg + linker Maustaste** von rechts nach links. Nach dem Zoom wird die
@@ -152,7 +155,8 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
 - **Stretch:** Funktionen → Transformation → Histogrammtransformation
   öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
   Parameter Schwarzpunkt/Mitteltöne/Weißpunkt mit 6 Nachkommastellen, Live-Vorschau,
-  Reset-Button auf Default; OK übernimmt, Abbrechen verwirft); Autostretch
+  Reset-Button auf Default links, **„Anwenden"-Button direkt links neben OK**;
+  OK übernimmt, Abbrechen verwirft); Autostretch
   schaltet die automatische Histogramm-Transformation an/aus (keine
   Manipulation, wird nicht gespeichert) — Shortcut **Strg+A**, Toolbar-Button
   **A**, Einstellung **auto/Link** unter Einstellungen → Stretch.
@@ -178,8 +182,12 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   Werkzeugleiste mit transparentem Hintergrund (der Fensterhintergrund scheint
   durch; das Bild liegt nicht dahinter) —
   **Einstellungen → Overlay → Sektion „Histogramm"**: an/aus (Default **aus**),
-  **Log10** (Default **linear**), **16Bit** (Default **aus** = 256 Bins; an =
-  65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default **aus**; an =
+  **Log10** (Default **linear**, Y-Achse), **Helligkeitsstufen (X-Achse)**
+  (Default **aus**, X-Achse linear mit 10 Teilstrichen in Helligkeitsstufen
+  beschriftet — Skala je nach 16Bit: 0–255 bei 256 Bins, 0–65535 bei 65536 Bins;
+  letzter Wert rechtsbündig; Phase 12), **16Bit** (Default **aus** =
+  256 Bins; an = 65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default
+  **aus**; an =
   D-Medianfilter Fenster 3 gegen Kammeffekt, nur Anzeige; 16Bit und Kammfilter gelten auch für das Histogramm im
   MTF-Funktionsfenster, Änderung 2026-12-18), Höhe 40–480 px (Default **120 px**).
 - **Clipping-Overlay:** markiert Pixel am Helligkeitsrand des
@@ -192,6 +200,21 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   (R/G/B 0,000–1,000, 3 Nachkommastellen, **übereinander in drei Zeilen, 8 pt**;
   Graustufen R=G=B) — an/aus per **Strg+P** oder Checkbox „Pixel“ in
   Einstellungen → Overlay → Sektion „Messen“ (Default **an**).
+- **Bilddatei-Fenster (Phase 12 AG6):** optionales Panel **rechts** mit den
+  Bilddateien des Arbeitsverzeichnisses (nur von skyview lesbare Formate),
+  sortierbar nach **Name** und **Dateityp** (Klick auf die Spaltenköpfe),
+  Rollbalken rechts; der **aktuell angezeigte Eintrag ist markiert** (synchron
+  zu **<**/**>**), **Klick auf einen Eintrag lädt die Datei**. Das Panel ist
+  **in X (Breite) über den Splitter änderbar**; die Breite wird als Vorgabe
+  für das nächste Öffnen persistiert. **Einstellungen → Allgemein → Sektion
+  „Bilddateien"** (liegt über „Werkzeugleiste") enthält beide persistierten
+  Parameter: Checkbox **„Bilddatei-Fenster anzeigen"** (an/aus, Default **aus**,
+  persistiert `filepanel/visible`) und **„Breite"** (120–480 px, Default 200 px,
+  persistiert `filepanel/width`). An/aus außerdem über den Toolbar-Toggle **📁**
+  oder **Strg+F** — beide wirken **nur für die aktuelle Sitzung** (nicht
+  persistiert). Ob der 📁-Toggle in der Werkzeugleiste **angezeigt** wird,
+  steuert die persistierte Checkbox **„Bilddatei-Fenster (📁)"** unter
+  **Einstellungen → Allgemein → Sektion „Werkzeugleiste"** (Default sichtbar).
 - **Werkzeugleiste:** unten im Hauptfenster — links Toggle-Buttons
   **A** (Autostretch), **H** (Histogramm), **●** (Clipping, rot), **★**
   (Sterne-Detection, noch ohne Funktion); zentriert **<** **>**
@@ -226,8 +249,9 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   **Strg+Shift+S** an der neuen Sektion „Sternanalyse“ unter Einstellungen → Overlay.
   Einstellungen → Allgemein enthält außerdem die Sektionen **„Sprache“** (Sprachwahl)
   und **„Werkzeugleiste“** (pro Toolbar-Button — A, H, Clipping, Sternanalyse, Bildwechsel,
-  Werkzeugmenü — eine persistierte Checkbox zum Ein-/Ausblenden, Default alle
-  sichtbar; die Pixelanzeige steuerst du wie bisher über Overlay → Messen → „Pixel“).
+  Werkzeugmenü, Bilddatei-Fenster (📁) — eine persistierte Checkbox zum
+  Ein-/Ausblenden des Toolbar-Toggles, Default sichtbar;
+  die Pixelanzeige steuerst du wie bisher über Overlay → Messen → „Pixel“).
   Datei-Menü: Öffnen **Strg+O**, Speichern **Strg+S**, Speichern unter
   **Strg+Alt+S**.
 
@@ -251,9 +275,12 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Clipping-Overlay an/aus | Strg+C | zuvor F3; Änderung 2026-12-18 |
 | Sterne-Detection an/aus | Strg+Shift+S | User-Entscheid 2026-12-18: zuvor Strg+S — Kollision mit Speichern |
 | Pixelanzeige (Messen) an/aus | Strg+P | zuvor Strg+M; Änderung 2026-12-18 |
+| Bilddatei-Fenster an/aus | Strg+F | Phase 12 AG6; Menü-Hinweis unter Einstellungen → Allgemein → „Bilddateien" |
+| Vorheriges Bild im Arbeitsverzeichnis | ← (Pfeiltaste links) | Phase 12, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des < -Buttons |
+| Nächstes Bild im Arbeitsverzeichnis | → (Pfeiltaste rechts) | Phase 12, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des > -Buttons |
 
 Hinweis (User-Entscheid 2026-12-19): Unter **Einstellungen** tragen nur die
-Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S) — als grauer Hinweis
+Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S, Strg+F) — als grauer Hinweis
 **inline rechts direkt hinter der Funktions-Checkbox** sichtbar (bei Sektions-Zeilen
 als graues Label im Zeilen-Widget, da Qt für Widget-Actions keinen Hinweis malt);
 die Untermenüs (Stretch, Overlay)

@@ -100,6 +100,32 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Rohdaten (Tooltip) bleiben ungefiltert. Der bisherige D-Medianfilter (Fenster 3,
    wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie gewünscht;
    in roadmap.md Phase 12 wird eine bessere Variante analysiert und umgesetzt.
+   **Ergänzung (User-Entscheid 2026-12-27, Phase 12):** Die **X-Achse** des
+   Histogramms bleibt **linear** — eine kurzzeitig umgesetzte log2-Skalierung
+   („Log2 (X-Achse)") wurde auf User-Entscheid 2026-12-27 wieder entfernt
+   (Constitution, Specs, Source, Tests). Optional kann die X-Achse **in
+   Helligkeitsstufen beschriftet** werden — Checkbox **„Helligkeitsstufen
+   (X-Achse)“** unter Einstellungen → Overlay → Sektion „Histogramm", **Default
+   aus**, persistiert (`overlay/histogramXLabels`); 10 Teilstriche, linear
+   (0, 7282, …, 65535). Gilt für die Histogramm-Leiste im Hauptfenster; das
+   Histogramm im MTF-Funktionsfenster behält seine eigene Log10-Y-Steuerung.
+9. **Bilddatei-Fenster (optional, rechts) (User-Entscheid 2026-12-27):** Optional
+   wird rechts ein Fenster mit den **Bilddateien des Arbeitsverzeichnisses**
+   angezeigt, gefiltert auf die von skyview anzeigbaren Formate (FIT, XISF,
+   HEIF, TIFF, JPG, PNG, BMP, ARW). Die Liste ist **sortierbar** (Name,
+   Dateityp), mit **Laufbalken rechts**; die **Markierung** zeigt auf den Namen
+   des aktuell angezeigten Bildes und ist **synchron mit den Bildwechsel-Buttons
+   `<`/`>`**. Auswahl per Mauszeiger in der Liste lädt die gewählte Datei ein.
+   Sichtbarkeit: **persistiert** als Checkbox unter Einstellungen → Allgemein
+   (analog der „Werkzeugleiste"-Persistierung), plus **Toggle-Button mit
+   Bilddatei-Icon** in der Werkzeugleiste und Shortcut **Strg+F**
+   (neue Belegung gemäß globaler Shortcut-Regel, User-Entscheid 2026-12-27).
+   **User-Entscheid 2026-12-27 (Phase 12):** Die Bildwechsel-Buttons `<`/`>`
+   erhalten die Shortcutkeys **Pfeiltaste links (←)** und **Pfeiltaste rechts
+   (→)** — ausdrücklich genehmigte Ausnahme von der globalen Shortcut-Regel
+   (roadmap.md Querschnitt: nur Strg/Alt/Shift + Taste oder F1–F12); die Belegung
+   ist in der Shortcut-Tabelle in `README.md` gepflegt, der Hinweis erscheint
+   im Tooltip der Buttons.
 
 ## Erfolg sieht so aus
 

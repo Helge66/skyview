@@ -29,6 +29,10 @@ public:
     int channelMask() const { return m_mask; }
     void setLogScale(bool on);
     bool logScale() const { return m_log; }
+    // Phase 12 (User-Entscheid 2026-12-27): X-Achse optional mit
+    // Helligkeitsstufen beschriftet (Werte an 10 Teilstrichen, linear).
+    void setShowXLabels(bool on);
+    bool showXLabels() const { return m_showXLabels; }
     // Kammfilter (2026-12-18): D-Medianfilter (Fenster kCombFilterWindow) nur
     // auf die gezeichnete Linie; Tooltip/Rohdaten bleiben ungefiltert.
     void setCombFilter(bool on);
@@ -59,12 +63,16 @@ private:
     QRect graphRect() const;
     QVector<const QVector<quint32> *> activeChannels() const;
     double binY(quint32 count, quint32 maxCount) const; // skalierter Y-Wert in [0,1]
+    // Binbereich [lo,hi] der Pixelspalte col (von cols) — linear, exakt mit
+    // Integer-Arithmetik.
+    void colBinRange(int col, int cols, int &lo, int &hi) const;
 
     // Binanzahl-agnostisch (256 oder 65536 Bins, 2026-12-18)
     QVector<quint32> m_mono, m_r, m_g, m_b;
     int m_bins = Histogram::kBins8;
     int m_mask = 0x7; // bit0=R, bit1=G, bit2=B; 0 = Mono (Default: alle drei)
     bool m_log = false;   // Default linear (requirements Phase 5)
+    bool m_showXLabels = false; // Phase 12: X-Achsen-Beschriftung in Helligkeitsstufen (Default aus)
     bool m_combFilter = false; // Default aus (2026-12-18)
     bool m_backgroundTransparent = false;
     bool m_overlay = false;

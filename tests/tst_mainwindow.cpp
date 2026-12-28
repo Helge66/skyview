@@ -1,6 +1,7 @@
 // Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
 #include <QtTest>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
@@ -16,6 +17,7 @@
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
+#include <QSplitter>
 #include <QLabel>
 #include <QTemporaryDir>
 #include <QToolBar>
@@ -23,6 +25,9 @@
 #include <QTranslator>
 #include <QVBoxLayout>
 
+#include <QTreeWidget>
+
+#include "FilePanelWidget.h"
 #include "HistogramWidget.h"
 #include "ImageDocument.h"
 #include "ImageView.h"
@@ -51,6 +56,7 @@ private slots:
     void histogramBar();
     void histogram16BitOption(); // 2026-12-18: Checkbox „16Bit" (65536 Bins), persistiert
     void histogramCombFilterOption(); // 2026-12-18: Checkbox „Kammfilter", persistiert
+    void histogramXLabelsOption(); // Phase 12: Checkbox „Helligkeitsstufen (X-Achse)“, Default aus, persistiert
     void clippingSectionInOverlayMenu(); // Phase 6 AG5
     void pixelValuesOverlay(); // Phase 7: Pixelanzeige (Messen)
     void toolBarToggles(); // Phase 8 AG2/AG5: Toggle-Buttons spiegeln Shortcut, Button-Klick nicht persistiert, Menü-Checkbox unverändert
@@ -63,6 +69,7 @@ private slots:
     void languageSelectionAg3(); // Phase 9 AG3: Einstellungen → Allgemein → Sprache, Default System, live-Wechsel, persistiert
     void toolBarVisibilityAg4(); // Phase 9 AG4: Allgemein → Werkzeugleiste, pro Button persistierte Checkbox
     void histogramVisibleAtStartup(); // Regression für den Start mit sichtbarem Histogramm
+    void filePanelAg6(); // Phase 12 AG6: Bilddatei-Fenster rechts — Liste, Markierung, Klick lädt, Strg+F, Persistierung
 };
 
 void TestMainWindow::initTestCase()
@@ -106,8 +113,9 @@ void TestMainWindow::layout()
     // Phase 3 AG2: Bildanzeige (ImageView) liegt zentriert in einer QScrollArea.
     QScrollArea *scrollArea = w.findChild<QScrollArea *>(QStringLiteral("imageScrollArea"));
     QVERIFY(scrollArea != nullptr);
-    // Phase 6 AG2: zentrales Widget ist ein Container [Bildanzeige | Histogramm-Leiste]
-    QVERIFY(scrollArea->parentWidget() == w.centralWidget());
+    // Phase 6 AG2: zentrales Widget ist ein Container [Bildanzeige | Histogramm-Leiste];
+    // Phase 12 AG6: die Spalte liegt links im Splitter des Zentral-Widgets, rechts das Bilddatei-Fenster.
+    QVERIFY(scrollArea->parentWidget()->parentWidget()->parentWidget() == w.centralWidget());
     QVERIFY(qobject_cast<ImageView *>(scrollArea->widget()) != nullptr);
     QCOMPARE(scrollArea->alignment(), Qt::AlignCenter);
     QVERIFY(!scrollArea->widgetResizable());
@@ -199,6 +207,10 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
     for (QMenu *menu : allMenus)
         for (QAction *a : menu->actions())
             uniqueActions.insert(a);
+    // Toolbar-Actions (z. B. Bildwechsel < / > mit ←/→, Phase 12) mit prüfen
+    if (auto *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar")))
+        for (QAction *a : tb->actions())
+            uniqueActions.insert(a);
     int shortcutCount = 0;
     for (const QAction *action : uniqueActions) {
         const QKeySequence seq = action->shortcut();
@@ -211,11 +223,14 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
         const bool modifierCombo = (mods & (Qt::ControlModifier | Qt::AltModifier | Qt::ShiftModifier))
                                    && ((key >= Qt::Key_A && key <= Qt::Key_Z)
                                        || (key >= Qt::Key_0 && key <= Qt::Key_9));
-        QVERIFY2(functionKey || modifierCombo,
+        // User-Entscheid 2026-12-27 (Phase 12): Pfeiltasten links/rechts für die
+        // Bildwechsel-Buttons < > sind ausdrücklich genehmigte Ausnahme von der Regel
+        const bool arrowNav = key == Qt::Key_Left || key == Qt::Key_Right;
+        QVERIFY2(functionKey || modifierCombo || arrowNav,
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 13); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen)
+    QCOMPARE(shortcutCount, 16); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -376,11 +391,12 @@ void TestMainWindow::histogramBar()
         if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
     QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 7);           // Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus + Sterne an/aus (Phase 9 AG2)
+    QCOMPARE(checks.size(), 8);           // Histogramm an/aus + Log10 + Helligkeitsstufen(X) (Phase 12) + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus + Sterne an/aus (Phase 9 AG2)
     // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
     // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
     QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
     QCOMPARE(checks.at(1)->text(), QStringLiteral("Log10"));
+    QCOMPARE(checks.at(4)->text(), QStringLiteral("Helligkeitsstufen (X-Achse)")); // Phase 12 (Erzeugungsreihenfolge: an/aus, Log10, 16Bit, Kammfilter, Helligkeitsstufen)
     QVERIFY(!checks.at(0)->isChecked());  // an/aus Default aus
     checks.at(0)->setChecked(true);        // Leiste einschalten
     QVERIFY(!bar->isHidden());            // Leiste sichtbar nach an/aus
@@ -560,11 +576,11 @@ void TestMainWindow::clippingSectionInOverlayMenu()
     QVERIFY(hasSeparator);
     QVERIFY(hasClipHeading);
 
-    // Checkboxen: Histogramm an/aus + Log10 + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus = 6
+    // Checkboxen: Histogramm an/aus + Log10 + Helligkeitsstufen(X) (Phase 12) + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus = 7
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 7); // + Sterne an/aus (Phase 9 AG2)
-    QCheckBox *clipCheck = checks.at(4);
-    QCheckBox *measureCheck = checks.at(5); // Phase 7: Sektion „Messen"
+    QCOMPARE(checks.size(), 8); // + Sterne an/aus (Phase 9 AG2)
+    QCheckBox *clipCheck = checks.at(5);
+    QCheckBox *measureCheck = checks.at(6); // Phase 7: Sektion „Messen"
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // User-Entscheid 2026-12-18: Benennung „Pixel“
     QVERIFY(measureCheck->isChecked());     // Default an (User-Entscheid 2026-12-18)
     QVERIFY(!clipCheck->isChecked()); // Default aus
@@ -630,8 +646,8 @@ void TestMainWindow::pixelValuesOverlay()
     }
     QVERIFY2(hasMeasureHeading, "Sektion ‚Messen‘ mit zentrierter Überschrift fehlt");
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 7); // + Sterne an/aus (Phase 9 AG2)
-    QCheckBox *measureCheck = checks.at(5);
+    QCOMPARE(checks.size(), 8); // + Sterne an/aus (Phase 9 AG2)
+    QCheckBox *measureCheck = checks.at(6);
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // Benennung „Pixel" (User-Entscheid 2026-12-18)
     QVERIFY(measureCheck->isChecked()); // Default an (User-Entscheid 2026-12-18)
 
@@ -765,6 +781,23 @@ void TestMainWindow::toolBarImageNavigation()
     QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("c.fit"));
     // < lädt b.fit
     prevBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("b.fit"));
+    // Phase 12 (User-Entscheid 2026-12-27): Pfeiltasten ← / → als Shortcut für < / >
+    // (über die Toolbar-Actions verdrahtet; Shortcut-Hinweis im Tooltip der Buttons)
+    auto *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
+    QVERIFY(tb != nullptr);
+    QAction *leftAction = nullptr, *rightAction = nullptr;
+    for (QAction *a : tb->actions()) {
+        if (a->shortcut() == QKeySequence(Qt::Key_Left))
+            leftAction = a;
+        if (a->shortcut() == QKeySequence(Qt::Key_Right))
+            rightAction = a;
+    }
+    QVERIFY(leftAction != nullptr);
+    QVERIFY(rightAction != nullptr);
+    rightAction->trigger(); // wie Shortcut →
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("c.fit"));
+    leftAction->trigger(); // wie Shortcut ←
     QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("b.fit"));
 }
 
@@ -1055,7 +1088,7 @@ void TestMainWindow::grayHintPaintedInSectionRows()
             ++checkedRows;
         }
     }
-    QCOMPARE(checkedRows, 5); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S)
+    QCOMPARE(checkedRows, 6); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S) + Bilddateien (Strg+F, Phase 12 AG6)
 }
 
 void TestMainWindow::languageSelectionAg3()
@@ -1080,23 +1113,14 @@ void TestMainWindow::languageSelectionAg3()
     QVERIFY2(firstSub != nullptr, "Untermenü fehlt in Einstellungen");
     QCOMPARE(firstSub->title(), QStringLiteral("Allgemein"));
 
-    // Sektion „Sprache“ mit checkable Deutsch/English; Default de angehakt
-    QAction *deAction = nullptr, *enAction = nullptr;
-    for (QAction *a : firstSub->actions()) {
-        if (!a->isEnabled() || a->isSeparator())
-            continue;
-        if (a->text() == QStringLiteral("Deutsch") || a->text() == QStringLiteral("German"))
-            deAction = a;
-        if (a->text() == QStringLiteral("English"))
-            enAction = a;
-    }
-    QVERIFY2(deAction && enAction, "Spracheinträge Deutsch/English fehlen in Allgemein");
-    QVERIFY(deAction->isCheckable() && enAction->isCheckable());
-    QVERIFY(deAction->isChecked());
-    QVERIFY(!enAction->isChecked());
+    // Sektion „Sprache“ als Dropdown (Phase 12 AG5); Default de
+    QComboBox *langCombo = firstSub->findChild<QComboBox *>();
+    QVERIFY2(langCombo != nullptr, "Sprach-Dropdown fehlt in Allgemein");
+    QCOMPARE(langCombo->count(), 2);
+    QCOMPARE(langCombo->currentIndex(), 0); // Default de
 
     // Live-Wechsel nach Englisch: persistiert + Menüleiste live neu übersetzt („Datei“ -> „File“)
-    enAction->trigger();
+    langCombo->setCurrentIndex(1);
     QCOMPARE(MainWindow::language(), QStringLiteral("en"));
     QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("en"));
     bool hasFileMenu = false;
@@ -1122,9 +1146,9 @@ void TestMainWindow::languageSelectionAg3()
         if (a->menu() && (a->menu()->title() == QStringLiteral("Allgemein") || a->menu()->title() == QStringLiteral("General")))
             general2 = a->menu();
     QVERIFY(general2 != nullptr);
-    for (QAction *a : general2->actions())
-        if (a->text() == QStringLiteral("Deutsch"))
-            a->trigger();
+    QComboBox *langCombo2 = general2->findChild<QComboBox *>();
+    QVERIFY(langCombo2 != nullptr);
+    langCombo2->setCurrentIndex(0);
     QCOMPARE(MainWindow::language(), QStringLiteral("de"));
     QCOMPARE(QSettings().value(QStringLiteral("language")).toString(), QStringLiteral("de"));
     QSettings().clear();
@@ -1189,6 +1213,134 @@ void TestMainWindow::toolBarVisibilityAg4()
             hidden2 = true;
     QVERIFY2(hidden2, "Nach Neustart muss der Histogramm-Button unsichtbar sein (persistiert)");
     QSettings().clear();
+}
+
+void TestMainWindow::filePanelAg6()
+{
+    // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts — Liste der
+    // Bilddateien im Arbeitsverzeichnis, Markierung des aktuellen Bilds (synchron
+    // zu < / >), Klick lädt die Datei; Sichtbarkeit über Menü-Checkbox /
+    // Toolbar-Toggle / Strg+F, persistiert (Default aus).
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString src = testImagePath();
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("a.fit"))));
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(QFile::copy(src, dir.filePath(QStringLiteral("c.fit"))));
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit"))));
+
+    auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
+    QVERIFY(panel != nullptr);
+    auto *tree = panel->tree();
+    QVERIFY(tree != nullptr);
+    // Default aus; Panel verborgen
+    QVERIFY(!w.filePanelVisible());
+    QVERIFY(!panel->isVisible());
+    // Hintergrund = Letterbox-/Pillarbox-Balken-Farbe (System-Palette Window)
+    QCOMPARE(panel->backgroundRole(), QPalette::Window);
+    QCOMPARE(tree->backgroundRole(), QPalette::Window);
+    QCOMPARE(tree->viewport()->backgroundRole(), QPalette::Window);
+    // Liste enthält alle drei Bilddateien des Arbeitsverzeichnisses
+    QCOMPARE(tree->topLevelItemCount(), 3);
+    // Markierung = aktuell angezeigtes Bild
+    QVERIFY(tree->currentItem() != nullptr);
+    QCOMPARE(tree->currentItem()->text(0), QStringLiteral("b.fit"));
+
+    // Panel in X änderbar (QSplitter) + Breite persistiert (Vorgabe beim Öffnen)
+    auto *splitter = w.findChild<QSplitter *>(QStringLiteral("mainSplitter"));
+    QVERIFY(splitter != nullptr);
+    QCOMPARE(splitter->count(), 2);
+    auto *widthSpin = w.findChild<QSpinBox *>(QStringLiteral("filePanelWidthSpin"));
+    QVERIFY(widthSpin != nullptr);
+    QCOMPARE(w.filePanelWidth(), 200); // Default
+    w.setFilePanelWidth(300, /*persist=*/true);
+    QCOMPARE(w.filePanelWidth(), 300);
+    QCOMPARE(QSettings().value(QStringLiteral("filepanel/width")).toInt(), 300);
+    QCOMPARE(widthSpin->value(), 300);
+    // Größenänderung per Maus (Splitter) gilt nur für die Laufzeit: weder QSettings
+    // noch die Vorgabe-Spinbox in „Bilddateien“ werden geändert
+    w.setFilePanelWidth(260, /*persist=*/false);
+    QCOMPARE(w.filePanelWidth(), 260);
+    QCOMPARE(widthSpin->value(), 300); // Spinbox zeigt weiter die persistierte Vorgabe
+    QCOMPARE(QSettings().value(QStringLiteral("filepanel/width")).toInt(), 300); // Vorgabe unverändert
+
+    // Strg+F-Action existiert (QWidgetAction in Einstellungen → Allgemein mit Shortcut Strg+F)
+    bool foundCtrlF = false;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *m : menus)
+        for (QAction *a : m->actions())
+            if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_F))
+                foundCtrlF = true;
+    QVERIFY(foundCtrlF);
+
+    // Menü/Shortcut-Pfad: sichtbar + persistiert + spiegelt sich im Toolbar-Button
+    w.setFilePanelVisible(true, /*persist=*/true);
+    QVERIFY(w.filePanelVisible());
+    QVERIFY(panel->isVisible());
+    QCOMPARE(QSettings().value(QStringLiteral("filepanel/visible")).toBool(), true);
+    auto *btn = w.findChild<QPushButton *>(QStringLiteral("filePanelBtn"));
+    QVERIFY(btn != nullptr);
+    QVERIFY(btn->isChecked());
+    // Button-Klick: nicht persistiert, Menü-Checkbox (Sektion „Bilddateien“) unverändert
+    auto *menuCheck = w.findChild<QCheckBox *>(QStringLiteral("filePanelCheck"));
+    QVERIFY(menuCheck != nullptr);
+    QVERIFY(menuCheck->isChecked());
+    btn->click();
+    QVERIFY(!w.filePanelVisible());
+    QVERIFY(!panel->isVisible());
+    QCOMPARE(QSettings().value(QStringLiteral("filepanel/visible")).toBool(), true); // Persistierung unverändert
+    QVERIFY(menuCheck->isChecked()); // Menü-Checkbox wurde vom Button-Klick NICHT geändert
+    btn->click();
+    QVERIFY(w.filePanelVisible());
+
+    // Klick auf Eintrag „a.fit" lädt diese Datei; Markierung folgt
+    QTreeWidgetItem *itemA = nullptr;
+    for (int i = 0; i < tree->topLevelItemCount(); ++i)
+        if (tree->topLevelItem(i)->text(0) == QStringLiteral("a.fit"))
+            itemA = tree->topLevelItem(i);
+    QVERIFY(itemA != nullptr);
+    QTest::mouseClick(tree->viewport(), Qt::LeftButton, Qt::NoModifier,
+                      tree->visualItemRect(itemA).center());
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("a.fit"));
+    QVERIFY(tree->currentItem() != nullptr);
+    QCOMPARE(tree->currentItem()->text(0), QStringLiteral("a.fit"));
+
+    // Synchron zu < / >: nächster Klick lädt b.fit, Markierung folgt
+    auto *nextBtn = w.findChild<QPushButton *>(QStringLiteral("nextBtn"));
+    QVERIFY(nextBtn != nullptr);
+    nextBtn->click();
+    QTRY_COMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("b.fit"));
+    QVERIFY(tree->currentItem() != nullptr);
+    QCOMPARE(tree->currentItem()->text(0), QStringLiteral("b.fit"));
+}
+
+void TestMainWindow::histogramXLabelsOption()
+{
+    // Phase 12 (User-Entscheid 2026-12-27): Einstellungen → Overlay → Sektion
+    // „Histogramm" → Checkbox „Helligkeitsstufen (X-Achse)“: X-Achse der
+    // Histogramm-Leiste in Helligkeitsstufen beschriften; Default AUS, persistiert.
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(!w.histogramXLabels()); // Default aus
+    QCheckBox *labelCheck = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *m : menus)
+        for (QCheckBox *cb : m->findChildren<QCheckBox *>())
+            if (cb->text().contains(QStringLiteral("Helligkeitsstufen")))
+                labelCheck = cb;
+    QVERIFY2(labelCheck != nullptr, "Checkbox „Helligkeitsstufen (X-Achse)“ fehlt");
+    QVERIFY(!labelCheck->isChecked()); // Default aus
+    labelCheck->setChecked(true);
+    QVERIFY(w.histogramXLabels());
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramXLabels")).toBool(), true); // persistiert
 }
 
 QTEST_MAIN(TestMainWindow)

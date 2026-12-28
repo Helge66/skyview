@@ -1,5 +1,108 @@
 # Changelog
 
+## 2026-12-27 (Phase 12: Histogramm X-Achse Helligkeitsstufen, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **X-Achse der Histogramm-Leiste optional in Helligkeitsstufen beschriftet**
+  (User-Entscheid 2026-12-27): Checkbox **„Helligkeitsstufen (X-Achse)“** unter
+  Einstellungen → Overlay → Sektion „Histogramm", **Default aus**, persistiert
+  (`overlay/histogramXLabels`). 10 Teilstriche, Wert = Helligkeit an der
+  Achsposition (linear; Skala je 16Bit-Checkbox: 0–255 bei 256 Bins, 0–65535 bei
+  65536 Bins — Korrektur 2026-12-27, auch Hover-Tooltip); der Graph macht unten
+  Platz für die Werte; **letzter Beschriftungswert rechtsbündig** an der Graph-Kante
+  (User-Entscheid 2026-12-27).
+  Tests `xLabelsShownOnDemand` + `histogramXLabelsOption` + `xScaleFollowsBinCount`;
+  CTest 9/9 grün.
+
+## 2026-12-27 (Phase 12: Histogramm X-Achse log2 entfernt, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Histogramm X-Achse log2 entfernt (User-Entscheid 2026-12-27):** Checkbox
+  „Log2 (X-Achse)“, `overlay/histogramLog2X`, `HistogramWidget::setLog2X()` und
+  das log2-Mapping inkl. Tests (`log2XAxisMapping`, `log2XAxisNoRangesBeforeZero`,
+  `log2XLabelsWithTestImage`, `histogramLog2XOption`) und Doku (mission.md,
+  roadmap.md, plan.md AG8, README) wurden vollständig entfernt — die X-Achse ist
+  wieder **linear**. Verbleibend: X-Achsen-Beschriftung in Helligkeitsstufen
+  (linear: 0, 7282, …, 65535). CTest 9/9 grün.
+
+## 2026-12-27 (Phase 12: Bildwechsel-Shortcuts ←/→, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Bildwechsel-Buttons `<`/`>` mit Shortcuts Pfeiltaste links (←) / rechts (→)**
+  (User-Entscheid 2026-12-27; genehmigte Ausnahme von der globalen
+  Shortcut-Regel, in mission.md Kernprinzip 9 und README Shortcut-Tabelle
+  dokumentiert). Umsetzung: Shortcut an den Toolbar-Actions, `triggered` →
+  `loadAdjacentImage(±1)` (QPushButton im QToolBar feuert bei Shortcut nicht
+  `clicked`), Hinweis im Tooltip. Tests: Shortcut-Anzahl 16, Pfeiltasten als
+  Ausnahme in der Regelprüfung, Action-Trigger löst Bildwechsel aus. CTest 9/9 grün.
+
+## 2026-12-27 (Phase 12 AG6 Umbau, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Bilddatei-Fenster umgebaut (User-Entscheid 2026-12-27):** Sektion
+  **„Bilddateien" liegt in Einstellungen → Allgemein ÜBER „Werkzeugleiste"** und
+  enthält **beide persistierten Parameter**: Checkbox „Bilddatei-Fenster
+  anzeigen" (`filepanel/visible`, Default aus) und „Breite" (120–480 px,
+  Default 200, `filepanel/width` = Vorgabe beim Öffnen). Das Panel ist **in X
+  über einen QSplitter änderbar** — Ziehen mit der Maus wird **nicht persistiert**
+  (weder `filepanel/width` noch die Vorgabe-Spinbox; nur Programmlaufzeit,
+  User-Entscheid 2026-12-27). In der Sektion
+  **„Werkzeugleiste"** steuert die persistierte Checkbox „Bilddatei-Fenster (📁)"
+  (`toolbar/filePanel`, Default sichtbar) nur die **Anzeige des 📁-Toggles** in
+  der Werkzeugleiste. Der Toolbar-Toggle 📁 und der Shortcut **Strg+F** sind
+  **nicht persistiert** — sie gelten nur für die laufende Instanz/Sitzung und
+  ändern die persistierte Menü-Checkbox in „Bilddateien" nicht. Korrektur
+  2026-12-27: 📁-Toggle jetzt gleiche Größe wie die übrigen Toggle-Buttons
+  (A/H/●/★). CTest 9/9 grün.
+
+## 2026-12-27 (Phase 12 AG6, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9):** neues Widget
+  `FilePanelWidget` (QTreeWidget, sortierbar nach Name/Dateityp, Rollbalken rechts)
+  rechts im Zentral-Widget; Liste der lesbaren Bilddateien im Arbeitsverzeichnis,
+  Markierung des aktuellen Bilds synchron zu `<`/`>`, Klick lädt die Datei. An/aus
+  über Einstellungen → Allgemein → Sektion „Bilddateien" (persistiert
+  `filepanel/visible`, Default aus), Toolbar-Toggle 📁 (Klick nicht persistiert,
+  User-Entscheid 2026-12-19) und Shortcut **Strg+F**. README (Kurzanleitung +
+  Shortcut-Tabelle), CLASS-DIAGRAM.md aktualisiert. Unit-Test `filePanelAg6`;
+  CTest 9/9 grün.
+
+## 2026-12-27 (Phase 12: AG3 revertiert, Menü-Abstände, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Kanalwahl-Toggle im MTF-Fenster wieder entfernt** (User-Entscheid 2026-12-27:
+  nicht gewollt) — Kanalwahl nur über die Farb-Checkboxen R/G/B; Test
+  `channelToggleButtonRgbEinzeln` entfernt, Specs entsprechend markiert.
+- **Vernünftige Abstände in den Menüs:** Sektions-Überschriften (zentrierte
+  QLabel-Zeilen) jetzt mit Rand (6, 6, 6, 2); alle Sektions-Zeilen in
+  „Einstellungen" konsistent mit (6, 4, 6, 4) statt (6, 2, 6, 2); die
+  Sprach-Auswahl (QComboBox) sitzt in einer eigenen Zeile mit Rand.
+
+## 2026-12-27 (Phase 12 AG2–AG5, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **MTF-Fenster: Rückfrage bei OK ohne „Anwenden" (Phase 12 AG2, User-Entscheid
+  2026-12-19):** Wurde per „Anwenden" gestreckt, danach ein Schieberegler verändert
+  und OK gedrückt, erscheint die Rückfrage „Änderung anwenden?" (Ja/Nein); bei Ja wird
+  die aktuelle Einstellung zusätzlich übernommen (History-Eintrag). Umsetzung in
+  `MainWindow` (`m_paramsDirty`/`m_iterativeApplied`); Parameter/Maske werden vor
+  der QMessageBox ausgelesen, da die eingebettete Eventloop das Dialogfenster
+  (WA_DeleteOnClose) löschen kann. Unit-Test `okWithoutApplyAsksAndApplies`.
+- **MTF-Fenster: Kanalwahl-Toggle (Phase 12 AG3):** zusätzlicher Toggle-Button
+  „RGB" ↔ „einzeln" neben den Farb-Checkboxen R/G/B; synchronisiert mit den
+  Checkboxen. Unit-Test `channelToggleButtonRgbEinzeln`.
+- **MTF-Fenster: gesetzte Farb-Checkbox hervorgehoben (Phase 12 AG4,
+  User-Entscheid 2026-12-19):** aktivierter Indicator jetzt mit 2px statt 1px
+  schwarzem Rand (Stylesheet in `StretchDialog`).
+- **Sprachauswahl als Dropdown (Phase 12 AG5):** Einstellungen → Allgemein →
+  „Sprache" jetzt als QComboBox (Deutsch/English) statt zweier Radio-Actions;
+  Persistierung via QSettings unverändert. Test `languageSelectionAg3` angepasst.
+- CTest 9/9 grün (29/29 in tst_mtfstretch).
+
+## 2026-12-27 (Phase 12 AG1, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
+
+- **Histogramm-Kammfilter korrigiert (Phase 12 AG1):** Der Kammfilter (Median,
+  Fenster 3) wirkt jetzt **vor dem Summen-Pooling auf die Roh-Bins** statt auf die
+  gepoolten Pixelspalten (`HistogramWidget::paintEvent`). Analyse am Testbild
+  `test-histogramm-auto-linear-rgb-16i.tiff`: Der Kammeffekt sitzt in den Roh-Bins
+  (3296 Vorzeichenwechsel), pre-pool glättet Median 3 deutlich besser als post-pool.
+  Nur Anzeige — Tooltip/Rohdaten bleiben ungefiltert (Kernprinzip 8). Neuer Unit-Test
+  `combFilterBeforePooling`; CTest 9/9 grün.
+
 ## 2026-12-27
 
 - **Phase 11 „Manipulationshistorie" umgesetzt (Branch

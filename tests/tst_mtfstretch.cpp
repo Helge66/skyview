@@ -2,12 +2,16 @@
 // Randbedingungen, Roundtrip, Autostretch-Parameter, Dirty-Flag-Verhalten, Menü.
 #include <QtTest>
 #include <QCheckBox>
+#include <QDialogButtonBox>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QWidgetAction>
 #include <QDoubleSpinBox>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMessageBox>
 #include <QPushButton>
+#include <QTimer>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSignalSpy>
@@ -59,6 +63,8 @@ private slots:
     void monoRealDataGrayscaleFallback();
     void channelMaskCrossCheckRealData();
     void histogramFollowsChannelSelection();
+    void okWithoutApplyAsksAndApplies();     // Phase 12 AG2
+    void applyButtonDirectlyLeftOfOk();       // Phase 12 Backlog: „Anwenden“ direkt links neben OK
     void scaleCheckboxShrinksSliderWindow();
     void autoStretchSigmaTarget();
     void autoStretchSigmaMadnRobust(); // Siril filters/mtf.c: s = max(0, Median - 2.8*MADn)
@@ -724,6 +730,64 @@ void TestMtfStretch::fpx4EstimateAutoFloatPerzentile()
     const float *line = reinterpret_cast<const float *>(stretched.constScanLine(0));
     for (int x = 0; x < 64; ++x)
         QVERIFY(line[4 * x] >= 0.0f && line[4 * x] <= 1.0f);
+}
+
+void TestMtfStretch::okWithoutApplyAsksAndApplies()
+{
+    // Phase 12 AG2 (User-Entscheid 2026-12-19): „Anwenden" genutzt, dann Schieberegler
+    // verändert, dann OK -> Rückfrage; bei „Ja" wird die Änderung mit übernommen
+    // (History-Eintrag), bei „Nein" nicht.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY(dlg != nullptr);
+    // „Anwenden" -> ein History-Eintrag, paramsDirty=false
+    w.applyIterativeStretch({0.1, 0.4, 0.9}, MtfStretch::kChannelAll);
+    QCOMPARE(w.historyCount(), 1);
+    // Schieberegler bewegen (Vorschau über echtes Signal) -> paramsDirty=true
+    QDoubleSpinBox *mBox = dlg->findChildren<QDoubleSpinBox *>().at(1);
+    mBox->setValue(0.3);
+    QTest::qWait(500); // Debounce abwarten -> parametersChanged -> paramsDirty
+    // Rückfrage automatisch mit „Ja“ beantworten
+    QTimer::singleShot(100, this, [] {
+        for (QWidget *wid : QApplication::topLevelWidgets()) {
+            if (auto *mb = qobject_cast<QMessageBox *>(wid)) {
+                if (auto *yes = mb->button(QMessageBox::Yes))
+                    yes->click();
+            }
+        }
+    });
+    dlg->accept();
+    QCOMPARE(w.historyCount(), 2); // Ja -> zweite Manipulation übernommen
+    QVERIFY(w.document()->isDirty());
+}
+
+void TestMtfStretch::applyButtonDirectlyLeftOfOk()
+{
+    // Phase 12 (Backlog, User-Entscheid 2026-12-27): „Anwenden"-Button direkt
+    // links neben OK/Abbrechen; Reset bleibt links an seiner Position.
+    StretchDialog dlg({0.0, 0.5, 1.0});
+    dlg.show();
+    QPushButton *applyBtn = nullptr, *resetBtn = nullptr;
+    QDialogButtonBox *box = nullptr;
+    for (QPushButton *b : dlg.findChildren<QPushButton *>())
+        if (b->text().contains(QStringLiteral("Anwenden")))
+            applyBtn = b;
+        else if (b->text().contains(QStringLiteral("Reset")))
+            resetBtn = b;
+    box = dlg.findChild<QDialogButtonBox *>();
+    QVERIFY(applyBtn && resetBtn && box);
+    // gleiches Button-Row-Layout: Reset links, stretch, Anwenden direkt vor der Box
+    QHBoxLayout *row = nullptr;
+    for (QHBoxLayout *l : dlg.findChildren<QHBoxLayout *>())
+        if (l->indexOf(applyBtn) >= 0 && l->indexOf(box) >= 0)
+            row = l;
+    QVERIFY(row != nullptr);
+    QCOMPARE(row->indexOf(applyBtn), row->indexOf(box) - 1); // direkt links neben OK/Abbrechen
+    QVERIFY(row->indexOf(resetBtn) < row->indexOf(applyBtn)); // Reset bleibt links
 }
 
 QTEST_MAIN(TestMtfStretch)
