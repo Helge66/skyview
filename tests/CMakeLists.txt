@@ -16,8 +16,12 @@ foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)
   target_link_libraries(${T} PRIVATE skyview_core Qt6::Test)
   add_test(NAME ${T} COMMAND ${T})
+  # Jeder Test bekommt ein eigenes XDG_CONFIG_HOME: Die GUI-Tests teilen sich
+  # sonst eine QSettings-Datei (org/app "skyview-test") — bei parallelem
+  # `ctest -j` (z. B. packaging-lin/build-deb.sh) Race auf der Settings-Datei,
+  # Dadurch intermittierende Failures (tst_mainwindow/toolBarToggles).
   set_tests_properties(${T} PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;XDG_CONFIG_HOME=${CMAKE_CURRENT_BINARY_DIR}/test-config/${T}")
   if(WIN32)
     set_tests_properties(${T} PROPERTIES
       ENVIRONMENT_MODIFICATION
