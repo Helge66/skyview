@@ -25,7 +25,10 @@ Linux/Windows/macOS), mission.md Kernprinzipien 6 und 11, roadmap.md Phase 14.
 - **Hilfe → Über skyview** zeigt Version + Lizenz-Hinweis; Link auf Lizenzdatei
   ist klickbar/aufrufbar.
 - Installation (deb/Paket) enthält `/usr/share/doc/skyview/manual.md` und
-  `.../LICENSE`.
+  `.../LICENSE`; der Windows-Installer (Inno Setup, `packaging-win/build-installer.ps1`)
+  enthält `manual.md` und `LICENSE` im Anwendungsverzeichnis neben `skyview.exe`
+  (dort sucht die App gemäß `MainWindow::manualFilePath()`; das Skript bricht
+  bei fehlenden Dateien mit Fehler ab).
 - `manual.md` enthält keine User-Entscheidungen und keine Änderungshistorie.
 
 ## CI

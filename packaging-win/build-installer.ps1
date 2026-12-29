@@ -125,6 +125,16 @@ try {
         Copy-Item -LiteralPath $dll.FullName -Destination $stageDir
     }
 
+    # Phase 14: manual.md and LICENSE are deliverables. The app resolves
+    # manual.md via applicationDirPath(), so both must sit next to skyview.exe.
+    foreach ($docFile in @('manual.md', 'LICENSE')) {
+        $source = Join-Path $repoRoot $docFile
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Required deliverable not found in repo root: $source"
+        }
+        Copy-Item -LiteralPath $source -Destination $stageDir
+    }
+
     Write-Host 'Deploying Qt and compiler runtime...'
     Invoke-Checked $windeployqt @(
         '--release', '--compiler-runtime',
@@ -135,7 +145,8 @@ try {
     foreach ($file in @(
         'cfitsio.dll', 'tiff.dll', 'heif.dll', 'raw.dll',
         'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll',
-        'platforms\qwindows.dll', 'imageformats\qjpeg.dll', 'imageformats\qsvg.dll'
+        'platforms\qwindows.dll', 'imageformats\qjpeg.dll', 'imageformats\qsvg.dll',
+        'manual.md', 'LICENSE'
     )) {
         if (-not (Test-Path -LiteralPath (Join-Path $stageDir $file) -PathType Leaf)) {
             throw "Deployment is incomplete; missing $file"

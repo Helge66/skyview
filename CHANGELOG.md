@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-29 (Windows-Installer: manual.md/LICENSE als Lieferartefakte, Branch `main`)
+
+- **Phase-14-Nachzug `packaging-win/build-installer.ps1`:** Der Windows-Installer
+  enthielt `manual.md` und `LICENSE` nicht — der Handbuch-Dialog (Hilfe →
+  „Handbuch“) zeigte in installierten Windows-Builds „Handbuch nicht gefunden“,
+  da `MainWindow::manualFilePath()` unter Windows nur `applicationDirPath()`
+  (neben `skyview.exe`) als Quelle kennt. Das Skript kopiert jetzt `manual.md`
+  und `LICENSE` aus dem Repo-Root in das Staging-Verzeichnis (die Inno-Setup-Datei
+  `skyview.iss` übernimmt `StageDir\*` unverändert nach `{app}`), bricht mit
+  klarer Fehlermeldung ab, falls eine der Dateien im Repo-Root fehlt, und prüft
+  beide Dateien in der Deployment-Vollständigkeitsprüfung vor dem ISCC-Lauf.
+  `validation.md` (Phase 14) fordert den Nachweis jetzt auch für den
+  Windows-Installer. **Offen (app-seitig, separater Change):**
+  `MainWindow::licenseFileUrl()` hardcodet weiterhin `file:///usr/share/doc/skyview/LICENSE`;
+  der Lizenz-Link im Über-Dialog ist unter Windows damit auch mit ausgelieferter
+  `LICENSE` nicht auflösbar.
+
 ## 2026-12-29 (CI-Fix macOS wiederholt: pixelValuesOverlay, Branch `feature/2026-12-29-phase14-readme-und-manual`)
 
 - **Analyse des wiederkehrenden macOS-Fails** (`tst_mainwindow::pixelValuesOverlay`,
