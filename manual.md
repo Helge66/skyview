@@ -25,8 +25,8 @@ plattformübergreifend für **Linux, Windows und macOS**.
 ## Oberfläche
 
 - **Menüleiste oben:** Datei (Öffnen, Speichern, Speichern unter, Beenden),
-  Funktionen (Transformation, Historie), Einstellungen (Allgemein, Stretch,
-  Overlay), Hilfe (**Handbuch**, Über skyview).
+  Funktionen (Transformation, Historie), Einstellungen (Allgemein, Overlay),
+  Hilfe (**Handbuch**, Über skyview).
 - **Bildanzeige zentral:** schwarzer Bildbereich; Letterbox/Pillarbox-Ränder
   in Systemfarbe.
 - **Werkzeugleiste unten:** Toggle-Buttons Autostretch (A), Histogramm (H),
@@ -54,7 +54,10 @@ plattformübergreifend für **Linux, Windows und macOS**.
 - **Stretch:** Funktionen → Transformation → Histogrammtransformation
   (MTF-Fenster mit Schwarzpunkt/Mitteltöne/Weißpunkt, Live-Vorschau,
   „Anwenden"/OK/Abbrechen); Autostretch (Strg+A) schaltet die automatische
-  Histogramm-Transformation an/aus.
+  Histogramm-Transformation an/aus. Beim Beenden mit **OK** werden nicht
+  angewendete Schieberegler-Änderungen (seit letztem „Anwenden"/OK) per
+  Rückfrage angeboten („Änderung anwenden?") — auch wenn vorher nie „Anwenden"
+  gedrückt wurde.
 - **Overlays:** Histogramm-Leiste (Strg+H, inkl. 16Bit/Kammfilter/
   Helligkeitsstufen), Clipping (Strg+C), Pixelanzeige/Messen (Strg+P),
   Sterne-Detection (Strg+Shift+S).
@@ -71,11 +74,12 @@ plattformübergreifend für **Linux, Windows und macOS**.
 ## Einstellungen
 
 - **Allgemein:** Sprache (Deutsch/Englisch, Default Systemsprache),
-  Bilddatei-Fenster (anzeigen, Breite), Werkzeugleiste (einzelne Buttons
-  ein-/ausblenden), HQ Mode (an/aus), **Debayer** (Autodebayering an/aus
-  mit Strg+B, Pattern [Auto, RGGB, BGGR, GBRG, GRBG], Algorithmus
-  [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer]).
-- **Stretch:** Autostretch an/aus (Strg+A) und „Link" (verkettet an/aus).
+  Bilddatei-Fenster (anzeigen, Breite), **Stretch** (Autostretch „auto"
+  an/aus Strg+A, „Link" verkettet an/aus), **Debayer** („debayer" an/aus mit
+  Strg+B, Pattern [Auto, RGGB, BGGR, GBRG, GRBG], Algorithmus
+  [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer],
+  Rückfrage-Checkbox ob debayert werden soll), Werkzeugleiste (einzelne
+  Buttons ein-/ausblenden), HQ Mode (an/aus).
 - **Overlay:** Histogramm (sichtbar Strg+H, log, 16Bit, Kammfilter,
   Helligkeitsstufen, Höhe), Clipping (sichtbar Strg+C, Schwarz-/Weißpunkt),
   Messen/Pixelanzeige (Strg+P), Sternanalyse (Strg+Shift+S).
@@ -111,12 +115,18 @@ Zentrale Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 
 **Debayer (Phase 15):** Beim Einlesen wird anhand Dateityp und Metadaten
 erkannt, ob ein Bild debayer-fähig ist (Mono-Rohdaten mit Bayer-Muster, z. B.
-FITS/XISF mit `BAYERPAT`, TIFF mit CFA). Der Toolbar-Toggle **B** (Strg+B)
-schaltet das Entmosaikieren um — ausgegraut, wenn das Bild bereits RGB ist.
-Pattern (Auto aus den Metadaten oder manuell) und Algorithmus sind unter
-Einstellungen → Allgemein → Debayer wählbar. Debayer ist **keine
-Manipulation**: es setzt kein Dirty-Flag und löst keine Speicher-Rückfrage
-aus; beim Deaktivieren wird das Bild aus der Historie zurückgebaut.
+FITS/XISF mit `BAYERPAT`, TIFF mit CFA). Debayering ist ein **fundamentaler
+Eingriff auf die Bilddaten** und erfolgt beim **Einlesen auf das Original
+(`m_original`)**: Debayer aktiv → debayertes Bild gespeichert, sonst Rohbild;
+kein Eintrag in der Änderungshistorie. Der Toolbar-Toggle **B** (Strg+B) lädt
+die **Bilddatei mit neuer Debayer-Vorgabe neu ein** — bei Manipulationen zuvor
+Rückfrage auf Verwerfen aller Änderungen; während einer laufenden Manipulation
+gesperrt; ausgegraut, wenn das Bild bereits RGB ist. Pattern (Auto/ manuell),
+Algorithmus und Rückfrage-Checkbox („Nein" gilt nur für dieses Bild) unter
+Einstellungen → Allgemein → Debayer. Debayer ist **keine Manipulation**: kein
+Dirty-Flag, keine Speicher-Rückfrage beim Bildwechsel. **Toggle-Reihenfolge in
+der Werkzeugleiste:** Autostretch, Debayer, Histogramm, Clipping, Star
+Detection, DateinamenMenü (alle gleiche Größe).
 
 Unter **Einstellungen** tragen nur die Sektions-Zeilen einen Shortcut — als
 grauer Hinweis inline rechts direkt hinter der Funktions-Checkbox sichtbar.

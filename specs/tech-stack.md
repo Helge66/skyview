@@ -134,7 +134,7 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
 | HQ Mode (High Quality Mode, >16-Bit-Quellen als Float) | liest/speichert `ImageDocument` verlustfrei als `Format_RGBX32FPx4` | 10 |
-| Debayering (Bayer-Rohbilder entmosaikieren; kein Dirty-Flag, analog Autostretch) | manipuliert `ImageDocument` (`m_current`/`m_process`), Erkennung über Dateityp/Metadaten | 15 |
+| Debayering (Bayer-Rohbilder entmosaikieren; fundamentaler Eingriff auf die Bilddaten — Umsetzung beim Einlesen auf `m_original`, kein History-Eintrag, kein Dirty-Flag, analog Autostretch; Toggle lädt Datei neu) | manipuliert `m_original` beim Einlesen, Erkennung über Dateityp/Metadaten | 15 |
 | Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 18 |
 | Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 20 |
 | Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 21 |

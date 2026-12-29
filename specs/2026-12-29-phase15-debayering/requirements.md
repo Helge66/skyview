@@ -9,28 +9,38 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe**.
 - **Erkennung beim Einlesen:** Anhand Dateityp und Metadaten wird erkannt, ob
   ein Bild bereits debayered ist (RGB) oder debayert werden kann
   (Mono-Rohdaten mit Bayer-/CFA-Muster).
-- **Autodebayering (Einstellung):** Menü **Einstellungen → Allgemein →
-  Sektion „Debayer"** — Checkbox **An/Aus** (Default **aus**, User-Entscheid
-  2026-12-29) plus zwei persistierte Dropdowns (via QSettings):
+- **Grundsatzentscheidung 2026-12-29 (fundamentaler Eingriff auf die Bilddaten):**
+  Debayering ist ein fundamentaler Eingriff auf die Bilddaten/Bilddatei —
+  Folgemanipulationen haben nur Gültigkeit auf das jeweilige Ursprungsbild
+  (RGB bzw. Mono undebayert). **Umsetzung beim Einlesen auf `m_original`:**
+  Debayer aktiv → debayertes Bild in `m_original` speichern; inaktiv →
+  Rohbild in `m_original`. **Kein History-Eintrag** — Debayer wird nicht in die
+  Änderungshistorie aufgenommen.
+- **Einstellung:** Menü **Einstellungen → Allgemein → Sektion „Debayer"** —
+  Checkbox **„debayer"** (Default **aus**, User-Entscheid 2026-12-29) plus
+  zwei persistierte Dropdowns (via QSettings):
   - **Pattern:** [Auto, RGGB, BGGR, GBRG, GRBG] — Auto liest das Pattern aus den
     Metadaten/Header; manuelle Auswahl überschreibt Auto
     (User-Entscheid 2026-12-29 (2.)).
   - **Algorithmus:** [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE,
     Fast Debayer] (User-Entscheid 2026-12-29 (2.)).
+  - **Zusätzliche persistierte Checkbox:** User-Rückfrage bei aktivem Debayer,
+    ob das Bild debayert werden soll — die Antwort „Nein" gilt **nur für
+    dieses eine Bild** (nicht dauerhaft). Checkbox-Label „debayer"
+    (QSettings-Keys bleiben bestehen, nur Label umbenannt).
 - **Toggle-Button Werkzeugleiste** mit Shortcut **Strg+B**: nicht-persistentes
   Umschalten Debayer / Nicht-Debayer; **ausgegraut, wenn kein Debayering
-  möglich** (bereits RGB oder keine Mosaik-Information).
+  möglich** (bereits RGB oder keine Mosaik-Information). **Neuladen bei
+  Toggle:** die Bilddatei wird neu eingelesen (neue Debayer-Vorgabe); bei
+  durchgeführten Manipulationen zuvor **Rückfrage auf Verwerfen aller
+  Änderungen**; während laufender Manipulation (MTF-Dialog offen) ist der
+  Toggle **gesperrt**.
+- **Toggle-Button-Reihenfolge** (Werkzeugleiste + Checkboxen Einstellungen →
+  Allgemein → Werkzeugleiste): **Autostretch, Debayer, Histogramm, Clipping,
+  Star Detection, DateinamenMenü** — alle Toggle-Buttons gleiche Größe.
 - **Keine Manipulation:** Debayering setzt **kein Dirty-Flag** (analog
   Autostretch, Kernprinzip 2/12); bei nur Debayering und Bildwechsel **keine
   Rückfrage auf Speicherung**.
-- **Anwendung auf `m_current`:** Debayer wird auf dem aktuellen Bild
-  `m_current` ausgeführt. Wird Debayer deaktiviert, wird `m_current` aus der
-  Änderungshistorie (`m_original`) bis vor den Stand des zuletzt ausgeführten
-  Debayering wieder aufgebaut.
-- **Anwendung auf `m_process`** (während einer Manipulation): Debayer
-  aktiviert → `m_process` wird debayert (nur wenn die Voraussetzungen gegeben
-  sind); deaktiviert → `m_process` wird aus `m_original` bis vor den Stand des
-  zuletzt ausgeführten Debayering wieder aufgebaut.
 
 ## Entscheidungen / Kontext
 

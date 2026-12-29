@@ -78,11 +78,15 @@ DebayerInfo detectDebayerInfo(const QString &format, const QMap<QString, QString
             info.pattern = p;
         }
     } else if (format == QLatin1String("arw")) {
-        // ARW: libraw filters != 0 → Bayer-Rohdaten.
+        // ARW: echtes Bayer-Roh nur wenn libraw colors==1 (ein Kanäles CFA, raw_image)
+        // UND filters!=0 (Bayer-Maske). 2026-12-29: colors==3 (bereits RGB im
+        // ARW-Container, z. B. streched-rgb.ARW) darf NICHT debayert werden —
+        // der ArwLoader dekodiert ohnehin per dcraw_process bereits zu RGB.
         const QString filtersStr = meta.value(QStringLiteral("librawFilters"));
         bool ok = false;
         const quint32 filters = filtersStr.toUInt(&ok, 16); // hex
-        if (ok && filters != 0) {
+        const int colors = meta.value(QStringLiteral("librawColors")).toInt();
+        if (ok && filters != 0 && colors == 1) {
             info.possible = true;
             info.pattern = patternFromLibrawFilters(filters);
         }

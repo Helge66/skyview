@@ -21,6 +21,7 @@ private slots:
     void fitsBayerDetected();        // non-debayered FITS mit BAYERPAT=RGGB
     void fitsRgbNotDebayerable();   // RGB FITS ohne Bayer-Keywords
     void defaultFormatsNotDebayerable(); // JPG/PNG/BMP/HEIF/TIFF-RGB = nicht debayer-fähig
+    void arwRgbContentNotDebayerable(); // streched-rgb.ARW: RGB-Inhalt im ARW-Container (colors==3)
     void debayerInfoDefault();       // ImageDocument: Default-Werte
 };
 
@@ -55,6 +56,20 @@ void TestDebayerInfo::defaultFormatsNotDebayerable()
         QVERIFY2(!doc->debayerInfo().possible, name);
         QCOMPARE(doc->debayerInfo().pattern, BayerPattern::None);
     }
+}
+
+void TestDebayerInfo::arwRgbContentNotDebayerable()
+{
+    // 2026-12-29: streched-rgb.ARW enthält bereits RGB-Daten im ARW-Container
+    // (libraw colors==3, color3_image) — darf NICHT als debayer-fähig erkannt werden,
+    // sonst Doppel-Debayering (ArwLoader dekodiert per dcraw_process ohnehin zu RGB).
+    // Echtes Bayer-Roh (colors==1 + filters!=0) bleibt debayer-fähig.
+    auto doc = ImageIO::load(testData(QStringLiteral("streched-rgb.ARW")));
+    QVERIFY(doc != nullptr);
+    QCOMPARE(doc->format(), QStringLiteral("arw"));
+    QVERIFY2(!doc->debayerInfo().possible,
+             "streched-rgb.ARW (RGB-Inhalt) darf nicht debayer-fähig sein");
+    QCOMPARE(doc->debayerInfo().pattern, BayerPattern::None);
 }
 
 void TestDebayerInfo::debayerInfoDefault()

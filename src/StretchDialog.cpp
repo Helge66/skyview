@@ -149,6 +149,8 @@ StretchDialog::StretchDialog(const MtfStretch::Parameters &initial, QWidget *par
     m_debounce->setSingleShot(true);
     m_debounce->setInterval(kDebounceMs);
     connect(m_debounce, &QTimer::timeout, this, [this] {
+        if (m_suppressEmit)
+            return; // Reset nach „Anwenden": keine Vorschau-Emission
         updateCurve(); // Streckkurve sofort aktualisieren (günstig, ohne Bildberechnung)
         const MtfStretch::Parameters p = parameters();
         emit parametersChanged(p.s, p.m, p.h, channelMask());
@@ -255,6 +257,8 @@ MtfStretch::Parameters StretchDialog::parameters() const
 
 void StretchDialog::onParameterChanged()
 {
+    if (m_suppressEmit)
+        return; // 2026-12-29: programmatischer Reset (nach „Anwenden") nicht als Änderung melden
     m_debounce->start(); // Timer neu starten; Emission erfolgt nach 300 ms Stillstand
 }
 
@@ -270,6 +274,12 @@ void StretchDialog::onApply()
 {
     // „Anwenden": Streckung kumulativ anwenden (Roadmap Phase 4), Parameter
     // danach auf Default zurücksetzen für die nächste iterative Runde.
+    // 2026-12-29: Der Reset darf NICHT als neue Änderung (parametersChanged ->
+    // m_paramsDirty in MainWindow) gemeldet werden, sonst fragt OK fälschlich
+    // nach „noch nicht angewendeten Änderungen", obwohl „Anwenden" gedrückt wurde.
     emit applied();
+    m_debounce->stop();      // ausstehende Vorschau-Emission der letzten Schieberbewegung verwerfen
+    m_suppressEmit = true;   // Reset der Spinboxen unterdrückt parametersChanged
     onReset();
+    m_suppressEmit = false;
 }

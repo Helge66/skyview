@@ -20,27 +20,40 @@ Test). AGs vor Umsetzung mit User abstimmen.
   analog Phase 10) — Auswahl gemäß User-Entscheid 2026-12-29 (2.);
   Pattern Auto aus Metadaten, manuelles Pattern überschreibt Auto.
 
-## AG3 — Einstellung Autodebayering
-- Menü **Einstellungen → Allgemein → Sektion „Debayer"**: Checkbox An/Aus
-  (Default **aus**) + Dropdowns **Pattern** [Auto, RGGB, BGGR, GBRG, GRBG] und
-  **Algorithmus** [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE,
-  Fast Debayer]; persistiert via QSettings (Querschnitt roadmap.md,
-  Einstellungen global; User-Entscheid 2026-12-29 (2.)).
+## AG3 — Einstellung Debayer
+- Menü **Einstellungen → Allgemein → Sektion „Debayer"**: Checkbox
+  **„debayer"** (Default **aus**) + Dropdowns **Pattern** [Auto, RGGB, BGGR,
+  GBRG, GRBG] und **Algorithmus** [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD,
+  IGV, LMMSE, Fast Debayer] + **persistierte Checkbox für die User-Rückfrage
+  bei aktivem Debayer, ob das Bild debayert werden soll**; persistiert via
+  QSettings (Querschnitt roadmap.md, Einstellungen global; User-Entscheid
+  2026-12-29 (2.) + Grundsatzentscheidung 2026-12-29).
 
 ## AG4 — Toolbar-Toggle-Button mit Strg+B
-- Toggle-Button in der Werkzeugleiste (Grid-Layout Querschnitt roadmap.md),
-  Shortcut **Strg+B** (globale Shortcut-Regel; Belegung in Shortcut-Tabelle
-  `manual.md`), nicht-persistentes Umschalten Debayer/Nicht-Debayer;
-  **ausgegraut, wenn kein Debayering möglich**.
+- Toggle-Button in der Werkzeugleiste, Shortcut **Strg+B** (globale
+  Shortcut-Regel; Belegung in Shortcut-Tabelle `manual.md`),
+  **nicht-persistentes Umschalten** Debayer/Nicht-Debayer; **ausgegraut, wenn
+  kein Debayering möglich**.
+- **Reihenfolge der Toggle-Buttons** (und Checkboxen in Einstellungen →
+  Allgemein → Werkzeugleiste): **Autostretch, Debayer, Histogramm, Clipping,
+  Star Detection, DateinamenMenü** — alle Toggle-Buttons **gleiche Größe**.
 - Startwert aus persistierter Menü-Einstellung (Persistierungsregel
   User-Entscheid 2026-12-19, analog andere Toolbar-Toggles).
+- **Neuladen bei Toggle:** Betätigen des Toggle-Buttons lädt die **Bilddatei
+  neu ein** (neue Debayer-Vorgabe, Umsetzung auf `m_original`); bei
+  durchgeführten Manipulationen zuvor **Rückfrage auf Verwerfen aller
+  Änderungen**. Während einer laufenden Manipulation (MTF-Dialog offen) ist
+  der Toggle **gesperrt**.
+- Checkbox-Label „debayer" (QSettings-Keys bleiben bestehen); persistierte
+  Rückfrage-Checkbox: Antwort „Nein" gilt **nur für dieses eine Bild**.
 
-## AG5 — Integration in die Manipulationshistorie (m_current / m_process)
-- Debayer auf `m_current` anwenden; bei Deaktivierung `m_current` aus
-  `m_original` bis vor den Stand des zuletzt ausgeführten Debayering
-  wieder aufbauen (deterministisches Replay, Kernprinzip 7).
-- Während Manipulation: Debayer auf `m_process` anwenden bzw. `m_process`
-  bis vor letzten Debayer-Stand aufbauen.
+## AG5 — Umsetzung auf m_original beim Einlesen (keine History)
+- Debayer wird **beim Einlesen auf `m_original`** umgesetzt: Debayer aktiv →
+  debayertes Bild in `m_original` speichern; inaktiv → Rohbild in
+  `m_original`. **Kein History-Eintrag** — die bisherige AG5-Logik
+  (`Manipulation::Type::Debayer`, Replay-Rückbau in `setDebayerActive`) **entfällt**
+  bei der Neu-Umsetzung; deterministisches Replay der Manipulationen arbeitet
+  auf dem jeweiligen Ursprungsbild in `m_original`.
 - **Kein Dirty-Flag, keine Speicher-Rückfrage** bei nur Debayering
   (Kernprinzip 12 / 2).
 

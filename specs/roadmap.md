@@ -618,6 +618,14 @@ Backlog überführt (Backlog-Regel). Detail-Spec:
   „Anwenden" gestreckt, das Fenster aber mit **OK** verlassen, ohne dass die
   Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"), nicht
   stillschweigend verwerfen (User-Entscheid 2026-12-19).
+  **Erweiterung 2026-12-29:** Die Rückfrage bei OK erfolgt bei **jedweder** nicht
+  angewendeten Änderung (Schieberegler/Eingabe seit letztem „Anwenden"/OK),
+  auch wenn vorher nie „Anwenden" gedrückt wurde (reine Vorschau-Änderung).
+  **Korrektur 2026-12-29:** Der interne Reset der Regler nach „Anwenden"
+  (StretchDialog::onApply → onReset) darf **kein** `parametersChanged` auslösen
+  — sonst wäre `m_paramsDirty` nach „Anwenden" wieder true und OK würde
+  fälschlich nachfragen. Umsetzung: `m_suppressEmit` + `m_debounce->stop()` in
+  `onApply`; Regressionstest `applyThenOkWithoutChangeDoesNotAsk`.
 - **MTF-Fenster: Kanalwahl als Toggle-Button** — *(User-Entscheid 2026-12-27:
   nicht gewollt, wieder entfernt; Kanalwahl nur über die Farb-Checkboxen R/G/B).*
 - **MTF-Fenster: gesetzte Checkbox deutlicher hervorheben** — aktivierte
@@ -682,44 +690,55 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
   **Link auf die Lizenzdatei** (Lieferartefakt der Installationsskripte, z. B.
   `/usr/share/doc/skyview/LICENSE`).
 
-## Phase 15 — Debayering (Entmosaikieren von Bayer-Rohbildern) ✅ abgeschlossen (0.15.0)
+## Phase 15 — Debayering (Entmosaikieren von Bayer-Rohbildern)
 
 **User-Entscheid 2026-12-29:** Neue Phase 15 „Debayering"; alle bisherigen Phasen
 ab Phase 15 rücken um 1 nach hinten (Sternenerkennung 16, Tilt 17, Sättigung 18,
 Synchronbetrieb 19, Curves 20, GHS 21, Arc-Sinus 22, Platesolve 23).
-Umgesetzt in Branch `feature/2026-12-29-phase15-debayering` (AG1–AG6, siehe
-`specs/2026-12-29-phase15-debayering/plan.md` + `validation.md`). Constitution:
+Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.** Constitution:
 Kernprinzip 12 in `mission.md`.
 
 - **Erkennung beim Einlesen:** Das Programm erkennt beim Einlesen anhand
   **Dateityp und Metadaten**, ob ein Bild bereits debayered ist (RGB) oder
   debayert werden kann (Mono-Rohdaten mit Bayer-/CFA-Muster).
-- **Autodebayering (Einstellung):** Menü **Einstellungen → Allgemein →
-  Sektion „Debayer"**: **Checkbox An/Aus** (Default **aus**, User-Entscheid
-  2026-12-29 (2.)) plus zwei persistent gespeicherte Dropdowns (QSettings):
+- **Grundsatzentscheidung 2026-12-29 (fundamentaler Eingriff auf die Bilddaten):**
+  Debayering ist ein fundamentaler Eingriff auf die Bilddaten/Bilddatei —
+  Folgemanipulationen haben nur Gültigkeit auf das jeweilige Ursprungsbild
+  (RGB bzw. Mono undebayert). **Die Umsetzung des Debayering erfolgt beim
+  Einlesen auf `m_original`:** Ist Debayer aktiv, wird das **debayered Bild
+  in `m_original` gespeichert**; ist Debayer inaktiv, das **Rohbild**.
+  **Debayer wird nicht in die Änderungshistorie aufgenommen** (kein
+  History-Eintrag in `m_original`). Debayer ist **keine Manipulation** und
+  setzt **kein Dirty-Flag** (Kernprinzip 2/12) — bei nur Debayering und
+  Bildwechsel erfolgt **keine Rückfrage auf Speicherung**.
+- **Toggle-Button-Neuladen:** Wird der Toggle-Button Debayer betätigt, wird die
+  **Bilddatei neu eingelesen** (mit der neuen Debayer-Vorgabe, auf `m_original`).
+  Wurden auf den aktuellen Bilddaten Manipulationen durchgeführt, erfolgt
+  zuvor eine **Rückfrage auf Verwerfen aller Änderungen**. Während einer
+  laufenden Manipulation (MTF-Funktionsfenster offen) ist der Toggle **gesperrt**.
+- **Einstellung:** Menü **Einstellungen → Allgemein → Sektion „Debayer"**:
+  **Checkbox „debayer"** (Default **aus**, User-Entscheid 2026-12-29 (2.);
+  QSettings-Keys bleiben, nur Label umbenannt) plus zwei persistent
+  gespeicherte Dropdowns (QSettings):
   **Pattern** [Auto, RGGB, BGGR, GBRG, GRBG] (Auto = Pattern aus den Metadaten,
   manuelle Auswahl überschreibt Auto) und **Algorithmus** [RCD (Default),
   VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer]
-  (User-Entscheid 2026-12-29 (2.)).
+  (User-Entscheid 2026-12-29 (2.)); zusätzlich eine **persistierte Checkbox
+  für die User-Rückfrage bei aktivem Debayer, ob das Bild debayert werden
+  soll** — die Antwort „Nein" gilt **nur für dieses eine Bild** (nicht
+  dauerhaft).
 - **Toggle-Button in der Werkzeugleiste** mit Shortcut **Strg+B**
   (User-Zustimmung gemäß globaler Shortcut-Regel): **nicht-persistentes**
-  Umschalten Debayer / Nicht-Debayer; **ausgegraut, wenn kein Debayering
-  möglich** (Bild bereits RGB oder keine Mosaik-Information vorhanden).
-- **Keine Manipulation:** Debayering wird **nicht als Bildmanipulation geführt**
-  und setzt **kein Dirty-Flag** (analog Autostretch, Kernprinzip 2/12) — bei nur
-  Debayering und Bildwechsel erfolgt **keine Rückfrage auf Speicherung**.
-- **Anwendung auf `m_current`:** Debayer wird auf dem aktuellen Bild
-  `m_current` ausgeführt. Wird Debayer **deaktiviert**, wird das Bild in
-  `m_current` aus der Änderungshistorie (`m_original`) **bis vor den Stand des
-  zuletzt ausgeführten Debayering** wieder aufgebaut.
-- **Anwendung auf `m_process` (während einer Manipulation):** Wird Debayer
-  aktiviert, wird das Bild in `m_process` debayert (nur wenn die Voraussetzungen
-  für Debayering gegeben sind); wird Debayer deaktiviert, wird `m_process` aus
-  `m_original` bis vor den Stand des zuletzt ausgeführten Debayering wieder
-  aufgebaut.
-- **Vorschlag Debayering-Erkennung (zur Diskussion):** FITS/XISF — Metadaten-
-  Keywords (z. B. `BAYERPAT`, `COLORTYP`, `CFAPATTERN`, `XBAYROFF`/`YBAYROFF`)
-  und Kanalzahl 1 → debayer-fähig, Pattern aus Keyword, sonst Auto; ARW über
+  Umschalten Debayer / Nicht-Debayer (Neuladen der Datei); **ausgegraut, wenn
+  kein Debayering möglich** (Bild bereits RGB oder keine Mosaik-Information
+  vorhanden).
+- **Toggle-Button-Reihenfolge in der Werkzeugleiste** (und Checkboxen unter
+  Einstellungen → Allgemein → Werkzeugleiste): **Autostretch, Debayer,
+  Histogramm, Clipping, Star Detection, DateinamenMenü** — alle Toggle-Buttons
+  in derselben Größe.
+- **Vorschlag Debayering-Erkennung:** FITS/XISF — Metadaten-Keywords
+  (z. B. `BAYERPAT`, `COLORTYP`, `CFAPATTERN`, `XBAYROFF`/`YBAYROFF`) und
+  Kanalzahl 1 → debayer-fähig, Pattern aus Keyword, sonst Auto; ARW über
   libraw — Rohdaten mit Bayer-Filter (`filters` ungleich 0, 3 Farben) →
   debayer-fähig; JPG/PNG/BMP/HEIF und TIFF — per Default bereits debayered
   (RGB), Ausnahme TIFF mit PhotometricInterpretation = CFA.

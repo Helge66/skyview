@@ -4,42 +4,41 @@ Referenzen: mission.md Kernprinzip 12, roadmap.md Phase 15 + Querschnitt
 (Test-Regel: Unit-Tests in `tests/` über CMake/CTest, lokal und CI),
 tech-stack.md „Test und Validierung".
 
-**Stand: Phase 15 abgeschlossen (AG1–AG6 umgesetzt, Version 0.15.0).**
+**Grundsatzentscheidung 2026-12-29:** Debayering ist ein fundamentaler Eingriff
+auf die Bilddaten — Umsetzung beim Einlesen auf `m_original` (debayered oder
+Rohbild), **kein History-Eintrag**, Toggle lädt die Datei neu (bei
+Manipulationen Rückfrage auf Verwerfen). Siehe mission.md Kernprinzip 12.
 
-## Automatisierte Prüfungen — alle grün (CTest, 12 Test-Binaries)
+## Automatisierte Prüfungen
 
-- **Build:** CMake konfigurieren + Build fehlerfrei (Linux; CI führt Windows/macOS).
-- **CTest (12/12 bestanden):**
-  - `tst_debayerinfo` — Erkennung: FITS `linear-ndb-16i.fits` (BAYERPAT=RGGB,
-    NAXIS=2) → debayer-fähig + Pattern RGGB; RGB-FITS `test-linear-rgb.fits`
-    → nicht debayer-fähig; JPG/TIFF-RGB → nicht debayer-fähig; Default-Werte.
-  - `tst_debayer` — 9 Algorithmen auf synthetischen Bayer-Bildern:
-    alle produzieren RGBX64; konstantes Bild bleibt konstant; Kantenfälle
-    2×2, 1×N, N×1; R/G/B-Konsistenz an Bayer-Sites (nativer Kanal = Mono-Wert);
-    FPx4-Eingabe → FPx4-Ausgabe; alle 4 Patterns; Fehlerfälle (leer/kein Pattern).
-  - `tst_mainwindow::debayerAg3Ag4` — Menü-Sektion Debayer (Checkbox + 2 Dropdowns,
-    5 Patterns / 9 Algorithmen), QSettings-Persistierung (`debayer/enabled`,
-    `debayer/pattern`, `debayer/algorithm`), Toolbar-Button ausgegraut bei RGB,
-    Strg+B-Toggle nicht persistiert.
-  - `tst_mainwindow::debayerAg5` — Debayer auf `m_current` via Replay (Mono→RGB),
-    History-Eintrag `Type::Debayer`, **kein Dirty-Flag**, Rückbau bei Deaktivierung
-    (History gekürzt, Mono wiederhergestellt), deterministisches Replay
-    (pixel-identisch), manuelle Pattern-Wahl überschreibt Auto (BGGR).
+- **Build:** CMake konfigurieren + Build fehlerfrei auf allen drei Plattformen
+  (Linux, Windows, macOS), siehe tech-stack.md.
+- **CTest:** alle Unit-Tests grün, insbesondere:
+  - Erkennung: FITS/XISF mit Bayer-Keyword → debayer-fähig + Pattern korrekt;
+    RGB-Dateien (JPG/PNG/TIFF) → nicht debayer-fähig; ARW-Roh via libraw →
+    debayer-fähig.
+  - Debayer-Algorithmus: synthetisches Bayer-Bild mit bekannten Farbflächen →
+    rekonstruierte RGB-Werte korrekt; 2×2-Minimalbild; Pattern-Varianten
+    (RGGB/GRBG/GBRG/BGGR) liefern konsistente Ergebnisse.
+  - Einlesen auf `m_original`: Debayer aktiv → `m_original` hält debayered RGB;
+    inaktiv → Roh-Mono; **kein History-Eintrag**, kein Dirty-Flag.
+  - Toggle Strg+B: lädt Datei neu; bei Manipulationen Rückfrage auf Verwerfen
+    aller Änderungen; ohne Manipulationen keine Rückfrage.
+  - Toolbar-Reihenfolge: Autostretch, Debayer, Histogramm, Clipping, Star
+    Detection, DateinamenMenü — alle Toggle-Buttons gleiche Größe.
 
 ## Manuelle Endprüfung
 
-- Reale Testbilder laden:
-  - `./testdata/test-linear-rgb.fits` — als RGB erkannt, Debayer-Button
-    **ausgegraut** ✅ (automatisiert in `debayerAg3Ag4`).
-  - `./testdata/linear-ndb-16i.fits` — non-debayered (BAYERPAT=RGGB), Debayer
-    möglich; Toggle **Strg+B** wechselt zwischen debayered/nicht-debayered ✅
-    (automatisiert in `debayerAg5`).
-- Autodebayer über Einstellungen → Allgemein → Sektion „Debayer"
-  (An/Aus + Pattern + Algorithmus) wird persistiert (Neustart prüft
-  Persistenz) ✅ (QSettings in `debayerAg3Ag4`).
-- Bildwechsel bei nur Debayering: **keine Rückfrage auf Speicherung**
-  ✅ (kein Dirty-Flag in `debayerAg5`).
-- Während laufender MTF-Manipulation: Debayer auf `m_process` wird in
-  `setDebayerActive` mitgeführt (Vorschau + Histogramm) ✅.
-- Doku: `manual.md` enthält Sektion Debayer + Shortcut Strg+B ✅;
-  `CLASS-DIAGRAM.md` aktuell (Stand Phase 15 AG5) ✅.
+- Reale Testbilder (Konsoleneingabe User 2026-12-29) laden:
+  `./testdata/test-linear-rgb.fits` — als RGB erkannt, Debayer-Button
+  **ausgegraut**; `./testdata/linear-ndb-16i.fits` — non-debayered, Debayer
+  möglich.
+- Debayer aktiv → Datei wird debayert eingelesen (`m_original` = RGB);
+  inaktiv → Rohbild in `m_original`. Einstellung „debayer" + Pattern +
+  Algorithmus + Rückfrage-Checkbox unter Einstellungen → Allgemein → Sektion
+  „Debayer" persistiert (Neustart prüft Persistenz).
+- Toggle **Strg+B** lädt die Datei neu (debayered ↔ roh); wurden Manipulationen
+  durchgeführt, erfolgt Rückfrage auf Verwerfen aller Änderungen.
+- Bildwechsel bei nur Debayering: **keine Rückfrage auf Speicherung**.
+- Doku: `manual.md` enthält Sektion Debayer + Shortcut Strg+B;
+  `CLASS-DIAGRAM.md` aktuell.

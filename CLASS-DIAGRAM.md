@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 15 AG5 (Debayer in Manipulationshistorie, Branch `feature/2026-12-29-phase15-debayering`).
+Stand: Phase 15 (Grundsatzentscheidung 2026-12-29: Debayer beim Einlesen auf m_original, keine History; Branch `feature/2026-12-29-phase15-debayering`).
 Quelle: `src/`, Schnittstellen gemäß `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -30,9 +30,11 @@ classDiagram
         +setDebayerEnabled(on,persist) / debayerEnabled() (Phase 15 AG3: Menü-Checkbox, persistiert)
         +setDebayerPattern(idx,persist) / debayerPattern() (Phase 15 AG3: Dropdown, persistiert)
         +setDebayerAlgorithm(idx,persist) / debayerAlgorithm() (Phase 15 AG3: Dropdown, persistiert)
-        +setDebayerActive(on) / debayerActive() (Phase 15 AG4/AG5: Toolbar-Toggle, nicht persistiert; AG5: Debayer auf m_current via Replay, kein Dirty-Flag, m_process während Manipulation)
-        +updateDebayerButtonState() (Phase 15 AG4: ausgrauen wenn kein Debayering möglich)
-        +effectiveDebayerPattern() (Phase 15 AG5: Auto→Metadaten, manuell überschreibt)
+        +setDebayerActive(on) / debayerActive() (Phase 15: Toolbar-Toggle, nicht persistiert; lädt Datei mit neuer Debayer-Vorgabe neu, bei Dirty Rückfrage Verwerfen, gesperrt während Manipulation)
+        +setDebayerAsk(on,persist) / debayerAsk() (Phase 15: Rückfrage-Checkbox, persistiert debayer/ask)
+        +updateDebayerButtonState() (Phase 15: ausgrauen wenn kein Debayering möglich oder Manipulation läuft)
+        +effectiveDebayerPattern() (Phase 15: Auto→Metadaten, manuell überschreibt)
+        +loadFileUnchecked(path) (Phase 15: Laden ohne Dirty-Rückfrage, intern für Debayer-Neuladen)
         +openFile(path) bool
         +save() / saveAs() / saveTo(path) bool
         +workingDirectory() QString
@@ -98,9 +100,8 @@ classDiagram
         +replay() QImage (deterministisch: Original + History)
     }
     class Manipulation {
-        +Type type (MtfStretch / Autostretch / Debayer (Phase 15 AG5))
+        +Type type (MtfStretch / Autostretch — Phase 15: Debayer ist KEIN History-Eintrag, Umsetzung beim Einlesen auf m_original)
         +MtfStretch::Parameters params + int channelMask
-        +debayerAlgoIndex + debayerPattern (Phase 15 AG5: bei Type::Debayer)
         +apply(img) QImage +description() QString
     }
     class HistoryDialog {
@@ -260,11 +261,11 @@ classDiagram
   Algorithmen (RCD Default, VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast
   Debayer). Intern float-Puffer [0,1], Ausgabe RGBX64 (16-Bit) oder
   RGBX32FPx4 (HQ-Float); gemeinsamer Rahmen für Bayer-Maske + Randbehandlung.
-- **Debayer in der Historie** (Phase 15 AG5): `Manipulation::Type::Debayer`
-  mit `debayerAlgoIndex`/`debayerPattern`; `MainWindow::setDebayerActive` hängt
-  den Eintrag an bzw. kürzt die History (deterministisches Replay via
-  `OriginalDocument::replay()`), setzt **kein Dirty-Flag** (Kernprinzip 12);
-  während einer Manipulation wird auch `m_process` auf den Debayer-Stand gebracht.
+- **Debayer auf `m_original` beim Einlesen** (Phase 15, Grundsatzentscheidung
+  2026-12-29): `MainWindow::loadFileUnchecked` wendet Debayer beim Einlesen auf
+  das Original an (aktiv → debayered in `m_original`, inaktiv → Rohbild);
+  **kein History-Eintrag**, **kein Dirty-Flag** (Kernprinzip 12). Toggle
+  (Strg+B) lädt die Datei neu; bei Manipulationen Rückfrage auf Verwerfen.
 - **`ImageIO`** (`src/ImageIO.*`) — Format-Dispatcher: erkennt das Format
   per Magic/Endung und delegiert `load`/`save` an die Loader/Writer.
 - **`IImageLoader` / `IImageWriter`** (`src/IImageLoader.h`,
