@@ -73,6 +73,8 @@ private slots:
     void toolBarVisibilityAg4(); // Phase 9 AG4: Allgemein → Werkzeugleiste, pro Button persistierte Checkbox
     void histogramVisibleAtStartup(); // Regression für den Start mit sichtbarem Histogramm
     void filePanelAg6(); // Phase 12 AG6: Bilddatei-Fenster rechts — Liste, Markierung, Klick lädt, Strg+F, Persistierung
+    void debayerAg3Ag4(); // Phase 15 AG3/AG4: Menü-Sektion Debayer + Toolbar-Toggle Strg+B, Persistierung, Ausgrauen
+    void debayerAg5();    // Phase 15 AG5: Debayer auf m_current via Replay, kein Dirty-Flag, Rückbau bei Deaktivierung
 };
 
 void TestMainWindow::initTestCase()
@@ -141,11 +143,16 @@ void TestMainWindow::openFileLoadsImage()
 
 void TestMainWindow::busyCursorRestoredAfterLoad()
 {
-    // Querschnitt Busy-Cursor: während des Lesens Warte-Cursor, danach
-    // wiederhergestellt (RAII-Guard stellt auch bei Fehler sicher zurück).
+    // 2026-12-29: Busy-Cursor läuft nach dem Laden bis nach den Draw-Events
+    // (Bild inkl. Clipping, ggf. Histogramm) und wird dann zurückgesetzt.
     MainWindow w;
+    w.show(); // Paint-Events werden nur für sichtbare Fenster geliefert
     QVERIFY(w.openFile(testImagePath()));
-    // RAII-Guard stellt den Cursor nach dem Laden wieder her.
+    // Events ausliefern, bis der Lade-Busy-Cursor beendet ist (Fallback: 5 s)
+    for (int i = 0; i < 100 && QGuiApplication::overrideCursor() != nullptr; ++i) {
+        QTest::qWait(50);
+        QCoreApplication::processEvents();
+    }
     QVERIFY(QGuiApplication::overrideCursor() == nullptr);
 }
 
@@ -285,7 +292,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 18); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28)
+    QCOMPARE(shortcutCount, 19); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28) + Strg+B (Phase 15 AG4: Debayer-Toggle)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -316,21 +323,28 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
             settingsMenu = menu;
     }
     QVERIFY2(settingsMenu != nullptr, "Einstellungen-Menü fehlt");
-    // Autostretch-Checkbox liegt in der Zeile des Untermenüs „Stretch“ (nicht in Allgemein/AG4)
-    QMenu *stretchMenu = nullptr;
+    // 2026-12-29: Autostretch-Checkbox liegt in der Sektion „Stretch" unter Einstellungen → Allgemein
+    // (Zeile mit Label „auto"; nicht mehr als eigenes Untermenü „Stretch“).
+    QMenu *generalMenu = nullptr;
     for (QAction *a : settingsMenu->actions())
-        if (a->menu() && a->menu()->title().contains(QStringLiteral("Stretch")))
-            stretchMenu = a->menu();
-    QVERIFY2(stretchMenu != nullptr, "Untermenü Stretch fehlt");
+        if (a->menu() && (a->menu()->title() == QStringLiteral("Allgemein") || a->menu()->title() == QStringLiteral("General")))
+            generalMenu = a->menu();
+    QVERIFY2(generalMenu != nullptr, "Untermenü Allgemein fehlt");
     QCheckBox *autoCheck = nullptr;
-    for (QWidgetAction *wa : stretchMenu->findChildren<QWidgetAction *>()) {
-        if (wa->defaultWidget()) {
+    for (QWidgetAction *wa : generalMenu->findChildren<QWidgetAction *>()) {
+        if (!wa->defaultWidget())
+            continue;
+        bool hasAutoLabel = false;
+        for (QLabel *l : wa->defaultWidget()->findChildren<QLabel *>())
+            if (l->text() == QStringLiteral("auto"))
+                hasAutoLabel = true;
+        if (hasAutoLabel) {
             const auto cbs = wa->defaultWidget()->findChildren<QCheckBox *>();
             if (!cbs.isEmpty())
                 autoCheck = cbs.first();
         }
     }
-    QVERIFY2(autoCheck != nullptr, "Autostretch-Checkbox fehlt in Einstellungen → Stretch");
+    QVERIFY2(autoCheck != nullptr, "Autostretch-Checkbox fehlt in Einstellungen → Allgemein → Stretch");
 
     QCOMPARE(w.autoStretch(), false);
     QCOMPARE(autoCheck->isChecked(), false);
@@ -426,19 +440,19 @@ void TestMainWindow::histogramBar()
         return label && label->text().contains(text) && (label->alignment() & Qt::AlignHCenter);
     };
     bool hasSeparator = false;
-    QMenu *stretchMenu = nullptr;
+    QMenu *generalMenu = nullptr;
     for (QAction *a : settingsMenu->actions()) {
         if (a->isSeparator()) hasSeparator = true;
         if (QMenu *sub = a->menu())
-            if (sub->title().contains(QStringLiteral("Stretch")))
-                stretchMenu = sub;
+            if (sub->title().contains(QStringLiteral("Allgemein")) || sub->title().contains(QStringLiteral("General")))
+                generalMenu = sub;
     }
     QVERIFY(hasSeparator);
-    QVERIFY2(stretchMenu != nullptr, "Menü Einstellungen → Stretch fehlt");
-    // User-Entscheid 2026-12-17: im Menü „Stretch" liegt eine Sektion „Stretch"
+    QVERIFY2(generalMenu != nullptr, "Menü Einstellungen → Allgemein fehlt");
+    // 2026-12-29: Sektion „Stretch" liegt in Einstellungen → Allgemein (über „Debayer")
     // mit zentrierter Kurzüberschrift
     bool hasStretchHeading = false;
-    for (QAction *a : stretchMenu->actions())
+    for (QAction *a : generalMenu->actions())
         if (isCenteredHeading(a, QStringLiteral("Stretch"))) hasStretchHeading = true;
     QVERIFY(hasStretchHeading);
     bool hasHistHeading = false;
@@ -678,6 +692,12 @@ void TestMainWindow::pixelValuesOverlay()
     QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
     QVERIFY(tb != nullptr);
     QVERIFY(tb->isAncestorOf(label)); // Label liegt in der Werkzeugleiste
+    // Fenster breit genug machen, damit die Werkzeugleiste nicht in den Überlauf
+    // (>>) läuft — sonst wäre label->isVisible() false, obwohl das Label nicht
+    // explizit ausgeblendet ist (Phase 15 AG4 fügt einen weiteren Button hinzu).
+    w.resize(qMax(w.width(), 1600), qMax(w.height(), 900));
+    QTest::qWaitForWindowExposed(&w);
+    QApplication::processEvents();
 
     // Default an (User-Entscheid 2026-12-18): Label sichtbar
     QCOMPARE(w.pixelValuesVisible(), true);
@@ -967,25 +987,34 @@ void TestMainWindow::phase9Ag2MenuEntries()
     QCOMPARE(firstDirect->text(), QStringLiteral("Historie…"));
 
     // Stattdessen Shortcut-Hinweise an den Einstellungs-Zeilen:
-    // Einstellungen → Stretch: Strg+A; Einstellungen → Overlay: Strg+H/C/P + Strg+Shift+S (Sterne)
+    // Einstellungen → Allgemein → Stretch: Strg+A; Einstellungen → Overlay: Strg+H/C/P + Strg+Shift+S (Sterne)
     QMenu *settingsMenu = findMenu(QStringLiteral("Einstellungen"), QStringLiteral("Settings"));
     QVERIFY2(settingsMenu != nullptr, "Menü Einstellungen fehlt");
-    QMenu *stretchMenu = nullptr;
+    QMenu *generalMenu = nullptr;
     QMenu *overlayMenu = nullptr;
     for (QMenu *m : settingsMenu->findChildren<QMenu *>()) {
-        if (m->title() == QStringLiteral("Stretch"))
-            stretchMenu = m;
+        if (m->title() == QStringLiteral("Allgemein") || m->title() == QStringLiteral("General"))
+            generalMenu = m;
         if (m->title() == QStringLiteral("Overlay"))
             overlayMenu = m;
     }
-    QVERIFY(stretchMenu && overlayMenu);
-    auto shortcutOfEnabledAction = [](QMenu *menu) -> QKeySequence {
-        for (QAction *a : menu->actions())
-            if (!a->isSeparator() && a->isEnabled() && !a->shortcut().isEmpty())
+    QVERIFY(generalMenu && overlayMenu);
+    // 2026-12-29: Stretch-Zeile (Label „auto") liegt in Allgemein; Shortcut Strg+A an genau dieser Action
+    auto shortcutOfStretchRow = [](QMenu *menu) -> QKeySequence {
+        for (QAction *a : menu->actions()) {
+            auto *wa = qobject_cast<QWidgetAction *>(a);
+            if (!wa || !wa->defaultWidget())
+                continue;
+            bool hasAutoLabel = false;
+            for (QLabel *l : wa->defaultWidget()->findChildren<QLabel *>())
+                if (l->text() == QStringLiteral("auto"))
+                    hasAutoLabel = true;
+            if (hasAutoLabel && !a->shortcut().isEmpty())
                 return a->shortcut();
+        }
         return {};
     };
-    QCOMPARE(shortcutOfEnabledAction(stretchMenu).toString(), QKeySequence(Qt::CTRL | Qt::Key_A).toString());
+    QCOMPARE(shortcutOfStretchRow(generalMenu).toString(), QKeySequence(Qt::CTRL | Qt::Key_A).toString());
     const QList<QKeySequence> overlayKeys = {
         QKeySequence(Qt::CTRL | Qt::Key_H), QKeySequence(Qt::CTRL | Qt::Key_C),
         QKeySequence(Qt::CTRL | Qt::Key_P), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S),
@@ -1029,7 +1058,7 @@ void TestMainWindow::phase9Ag2MenuEntries()
             QVERIFY2(found, qPrintable(QStringLiteral("Grauer Hinweis „%1“ fehlt in der Sektions-Zeile").arg(expected)));
         }
     };
-    checkHintLabel(stretchMenu, QKeySequence(Qt::CTRL | Qt::Key_A));
+    checkHintLabel(generalMenu, QKeySequence(Qt::CTRL | Qt::Key_A)); // 2026-12-29: Stretch-Sektion liegt in Allgemein
     checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_H));
     checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_C));
     checkHintLabel(overlayMenu, QKeySequence(Qt::CTRL | Qt::Key_P));
@@ -1040,8 +1069,8 @@ void TestMainWindow::phase9Ag2MenuEntries()
     QVERIFY(autoBtn != nullptr);
     QVERIFY(!w.autoStretch());
     QAction *autoAction = nullptr;
-    for (QAction *a : stretchMenu->actions())
-        if (!a->isSeparator() && a->isEnabled())
+    for (QAction *a : generalMenu->actions()) // 2026-12-29: Stretch-Zeile in Allgemein
+        if (!a->isSeparator() && a->isEnabled() && a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_A))
             autoAction = a;
     QVERIFY(autoAction != nullptr);
     autoAction->trigger(); // Autostretch an via Einstellungs-Zeile
@@ -1143,7 +1172,7 @@ void TestMainWindow::grayHintPaintedInSectionRows()
             ++checkedRows;
         }
     }
-    QCOMPARE(checkedRows, 6); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S) + Bilddateien (Strg+F, Phase 12 AG6)
+    QCOMPARE(checkedRows, 7); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S) + Bilddateien (Strg+F, Phase 12 AG6) + Debayer (Strg+B, Phase 15 AG3)
 }
 
 void TestMainWindow::languageSelectionAg3()
@@ -1228,11 +1257,13 @@ void TestMainWindow::toolBarVisibilityAg4()
         const QString t = c->text();
         if (t.contains(QStringLiteral("Histogramm")) || t.contains(QStringLiteral("Histogram")))
             histCheck = c;
-        if (t.contains(QStringLiteral("(A)")) || t.contains(QStringLiteral("(H)")) || t.contains(QStringLiteral("Clipping"))
-            || t.contains(QStringLiteral("★")) || t.contains(QStringLiteral("< >")) || t.contains(QStringLiteral("🖌")))
+        if (t.contains(QStringLiteral("Autostretch")) || t.contains(QStringLiteral("Debayer"))
+            || t.contains(QStringLiteral("Histogramm")) || t.contains(QStringLiteral("Histogram"))
+            || t.contains(QStringLiteral("Clipping")) || t.contains(QStringLiteral("★"))
+            || t.contains(QStringLiteral("< >")) || t.contains(QStringLiteral("🖌")) || t.contains(QStringLiteral("📁")))
             ++toolChecks;
     }
-    QCOMPARE(toolChecks, 6); // A, H, Clipping, Sternanalyse, Bildwechsel, Werkzeugmenü (Pixelanzeige redundant zu Overlay → Messen)
+    QCOMPARE(toolChecks, 8); // Autostretch, Debayer, Histogramm, Clipping, Sternanalyse, Bildwechsel, Werkzeugmenü, Bilddatei-Fenster (Pixelanzeige redundant zu Overlay → Messen)
     QVERIFY(histCheck != nullptr);
     QVERIFY(histCheck->isChecked()); // Default sichtbar
 
@@ -1396,6 +1427,176 @@ void TestMainWindow::histogramXLabelsOption()
     labelCheck->setChecked(true);
     QVERIFY(w.histogramXLabels());
     QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramXLabels")).toBool(), true); // persistiert
+}
+
+void TestMainWindow::debayerAg3Ag4()
+{
+    // Phase 15 AG3/AG4: Menü Einstellungen → Allgemein → Sektion „Debayer"
+    // (Checkbox + Pattern-Dropdown + Algorithmus-Dropdown, persistiert via QSettings)
+    // + Toolbar-Toggle „B" mit Strg+B (nicht persistiert, ausgegraut wenn nicht möglich).
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    // RGB-Testbild laden: Debayer NICHT möglich → Button ausgegraut.
+    QVERIFY(w.openFile(testImagePath()));
+    auto *debayerBtn = w.findChild<QPushButton *>(QStringLiteral("debayerBtn"));
+    QVERIFY(debayerBtn);
+    QVERIFY(debayerBtn->isCheckable());
+    QVERIFY(!debayerBtn->isEnabled()); // RGB → kein Debayering möglich
+    QCOMPARE(w.debayerActive(), false);
+
+    // Menü-Sektion prüfen: Checkbox „debayer" + Rückfrage-Checkbox + 2 Dropdowns existieren.
+    auto *debayerCheck = w.findChild<QCheckBox *>(QStringLiteral("debayerCheck"));
+    auto *debayerAskCheck = w.findChild<QCheckBox *>(QStringLiteral("debayerAskCheck"));
+    auto *patternCombo = w.findChild<QComboBox *>(QStringLiteral("debayerPatternCombo"));
+    auto *algoCombo = w.findChild<QComboBox *>(QStringLiteral("debayerAlgorithmCombo"));
+    QVERIFY(debayerCheck && debayerAskCheck && patternCombo && algoCombo);
+    QCOMPARE(debayerCheck->text(), QStringLiteral("debayer")); // Label umbenannt (Keys bleiben)
+    QCOMPARE(patternCombo->count(), 5); // Auto, RGGB, BGGR, GBRG, GRBG
+    QCOMPARE(algoCombo->count(), 9);    // 9 Algorithmen
+    QCOMPARE(patternCombo->currentIndex(), 0); // Default Auto
+    QCOMPARE(algoCombo->currentIndex(), 0);    // Default RCD
+    QVERIFY(!debayerCheck->isChecked());        // Default aus
+    QVERIFY(!debayerAskCheck->isChecked());    // Rückfrage-Checkbox Default aus
+
+    // Menü-Checkbox toggeln: persistiert debayer/enabled.
+    debayerCheck->setChecked(true);
+    QVERIFY(w.debayerEnabled());
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/enabled")).toBool(), true);
+
+    // Dropdowns persistieren.
+    patternCombo->setCurrentIndex(2); // BGGR
+    QCOMPARE(w.debayerPattern(), 2);
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/pattern")).toInt(), 2);
+    algoCombo->setCurrentIndex(3); // AHD
+    QCOMPARE(w.debayerAlgorithm(), 3);
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/algorithm")).toInt(), 3);
+
+    // Strg+B auf RGB-Bild: Button ausgegraut → Toggle wirkungslos (Intent bleibt), nicht persistiert.
+    QTest::keyClick(&w, Qt::Key_B, Qt::ControlModifier);
+    QCOMPARE(w.debayerActive(), true); // Intent aus Menü-Checkbox bleibt erhalten
+    QVERIFY(!QSettings().contains(QStringLiteral("debayer/active"))); // Toolbar-Toggle nie persistiert
+
+    // Non-debayered FITS laden: Debayer möglich → Button aktivierbar.
+    const QString ndbPath = [] {
+        const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/linear-ndb-16i.fits"));
+        return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/linear-ndb-16i.fits");
+    }();
+    if (QFileInfo::exists(ndbPath)) {
+        QVERIFY(w.openFile(ndbPath));
+        QVERIFY(debayerBtn->isEnabled()); // jetzt debayer-fähig
+        // debayer/enabled wurde oben via Menü-Checkbox auf true gesetzt →
+        // Grundsatzentscheidung: Beim Einlesen wird das NDB-FITS debayert in m_original geladen.
+        QCOMPARE(w.debayerActive(), true);
+        QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64); // debayered in m_original
+        QCOMPARE(w.historyCount(), 0); // KEIN History-Eintrag
+        QVERIFY(!QSettings().contains(QStringLiteral("debayer/active"))); // Toolbar-Toggle nie persistiert
+        // Strg+B toggelt zurück: Datei wird neu eingelesen (roh) — nicht persistiert
+        QTest::keyClick(&w, Qt::Key_B, Qt::ControlModifier);
+        QCOMPARE(w.debayerActive(), false);
+        QCOMPARE(w.document()->image().format(), QImage::Format_Grayscale16); // Rohbild neu geladen
+        // Button-Klick: wieder an → Datei neu geladen (debayered)
+        debayerBtn->click();
+        QCOMPARE(w.debayerActive(), true);
+        QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
+        QVERIFY(!QSettings().contains(QStringLiteral("debayer/active")));
+    }
+
+    QSettings().clear();
+}
+
+void TestMainWindow::debayerAg5()
+{
+    // Phase 15 (Grundsatzentscheidung 2026-12-29): Debayering erfolgt beim Einlesen
+    // auf m_original — Debayer aktiv → debayertes Bild in m_original; inaktiv → Rohbild.
+    // KEIN History-Eintrag, KEIN Dirty-Flag, keine Speicher-Rückfrage (Kernprinzip 12/2).
+    // Toggle-Button lädt die Datei mit neuer Debayer-Vorgabe neu.
+    QSettings().clear();
+    const QString ndbPath = [] {
+        const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/linear-ndb-16i.fits"));
+        return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/linear-ndb-16i.fits");
+    }();
+    if (!QFileInfo::exists(ndbPath))
+        QSKIP("linear-ndb-16i.fits nicht gefunden");
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(ndbPath));
+
+    // Debayer inaktiv (Default): m_original hält das Roh-Mono-Bild, debayer-fähig (BAYERPAT=RGGB)
+    QVERIFY(w.document()->debayerInfo().possible);
+    QCOMPARE(w.document()->image().format(), QImage::Format_Grayscale16);
+    QVERIFY(!w.debayerActive());
+    QCOMPARE(w.historyCount(), 0); // kein Debayer-History-Eintrag
+    QVERIFY(!w.document()->isDirty());
+    const QImage monoBefore = w.document()->image();
+
+    // Toggle: Debayer aktivieren → Datei wird NEU eingelesen, m_original = debayertes RGB.
+    // Kein History-Eintrag, kein Dirty-Flag.
+    w.setDebayerActive(true);
+    QVERIFY(w.debayerActive());
+    QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64); // debayered → RGB in m_original
+    QCOMPARE(w.historyCount(), 0); // Debayer ist KEIN History-Eintrag
+    QVERIFY(!w.document()->isDirty()); // Debayer ist keine Manipulation!
+
+    // Toggle zurück: Datei neu geladen mit Rohbild → wieder Mono, identisch zum ersten Laden.
+    w.setDebayerActive(false);
+    QVERIFY(!w.debayerActive());
+    QCOMPARE(w.document()->image().format(), QImage::Format_Grayscale16);
+    QCOMPARE(w.historyCount(), 0);
+    QVERIFY(!w.document()->isDirty());
+    QCOMPARE(w.document()->image().size(), monoBefore.size());
+    QVERIFY(memcmp(w.document()->image().constScanLine(0), monoBefore.constScanLine(0),
+                   monoBefore.bytesPerLine()) == 0); // Rohbild identisch
+
+    // Determinismus: Zweimal debayeren → pixel-identische RGB-Bilder.
+    w.setDebayerActive(true);
+    const QImage debayered1 = w.document()->image();
+    w.setDebayerActive(false);
+    w.setDebayerActive(true);
+    const QImage debayered2 = w.document()->image();
+    QCOMPARE(debayered1.size(), debayered2.size());
+    QCOMPARE(debayered1.format(), debayered2.format());
+    QVERIFY(memcmp(debayered1.constScanLine(0), debayered2.constScanLine(0),
+                   debayered1.bytesPerLine()) == 0);
+
+    // Manuelle Pattern-Wahl überschreibt Auto: BGGR statt erkanntem RGGB →
+    // debayertes Bild unterscheidet sich vom Auto(RGGB)-Ergebnis.
+    w.setDebayerActive(false);
+    w.setDebayerPattern(2, /*persist=*/false); // BGGR
+    w.setDebayerActive(true);
+    const QImage debayeredBGGR = w.document()->image();
+    QCOMPARE(debayeredBGGR.format(), QImage::Format_RGBX64);
+    QVERIFY(memcmp(debayeredBGGR.constScanLine(0), debayered1.constScanLine(0),
+                   debayered1.bytesPerLine()) != 0); // BGGR ≠ RGGB
+    w.setDebayerActive(false);
+
+    // Rückfrage-Checkbox persistiert (Default aus).
+    QVERIFY(!w.debayerAsk());
+    w.setDebayerAsk(true, /*persist=*/true);
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/ask")).toBool(), true);
+    w.setDebayerAsk(false, /*persist=*/false);
+
+    // 2026-12-29: Debayer-Toggle während offener Manipulation gesperrt, nach Schließen wieder aktiv.
+    auto *debayerBtn2 = w.findChild<QPushButton *>(QStringLiteral("debayerBtn"));
+    QVERIFY(debayerBtn2);
+    w.setDebayerActive(false);
+    QVERIFY(debayerBtn2->isEnabled()); // NDB geladen, debayer-fähig → aktiv
+    w.openStretchDialog();
+    QVERIFY(!debayerBtn2->isEnabled()); // während Manipulation gesperrt
+    QDialog *dlg = w.findChild<QDialog *>(QString(), Qt::FindDirectChildrenOnly);
+    for (QDialog *d : w.findChildren<QDialog *>())
+        if (d->inherits("StretchDialog"))
+            dlg = d;
+    QVERIFY(dlg != nullptr);
+    dlg->accept(); // schließen (keine Änderung → keine Rückfrage)
+    QTest::qWait(100);
+    QVERIFY2(debayerBtn2->isEnabled(), "Nach Schließen der Manipulation muss der Debayer-Toggle wieder aktiv sein");
+
+    QSettings().clear();
 }
 
 QTEST_MAIN(TestMainWindow)

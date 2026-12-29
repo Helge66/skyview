@@ -1,5 +1,55 @@
 # Changelog
 
+## 2026-12-29 (Phase 15 abgeschlossen: Debayering, Branch `feature/2026-12-29-phase15-debayering`)
+
+- **Debayering (Kernprinzip 12):** Beim Einlesen wird anhand Dateityp +
+  Metadaten erkannt, ob ein Bild debayer-fähig ist (FITS/XISF `BAYERPAT`/
+  `CFAPATTERN`/`COLORTYP`, TIFF `PhotometricInterpretation`=CFA, ARW via
+  libraw `filters`; JPG/PNG/BMP/HEIF = RGB). Ergebnis als `DebayerInfo`
+  (`possible`/`pattern`) im `ImageDocument`.
+- **9 Demosaic-Algorithmen** (RCD Default, VNG4, AMAZE, AHD, DCB, HPHD,
+  IGV, LMMSE, Fast Debayer) in `src/Debayer.*` — intern float-Puffer [0,1],
+  Ausgabe RGBX64 (16-Bit) oder RGBX32FPx4 (HQ-Float).
+- **Einstellungen → Allgemein → Sektion „Debayer":** Autodebayering an/aus
+  (Default aus) + Pattern [Auto, RGGB, BGGR, GBRG, GRBG] + Algorithmus,
+  persistiert via QSettings.
+- **Toolbar-Toggle „B" (Strg+B):** nicht-persistentes Umschalten, ausgegraut
+  wenn kein Debayering möglich; Startwert aus Menü-Einstellung.
+- **Grundsatzentscheidung 2026-12-29:** Debayering ist ein **fundamentaler
+  Eingriff auf die Bilddaten** — Umsetzung beim **Einlesen auf `m_original`**
+  (aktiv → debayered, inaktiv → Rohbild), **kein History-Eintrag**, **kein
+  Dirty-Flag, keine Speicher-Rückfrage** (Kernprinzip 12/2). Toggle (Strg+B)
+  lädt die Datei mit neuer Debayer-Vorgabe neu (bei Manipulationen Rückfrage auf
+  Verwerfen; während laufender Manipulation gesperrt). Toolbar-Reihenfolge:
+  Autostretch, Debayer, Histogramm, Clipping, Star Detection, DateinamenMenü
+  (alle gleiche Größe). Menü-Label „debayer" + persistierte Rückfrage-Checkbox
+  („Nein" gilt nur für dieses Bild).
+- **Tests:** `tst_debayerinfo` (Erkennung), `tst_debayer` (9 Algorithmen,
+  Kantenfälle 2×2/1×N/N×1, R/G/B-Konsistenz, FPx4), `debayerAg3Ag4`/`debayerAg5`
+  in `tst_mainwindow` (UI, Persistierung, Historie, kein Dirty-Flag).
+- **Testbilder:** `testdata/test-linear-rgb.fits` (RGB), `testdata/linear-ndb-16i.fits`
+  (non-debayered, BAYERPAT=RGGB).
+- **Version 0.15.0** (Phasenabschluss-Regel: Minor = Phasennummer).
+- **2026-12-29 (Nachbesserung Phase 15):** Sektion **„Stretch"** liegt jetzt in
+  **Einstellungen → Allgemein** (oberhalb von „Debayer“), nicht mehr als eigenes
+  Untermenü; Hinttext (statusTip + Tooltip auf Zeile/Checkboxen) ergänzt.
+  **Hinttexte allgemein:** Statusleiste wird angelegt (`statusBar()`), damit
+  `statusTip` sichtbar wird; `setRowHint()` setzt den Hint zusätzlich als
+  Tooltip auf Einstellungs-Zeilen und deren Kind-Widgets (Sprache, HQ Mode,
+  Bilddateien, Stretch, Debayer, Werkzeugleiste). Busy-Cursor beim Laden auf
+  den eigentlichen Lesevorgang begrenzt (Rückfrage-/Fehler-Dialoge zeigen
+  wieder normalen Mauszeiger).
+- **2026-12-29 (Nachbesserung): Busy-Cursor beim Laden ereignisgetrieben:** Nach der
+  Debayer-Rückfrage (normaler Cursor) wird der Warte-Cursor bis nach den Draw-Events
+  gesetzt — Bild inkl. Clipping (derselbe paintEvent) und, falls eingeblendet, die
+  Histogramm-Leiste; danach Rücksetzung (eventFilter auf `ImageView`/`HistogramWidget`,
+  Fallback-Timer 5 s, Destruktor räumt auf).
+- **2026-12-29 (Bugfix ARW-Debayering):** `streched-rgb.ARW` (RGB-Inhalt im ARW-Container)
+  wurde fälschlich debayert. Ursache: libraw setzt `idata.filters` für Sony-ARW immer auf
+  die Sensor-Bayer-Maske. Kriterium verschärft: ARW nur debayer-fähig bei
+  `colors == 1 && filters != 0` (echtes ein Kanäles CFA-Roh); `ArwLoader` exportiert
+  dafür zusätzlich `librawColors`. Regressionstest `arwRgbContentNotDebayerable`. Deckt Debayern, Autostretch und Anzeige ab.
+
 ## 2026-12-29 (Windows-Installer: manual.md/LICENSE als Lieferartefakte, Branch `main`)
 
 - **Phase-14-Nachzug `packaging-win/build-installer.ps1`:** Der Windows-Installer

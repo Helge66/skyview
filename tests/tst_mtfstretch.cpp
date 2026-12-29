@@ -64,6 +64,8 @@ private slots:
     void channelMaskCrossCheckRealData();
     void histogramFollowsChannelSelection();
     void okWithoutApplyAsksAndApplies();     // Phase 12 AG2
+    void okWithoutAnyApplyStillAsks();        // 2026-12-29: OK mit reiner Vorschau-Änderung (nie „Anwenden") -> Rückfrage
+    void applyThenOkWithoutChangeDoesNotAsk(); // 2026-12-29: Regler -> „Anwenden" -> OK: KEINE Rückfrage (Reset darf nicht als Änderung gelten)
     void applyButtonDirectlyLeftOfOk();       // Phase 12 Backlog: „Anwenden“ direkt links neben OK
     void scaleCheckboxShrinksSliderWindow();
     void autoStretchSigmaTarget();
@@ -227,17 +229,26 @@ void TestMtfStretch::functionsMenuHasTransformationEntry()
             settings = menu;
     }
     QVERIFY2(settings != nullptr, "Menü Einstellungen fehlt");
-    QMenu *stretch = nullptr;
+    // 2026-12-29: Sektion „Stretch" liegt in Einstellungen → Allgemein (Zeile mit Label „auto")
+    QMenu *general = nullptr;
     for (QAction *a : settings->actions())
         if (QMenu *sub = a->menu())
-            if (sub->title().contains(QStringLiteral("Stretch")))
-                stretch = sub;
-    QVERIFY2(stretch != nullptr, "Menü Einstellungen → Stretch fehlt");
+            if (sub->title().contains(QStringLiteral("Allgemein")) || sub->title().contains(QStringLiteral("General")))
+                general = sub;
+    QVERIFY2(general != nullptr, "Menü Einstellungen → Allgemein fehlt");
     QWidgetAction *rowAction = nullptr;
-    for (QAction *a : stretch->actions())
-        if (auto *wa = qobject_cast<QWidgetAction *>(a))
+    for (QAction *a : general->actions()) {
+        auto *wa = qobject_cast<QWidgetAction *>(a);
+        if (!wa || !wa->defaultWidget())
+            continue;
+        bool hasAutoLabel = false;
+        for (QLabel *l : wa->defaultWidget()->findChildren<QLabel *>())
+            if (l->text() == QStringLiteral("auto"))
+                hasAutoLabel = true;
+        if (hasAutoLabel)
             rowAction = wa;
-    QVERIFY2(rowAction != nullptr, "auto/linked-Zeile (QWidgetAction) fehlt in Einstellungen → Stretch");
+    }
+    QVERIFY2(rowAction != nullptr, "auto/linked-Zeile (QWidgetAction) fehlt in Einstellungen → Allgemein → Stretch");
     QWidget *row = rowAction->defaultWidget();
     QVERIFY(row != nullptr);
     const auto checks = row->findChildren<QCheckBox *>();
@@ -763,6 +774,81 @@ void TestMtfStretch::okWithoutApplyAsksAndApplies()
     dlg->accept();
     QCOMPARE(w.historyCount(), 2); // Ja -> zweite Manipulation übernommen
     QVERIFY(w.document()->isDirty());
+}
+
+void TestMtfStretch::okWithoutAnyApplyStillAsks()
+{
+    // Erweiterung 2026-12-29: Schieberegler NUR bewegt (Vorschau), nie „Anwenden"
+    // gedrückt, dann OK -> trotzdem Rückfrage, ob die nicht angewendete Änderung
+    // übernommen werden soll. Bei „Ja" -> History-Eintrag + Dirty.
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY(dlg != nullptr);
+    QCOMPARE(w.historyCount(), 0); // noch nichts angewendet
+    // Schieberegler bewegen -> paramsDirty=true (noch kein „Anwenden")
+    QDoubleSpinBox *mBox = dlg->findChildren<QDoubleSpinBox *>().at(1);
+    mBox->setValue(0.3);
+    QTest::qWait(500); // Debounce abwarten -> parametersChanged -> paramsDirty
+    // Rückfrage automatisch mit „Ja" beantworten
+    QTimer::singleShot(100, this, [] {
+        for (QWidget *wid : QApplication::topLevelWidgets()) {
+            if (auto *mb = qobject_cast<QMessageBox *>(wid)) {
+                if (auto *yes = mb->button(QMessageBox::Yes))
+                    yes->click();
+            }
+        }
+    });
+    dlg->accept();
+    QCOMPARE(w.historyCount(), 1); // Ja -> nicht angewendete Änderung übernommen
+    QVERIFY(w.document()->isDirty());
+}
+
+void TestMtfStretch::applyThenOkWithoutChangeDoesNotAsk()
+{
+    // Regression 2026-12-29 (manueller Test): Mittelton-Regler betätigt, „Anwenden"
+    // gedrückt, dann OK -> KEINE Rückfrage „noch nicht angewendet", denn die Änderung
+    // wurde angewendet. Der interne Reset nach „Anwenden" darf kein
+    // parametersChanged auslösen (sonst wäre m_paramsDirty wieder true).
+    MainWindow w;
+    w.resize(400, 300);
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    w.openStretchDialog();
+    StretchDialog *dlg = w.findChild<StretchDialog *>();
+    QVERIFY(dlg != nullptr);
+    // Mittelton-Regler bewegen (Vorschau)
+    QDoubleSpinBox *mBox = dlg->findChildren<QDoubleSpinBox *>().at(1);
+    mBox->setValue(0.3);
+    QTest::qWait(500); // Debounce -> parametersChanged -> Vorschau
+    QCOMPARE(w.historyCount(), 0); // noch nichts angewendet
+    // „Anwenden"-Button klicken (echter Dialog-Pfad: applied + interner Reset)
+    QPushButton *applyBtn = nullptr;
+    for (QPushButton *b : dlg->findChildren<QPushButton *>())
+        if (b->text().contains(QStringLiteral("Anwenden")))
+            applyBtn = b;
+    QVERIFY(applyBtn != nullptr);
+    applyBtn->click();
+    QCOMPARE(w.historyCount(), 1); // angewendet
+    QTest::qWait(600); // Debounce nach dem Reset abwarten: darf NICHT dirty setzen
+    // OK: es darf KEINE QMessageBox erscheinen
+    bool boxSeen = false;
+    QTimer::singleShot(100, this, [&boxSeen] {
+        for (QWidget *wid : QApplication::topLevelWidgets()) {
+            if (auto *mb = qobject_cast<QMessageBox *>(wid)) {
+                boxSeen = true;
+                if (auto *no = mb->button(QMessageBox::No))
+                    no->click();
+            }
+        }
+    });
+    dlg->accept();
+    QTest::qWait(200);
+    QVERIFY2(!boxSeen, "Nach Anwenden + OK ohne weitere Aenderung darf keine Rueckfrage erscheinen");
+    QCOMPARE(w.historyCount(), 1); // keine zusätzliche Manipulation
 }
 
 void TestMtfStretch::applyButtonDirectlyLeftOfOk()

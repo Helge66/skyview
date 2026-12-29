@@ -9,7 +9,7 @@ Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfl
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 18** (nur Spec-Reihenfolge, keine
+Synchronbetrieb inzwischen **Phase 19** (nur Spec-Reihenfolge, keine
 Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
 Phase 10, seit User-Entscheid 2026-12-27 Manipulationshistorie als neue
 Phase 11, seit User-Entscheid 2026-12-27 (2.) Histogramm-/MTF-Verbesserungen
@@ -17,7 +17,9 @@ als neue Phase 12 eingeschoben; seit User-Entscheid 2026-12-28 Bilddateifenster
 (Markieren/Löschen/Verschieben) als neue Phase 12 eingeschoben — die Histogramm-/MTF-
 Verbesserungen rücken dadurch auf Phase 13); seit User-Entscheid 2026-12-29
 (Reihenfolge-Korrektur) „Readme und Manual" als neue Phase 14 eingefügt —
-alle Phasen ab Phase 14 rücken dadurch um 1 nach hinten).
+alle Phasen ab Phase 14 rücken dadurch um 1 nach hinten; seit User-Entscheid
+2026-12-29 (Debayering) „Debayering" als neue Phase 15 eingeschoben — alle
+Phasen ab Phase 15 rücken dadurch nochmals um 1 nach hinten).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -45,7 +47,7 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–22 verdrahtet.
+  Phasen 2–23 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
@@ -283,8 +285,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 17), Curves Transformation (Phase 19), Generalised Hyperbolic
-Stretch (GHS, Phase 20), Arc-Sinus-Transformation (Phase 21).
+Sättigung (Phase 18), Curves Transformation (Phase 20), Generalised Hyperbolic
+Stretch (GHS, Phase 21), Arc-Sinus-Transformation (Phase 22).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -368,8 +370,8 @@ Stretch (GHS, Phase 20), Arc-Sinus-Transformation (Phase 21).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 16 Tilt,
-  Phase 22 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 17 Tilt,
+  Phase 23 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -399,7 +401,7 @@ Stretch (GHS, Phase 20), Arc-Sinus-Transformation (Phase 21).
 
 **User-Entscheid 2026-12-18 (historisch):** Menü-Verdrahtung ist eigene Phase 9;
 alle Phasen ab alter Phase 9 um 1 nach hinten geschoben. *(Inzwischen durch die
-Folge-Entscheide weiter verschoben — siehe aktuelle Phasen 10–20.)*
+Folge-Entscheide weiter verschoben — siehe aktuelle Phasen 10–23.)*
 **User-Entscheid 2026-12-18:** Phase 10 = Sternenerkennung (neu, erweiterter
 Scope: FWHM/HFR/Elongation/Roundness/SNR/Helligkeitsverteilung); Tilt rückt
 direkt im Anschluss auf Phase 11; Sättigung und Synchronbetrieb tauschen
@@ -412,7 +414,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 15 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 16 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -425,7 +427,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 15 (Sternenerkennung))
+    Peak-Detection folgt in Phase 16 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -524,7 +526,7 @@ Umgesetzt auf Branch `feature/2026-12-27-phase11-manipulationshistorie`
 bisherigen Phasen ab Phase 11 um 1 nach hinten geschoben (Sternenerkennung 13,
 Tilt 14, Sättigung 15, Synchronbetrieb 16, Curves 17, GHS 18, Arc-Sinus 19,
 Platesolve 20 — durch die Folge-Entscheide unten nochmals +1 ab Phase 12;
-aktuell: Phasen 14–21).
+aktuell: Phasen 14–23).
 Architektur-Entscheid siehe mission.md Kernprinzip 7.
 Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
 
@@ -616,6 +618,14 @@ Backlog überführt (Backlog-Regel). Detail-Spec:
   „Anwenden" gestreckt, das Fenster aber mit **OK** verlassen, ohne dass die
   Änderung angewendet wurde: **Rückfrage** („Änderung anwenden?"), nicht
   stillschweigend verwerfen (User-Entscheid 2026-12-19).
+  **Erweiterung 2026-12-29:** Die Rückfrage bei OK erfolgt bei **jedweder** nicht
+  angewendeten Änderung (Schieberegler/Eingabe seit letztem „Anwenden"/OK),
+  auch wenn vorher nie „Anwenden" gedrückt wurde (reine Vorschau-Änderung).
+  **Korrektur 2026-12-29:** Der interne Reset der Regler nach „Anwenden"
+  (StretchDialog::onApply → onReset) darf **kein** `parametersChanged` auslösen
+  — sonst wäre `m_paramsDirty` nach „Anwenden" wieder true und OK würde
+  fälschlich nachfragen. Umsetzung: `m_suppressEmit` + `m_debounce->stop()` in
+  `onApply`; Regressionstest `applyThenOkWithoutChangeDoesNotAsk`.
 - **MTF-Fenster: Kanalwahl als Toggle-Button** — *(User-Entscheid 2026-12-27:
   nicht gewollt, wieder entfernt; Kanalwahl nur über die Farb-Checkboxen R/G/B).*
 - **MTF-Fenster: gesetzte Checkbox deutlicher hervorheben** — aktivierte
@@ -651,7 +661,10 @@ Backlog überführt (Backlog-Regel). Detail-Spec:
 **User-Entscheid 2026-12-29:** Neue Phase 14 „Readme und Manual" (Reihenfolge-Korrektur:
 die bereits abgeschlossene Histogramm-/MTF-Phase bleibt Phase 13); alle Phasen ab
 Phase 14 um 1 nach hinten geschoben (Sternenerkennung 15, Tilt 16, Sättigung 17,
-Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21, Platesolve 22).
+Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21, Platesolve 22 — nach
+User-Entscheid 2026-12-29 (Debayering als neue Phase 15) aktuell: Sternenerkennung
+16, Tilt 17, Sättigung 18, Synchronbetrieb 19, Curves 20, GHS 21, Arc-Sinus 22,
+Platesolve 23).
 Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 
 - **Dokument `manual.md`** (Repo-Root, Auslieferung über die Installationsskripte,
@@ -677,12 +690,72 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
   **Link auf die Lizenzdatei** (Lieferartefakt der Installationsskripte, z. B.
   `/usr/share/doc/skyview/LICENSE`).
 
-## Phase 15 — Sternenerkennung (Star Detection)
+## Phase 15 — Debayering (Entmosaikieren von Bayer-Rohbildern)
+
+**User-Entscheid 2026-12-29:** Neue Phase 15 „Debayering"; alle bisherigen Phasen
+ab Phase 15 rücken um 1 nach hinten (Sternenerkennung 16, Tilt 17, Sättigung 18,
+Synchronbetrieb 19, Curves 20, GHS 21, Arc-Sinus 22, Platesolve 23).
+Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.** Constitution:
+Kernprinzip 12 in `mission.md`.
+
+- **Erkennung beim Einlesen:** Das Programm erkennt beim Einlesen anhand
+  **Dateityp und Metadaten**, ob ein Bild bereits debayered ist (RGB) oder
+  debayert werden kann (Mono-Rohdaten mit Bayer-/CFA-Muster).
+- **Grundsatzentscheidung 2026-12-29 (fundamentaler Eingriff auf die Bilddaten):**
+  Debayering ist ein fundamentaler Eingriff auf die Bilddaten/Bilddatei —
+  Folgemanipulationen haben nur Gültigkeit auf das jeweilige Ursprungsbild
+  (RGB bzw. Mono undebayert). **Die Umsetzung des Debayering erfolgt beim
+  Einlesen auf `m_original`:** Ist Debayer aktiv, wird das **debayered Bild
+  in `m_original` gespeichert**; ist Debayer inaktiv, das **Rohbild**.
+  **Debayer wird nicht in die Änderungshistorie aufgenommen** (kein
+  History-Eintrag in `m_original`). Debayer ist **keine Manipulation** und
+  setzt **kein Dirty-Flag** (Kernprinzip 2/12) — bei nur Debayering und
+  Bildwechsel erfolgt **keine Rückfrage auf Speicherung**.
+- **Toggle-Button-Neuladen:** Wird der Toggle-Button Debayer betätigt, wird die
+  **Bilddatei neu eingelesen** (mit der neuen Debayer-Vorgabe, auf `m_original`).
+  Wurden auf den aktuellen Bilddaten Manipulationen durchgeführt, erfolgt
+  zuvor eine **Rückfrage auf Verwerfen aller Änderungen**. Während einer
+  laufenden Manipulation (MTF-Funktionsfenster offen) ist der Toggle **gesperrt**.
+- **Einstellung:** Menü **Einstellungen → Allgemein → Sektion „Debayer"**:
+  **Checkbox „debayer"** (Default **aus**, User-Entscheid 2026-12-29 (2.);
+  QSettings-Keys bleiben, nur Label umbenannt) plus zwei persistent
+  gespeicherte Dropdowns (QSettings):
+  **Pattern** [Auto, RGGB, BGGR, GBRG, GRBG] (Auto = Pattern aus den Metadaten,
+  manuelle Auswahl überschreibt Auto) und **Algorithmus** [RCD (Default),
+  VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer]
+  (User-Entscheid 2026-12-29 (2.)); zusätzlich eine **persistierte Checkbox
+  für die User-Rückfrage bei aktivem Debayer, ob das Bild debayert werden
+  soll** — die Antwort „Nein" gilt **nur für dieses eine Bild** (nicht
+  dauerhaft).
+- **Toggle-Button in der Werkzeugleiste** mit Shortcut **Strg+B**
+  (User-Zustimmung gemäß globaler Shortcut-Regel): **nicht-persistentes**
+  Umschalten Debayer / Nicht-Debayer (Neuladen der Datei); **ausgegraut, wenn
+  kein Debayering möglich** (Bild bereits RGB oder keine Mosaik-Information
+  vorhanden).
+- **Toggle-Button-Reihenfolge in der Werkzeugleiste** (und Checkboxen unter
+  Einstellungen → Allgemein → Werkzeugleiste): **Autostretch, Debayer,
+  Histogramm, Clipping, Star Detection, DateinamenMenü** — alle Toggle-Buttons
+  in derselben Größe.
+- **Vorschlag Debayering-Erkennung:** FITS/XISF — Metadaten-Keywords
+  (z. B. `BAYERPAT`, `COLORTYP`, `CFAPATTERN`, `XBAYROFF`/`YBAYROFF`) und
+  Kanalzahl 1 → debayer-fähig, Pattern aus Keyword, sonst Auto; ARW über
+  libraw — Rohdaten mit Bayer-Filter (`filters` ungleich 0, 3 Farben) →
+  debayer-fähig; JPG/PNG/BMP/HEIF und TIFF — per Default bereits debayered
+  (RGB), Ausnahme TIFF mit PhotometricInterpretation = CFA.
+- **Debayer-Algorithmus:** persistierte Auswahl in Sektion „Debayer":
+  **RCD (Default)**, VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer
+  (User-Entscheid 2026-12-29 (2.)).
+- **Testbilder:** `./testdata/test-linear-rgb.fits` (RGB) und
+  `./testdata/linear-ndb-16i.fits` (non-debayered) plus synthetisierte Bilder
+  (Konsoleneingabe User 2026-12-29).
+
+## Phase 16 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
-weiteren Phasen +1. *(Verschoben auf Phase 15 durch User-Entscheide
-2026-12-27/2026-12-28/2026-12-29, siehe Phasen 11–14.)*
+weiteren Phasen +1. *(Verschoben auf Phase 16 durch User-Entscheide
+2026-12-27/2026-12-28/2026-12-29 und 2026-12-29 (Debayering als neue Phase 15),
+siehe Phasen 11–15.)*
 
 - **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
   aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
@@ -696,18 +769,18 @@ weiteren Phasen +1. *(Verschoben auf Phase 15 durch User-Entscheide
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 16 — Tilt
+## Phase 17 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 15) und als Rechteck-Overlay anzeigen.
+  aus Phase 16) und als Rechteck-Overlay anzeigen.
 
-## Phase 17 — Sättigung
+## Phase 18 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 18 — Synchronbetrieb mehrerer Instanzen
+## Phase 19 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -718,22 +791,22 @@ weiteren Phasen +1. *(Verschoben auf Phase 15 durch User-Entscheide
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 19 — Curves Transformation
+## Phase 20 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 20 — Generalised Hyperbolic Stretch (GHS)
+## Phase 21 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK" und „Abbrechen"; das Funktionsfenster
   schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 21 — Arc-Sinus-Transformation
+## Phase 22 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK" und „Abbrechen";
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 22 — Platesolve
+## Phase 23 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -747,6 +820,15 @@ Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
 - *(Kammfilter-Fehler nach Phase 13 überführt — siehe Phase 13.)*
+- **Bilddateifenster: Ordnerauswahl zeigt Bilddateien ausgegraut** — Bei Auswahl
+  eines Ordners im Bilddateifenster (Phase 12) trotzdem die Bilddateien des
+  aktuellen Verzeichnisses anzeigen, jedoch ausgegraut (nicht wählbar)
+  (User-Anweisung 2026-12-29).
+- **Zielordner-Dialog beim Verschieben: Bilddateien ausgegraut anzeigen** —
+  Auch im Dialogfenster zur Wahl des Zielordners (Arbeitsverzeichnis wählen /
+  Verschieben, Phase 12) sollen die Bilddateien im gewählten Ordner weiterhin
+  angezeigt werden, jedoch ausgegraut (nicht wählbar) — analog zum
+  Bilddateifenster (User-Anweisung 2026-12-29).
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
 - **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
@@ -761,17 +843,17 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 15): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 16): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 16): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 15 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 18 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 17): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 16 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 19 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 17/18–20 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 22) ist
+- **Detail-Specs für Phase 18/19–21 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 23) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
   - *(„Anwenden"-Button direkt links neben OK — umgesetzt 2026-12-27 in Phase 13;

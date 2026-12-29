@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QList>
 #include <QMainWindow>
+#include <QPointer>
 
 #include "MtfStretch.h" // Phase 4: MTF-Parameter
 #include "IImageWriter.h" // Phase 10 AG11: PixelFormat für saveTo
@@ -100,6 +101,22 @@ public:
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
+    // Phase 15 AG3/AG4: Debayer-Einstellungen (Einstellungen → Allgemein → Sektion „Debayer")
+    // + Toolbar-Toggle (Strg+B). Menü-Einstellungen persistiert via QSettings;
+    // Toolbar-Toggle nicht-persistent (Startwert aus Menü-Einstellung).
+    void setDebayerEnabled(bool on, bool persist = true);   // Menü-Checkbox Autodebayering an/aus
+    bool debayerEnabled() const { return m_debayerEnabled; } // für Tests
+    void setDebayerPattern(int index, bool persist = true);  // Dropdown Pattern (0=Auto, 1=RGGB, …)
+    int debayerPattern() const { return m_debayerPattern; } // für Tests
+    void setDebayerAlgorithm(int index, bool persist = true); // Dropdown Algorithmus (Index in Debayer::algorithms())
+    int debayerAlgorithm() const { return m_debayerAlgorithm; } // für Tests
+    void setDebayerActive(bool on);                          // Toolbar-Toggle: Datei neu laden mit neuer Debayer-Vorgabe
+    bool debayerActive() const { return m_debayerActive; }   // für Tests
+    void setDebayerAsk(bool on, bool persist = true);         // Checkbox: Rückfrage bei aktivem Debayer, ob Bild debayert werden soll
+    bool debayerAsk() const { return m_debayerAsk; }         // für Tests
+    void updateDebayerButtonState();                         // ausgrauen, wenn kein Debayering möglich oder Manipulation läuft
+    BayerPattern effectiveDebayerPattern() const;            // Auto→Metadaten, manuell überschreibt
+    bool loadFileUnchecked(const QString &path);             // Laden ohne Dirty-Rückfrage (intern für Debayer-Neuladen)
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts (Einstellungen → Allgemein,
     // Toolbar-Toggle, Strg+F); Default aus, persistiert via QSettings filepanel/visible.
     void setFilePanelVisible(bool on, bool persist = true);
@@ -131,8 +148,14 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    // 2026-12-29: Lade-Busy-Cursor — beendet nach den Paint-Events von Bild und
+    // (falls sichtbar) Histogramm, siehe startLoadBusyCursor()/eventFilter.
+    bool eventFilter(QObject *obj, QEvent *ev) override;
 
 private:
+    void startLoadBusyCursor();   // Busy-Cursor ab Start (nach Debayer-Rückfrage) bis erste Anzeige
+    void stopLoadBusyCursor();    // Busy-Cursor sofort beenden (Fehlerpfade, Destruktor)
+    void checkLoadBusyFinished(); // beendet den Busy-Cursor, sobald Bild + ggf. Histogramm gezeichnet
     void setupMenuBar();
     void setupToolBar();
     void setupToolbarVisibilitySection(QMenu *generalMenu); // Phase 9 AG4
@@ -193,6 +216,12 @@ private:
     bool m_histogramXLabels = false;              // Phase 12: X-Achsen-Beschriftung Helligkeitsstufen, Default AUS (persistiert)
     int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
 
+    // 2026-12-29: Lade-Busy-Cursor (ereignisgetrieben bis nach den Draw-Events)
+    bool m_loadBusy = false;        // Override-Cursor aktiv
+    bool m_loadImageDrawn = false;  // Bild (inkl. Clipping) wurde gezeichnet
+    bool m_loadHistDrawn = false;   // Histogramm-Leiste wurde gezeichnet (nur relevant, wenn sichtbar)
+    bool m_loadHistArmed = false;    // Histogramm-Paint erst nach scheduleHistogramUpdate() werten
+
     // Phase 6 AG4: Zoom-Prozentanzeige
     QLabel *m_zoomLabel = nullptr;          // Overlay-Label im Viewport, zentral
     QTimer *m_zoomDebounceTimer = nullptr; // Debounce 300 ms (Querschnitt)
@@ -245,6 +274,18 @@ private:
     FilePanelWidget *m_filePanel = nullptr;   // Panel rechts im Zentral-Widget
     QSplitter *m_splitter = nullptr;           // teilt linke Spalte / Panel (X-Größe änderbar)
     QPushButton *m_filePanelBtn = nullptr;    // Toolbar-Toggle 📁 (nur Sitzung, nicht persistiert; Anzeige des Buttons persistiert über Sektion „Werkzeugleiste“)
+    // Phase 15 AG4: Toolbar-Toggle Debayer (Strg+B, nicht persistiert)
+    QPushButton *m_debayerBtn = nullptr;
+    QPointer<QPushButton> m_debayerBtnPtr; // null nach Zerstörung (z. B. ~MainWindow)
+    QCheckBox *m_debayerCheck = nullptr;       // Phase 15 AG3: Checkbox Autodebayering (persistiert)
+    QComboBox *m_debayerPatternCombo = nullptr; // Phase 15 AG3: Dropdown Pattern (persistiert)
+    QComboBox *m_debayerAlgorithmCombo = nullptr; // Phase 15 AG3: Dropdown Algorithmus (persistiert)
+    bool m_debayerEnabled = false;             // Phase 15 AG3: Default aus (persistiert debayer/enabled)
+    int m_debayerPattern = 0;                  // Phase 15 AG3: 0=Auto, 1=RGGB, 2=BGGR, 3=GBRG, 4=GRBG (persistiert debayer/pattern)
+    int m_debayerAlgorithm = 0;                // Phase 15 AG3: Index in Debayer::algorithms(), Default RCD (persistiert debayer/algorithm)
+    bool m_debayerActive = false;              // Phase 15 AG4: Toolbar-Toggle-State (nicht persistiert; Start = Menü-Einstellung)
+    bool m_debayerAsk = false;                 // Phase 15: persistierte Checkbox „Rückfrage bei aktivem Debayer" (debayer/ask, Default aus)
+    QCheckBox *m_debayerAskCheck = nullptr;    // Phase 15 AG3: Checkbox in Sektion „Debayer"
     QCheckBox *m_filePanelCheck = nullptr;   // Einstellungen → Allgemein → Sektion „Bilddateien“: an/aus (persistiert filepanel/visible)
     QSpinBox *m_filePanelWidthSpin = nullptr; // Einstellungen → Allgemein → Sektion „Bilddateien“: Breite (persistiert filepanel/width)
     bool m_filePanelVisible = false;           // Default aus (persistiert QSettings filepanel/visible)

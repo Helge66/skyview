@@ -15,6 +15,9 @@
 // Sättigung, Crop, Rotation, Spiegeln, Pixelmathematik, Curves, GHS, Arc-Sinus.
 struct Manipulation
 {
+    // Phase 15 (Grundsatzentscheidung 2026-12-29): Debayer ist KEIN History-Eintrag —
+    // Debayering erfolgt beim Einlesen auf m_original (fundamentaler Eingriff auf
+    // die Bilddaten), nicht in der Manipulationshistorie.
     enum class Type { MtfStretch, Autostretch };
 
     Type type = Type::MtfStretch;

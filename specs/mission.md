@@ -161,6 +161,38 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    skyview"** nennt die **Lizenz** und verlinkt die **Lizenzdatei** (Lieferartefakt
    der Installationsskripte).
 
+12. **Debayering (User-Entscheid 2026-12-29, Details in roadmap.md Phase 15;
+    Grundsatzentscheidung 2026-12-29 — fundamentaler Eingriff auf die Bilddaten):**
+   Beim Einlesen wird anhand **Dateityp und Metadaten** erkannt, ob ein Bild
+   bereits debayered ist (RGB) oder debayert werden kann (Mono-Rohdaten mit
+   Bayer-/CFA-Muster). Debayering ist ein **fundamentaler Eingriff auf die
+   Bilddaten/Bilddatei**: Folgemanipulationen haben nur Gültigkeit auf das
+   jeweilige Ursprungsbild (RGB bzw. Mono undebayert). **Die Umsetzung des
+   Debayering erfolgt beim Einlesen auf `m_original`:** Ist Debayer aktiv,
+   wird das **debayered Bild in `m_original` gespeichert**; ist Debayer
+   inaktiv, das **Rohbild**. **Debayer wird nicht in die Änderungshistorie
+   aufgenommen** (kein History-Eintrag in `m_original`). Debayer ist
+   **keine Manipulation** (Kernprinzip 2 analog): kein Dirty-Flag, keine
+   Speicher-Rückfrage beim Bildwechsel. Wird der **Toggle-Button Debayer**
+   betätigt, wird die **Bilddatei neu eingelesen** (mit der neuen
+   Debayer-Vorgabe); wurden auf den aktuellen Bilddaten Manipulationen
+   durchgeführt, erfolgt zuvor eine **Rückfrage auf Verwerfen aller Änderungen**.
+   Während einer laufenden Manipulation (MTF-Funktionsfenster offen) ist der
+   Toggle-Button **gesperrt**. Einstellung unter **Einstellungen → Allgemein →
+   Sektion „Debayer"**: Checkbox **„debayer"** (Default aus; QSettings-Keys
+   bleiben bestehen, nur das Label heißt „debayer") + persistierte Dropdowns
+   Pattern [Auto, RGGB, BGGR, GBRG, GRBG] und Algorithmus [RCD (Default),
+   VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer] + persistierte
+   Checkbox für die **User-Rückfrage bei aktivem Debayer, ob das Bild debayert
+   werden soll** (die Antwort „Nein" gilt **nur für dieses eine Bild**, nicht
+   dauerhaft); alles persistiert via QSettings. Zusätzlich **nicht-persistenter
+   Toggle-Button in der Werkzeugleiste** (Shortcut **Strg+B**), ausgegraut,
+   wenn kein Debayering möglich (bereits RGB / keine Mosaik-Information).
+   **Toggle-Button-Reihenfolge in der Werkzeugleiste** (und Checkboxen unter
+   Einstellungen → Allgemein → Werkzeugleiste): **Autostretch, Debayer,
+   Histogramm, Clipping, Star Detection, DateinamenMenü** — alle Toggle-Buttons
+   in derselben Größe.
+
 ## Erfolg sieht so aus
 
 Der User öffnet ein Astronomiebild, bearbeitet es temporär mit den

@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 10 (HQ Mode, Branch `feature/2026-12-23-phase10-hq-mode`).
+Stand: Phase 15 (Grundsatzentscheidung 2026-12-29: Debayer beim Einlesen auf m_original, keine History; Branch `feature/2026-12-29-phase15-debayering`).
 Quelle: `src/`, Schnittstellen gemäß `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -21,11 +21,20 @@ classDiagram
         -QLabel* m_pixelLabel (Phase 7: Pixelanzeige rechts in der Werkzeugleiste)
         -QToolBar* m_toolBar (Phase 8 AG1: Werkzeugleiste unten)
         -QPushButton* m_autoStretchBtn/m_histogramBtn/m_clippingBtn/m_starsBtn (Phase 8 AG2: Toggles A/H/●/★)
+        -QPushButton* m_debayerBtn (Phase 15 AG4: Toggle B, Strg+B, nicht persistiert, ausgegraut wenn nicht möglich)
         -QPushButton* m_prevBtn/m_nextBtn (Phase 8 AG3: Bildwechsel < / >, Wrap-Around)
         -QPushButton* m_toolsMenuBtn (Phase 8 AG4: Werkzeugmenü, Platzhalter)
         +imageFilesInWorkingDir() QStringList (Phase 8 AG3)
         +loadAdjacentImage(direction) (Phase 8 AG3: < / > mit Wrap-Around)
         +setStarsVisible(on) (Phase 8 AG2: Sterne-Detection Toggle, UI only bis Phase 10)
+        +setDebayerEnabled(on,persist) / debayerEnabled() (Phase 15 AG3: Menü-Checkbox, persistiert)
+        +setDebayerPattern(idx,persist) / debayerPattern() (Phase 15 AG3: Dropdown, persistiert)
+        +setDebayerAlgorithm(idx,persist) / debayerAlgorithm() (Phase 15 AG3: Dropdown, persistiert)
+        +setDebayerActive(on) / debayerActive() (Phase 15: Toolbar-Toggle, nicht persistiert; lädt Datei mit neuer Debayer-Vorgabe neu, bei Dirty Rückfrage Verwerfen, gesperrt während Manipulation)
+        +setDebayerAsk(on,persist) / debayerAsk() (Phase 15: Rückfrage-Checkbox, persistiert debayer/ask)
+        +updateDebayerButtonState() (Phase 15: ausgrauen wenn kein Debayering möglich oder Manipulation läuft)
+        +effectiveDebayerPattern() (Phase 15: Auto→Metadaten, manuell überschreibt)
+        +loadFileUnchecked(path) (Phase 15: Laden ohne Dirty-Rückfrage, intern für Debayer-Neuladen)
         +openFile(path) bool
         +save() / saveAs() / saveTo(path) bool
         +workingDirectory() QString
@@ -64,8 +73,26 @@ classDiagram
         -QMap~QString,QString~ m_metadata
         -QString m_sourcePath / m_format
         -bool m_dirty
+        -DebayerInfo m_debayerInfo (Phase 15 AG1)
         +image() / metadata() / sourcePath() / format()
         +isDirty() / setDirty(bool)
+        +debayerInfo() / setDebayerInfo(info) (Phase 15 AG1)
+    }
+    class DebayerInfo {
+        <<struct>>
+        +bool possible (debayer-fähig erkannt)
+        +BayerPattern pattern (None/RGGB/BGGR/GBRG/GRBG)
+    }
+    class BayerPattern {
+        <<enumeration>>
+        None / RGGB / BGGR / GBRG / GRBG
+    }
+    class Debayer {
+        <<namespace>>
+        +enum Algorithm { RCD, VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, FastDebayer }
+        +algorithms() QList~Algorithm~
+        +algorithmName(a) QString
+        +apply(mono, algo, pattern) QImage (Phase 15 AG2: Mono→RGB, 16-Bit + FPx4)
     }
     class OriginalDocument {
         -QList~Manipulation~ m_history (Phase 11: chronologische Manipulationen)
@@ -73,7 +100,7 @@ classDiagram
         +replay() QImage (deterministisch: Original + History)
     }
     class Manipulation {
-        +Type type (MtfStretch; erweiterbar)
+        +Type type (MtfStretch / Autostretch — Phase 15: Debayer ist KEIN History-Eintrag, Umsetzung beim Einlesen auf m_original)
         +MtfStretch::Parameters params + int channelMask
         +apply(img) QImage +description() QString
     }
@@ -227,7 +254,18 @@ classDiagram
   Anzeigeoperationen, setzt kein Dirty-Flag.
 - **`ImageDocument`** (`src/ImageDocument.h`) — Datenmodell: `QImage` +
   Metadaten + Quellpfad/Format + Dirty-Flag-Schnittstelle (Tracking aktiv
-  ab Phase 4). Definierte Schnittstelle zwischen GUI und Dateizugriff.
+  ab Phase 4) + Debayer-Info (Phase 15 AG1: `DebayerInfo` mit
+  `possible`/`pattern`, erkannt in `ImageIO::load` aus Dateityp + Metadaten).
+  Definierte Schnittstelle zwischen GUI und Dateizugriff.
+- **`Debayer`** (`src/Debayer.*`, Phase 15 AG2) — Namespace mit 9 Demosaic-
+  Algorithmen (RCD Default, VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast
+  Debayer). Intern float-Puffer [0,1], Ausgabe RGBX64 (16-Bit) oder
+  RGBX32FPx4 (HQ-Float); gemeinsamer Rahmen für Bayer-Maske + Randbehandlung.
+- **Debayer auf `m_original` beim Einlesen** (Phase 15, Grundsatzentscheidung
+  2026-12-29): `MainWindow::loadFileUnchecked` wendet Debayer beim Einlesen auf
+  das Original an (aktiv → debayered in `m_original`, inaktiv → Rohbild);
+  **kein History-Eintrag**, **kein Dirty-Flag** (Kernprinzip 12). Toggle
+  (Strg+B) lädt die Datei neu; bei Manipulationen Rückfrage auf Verwerfen.
 - **`ImageIO`** (`src/ImageIO.*`) — Format-Dispatcher: erkennt das Format
   per Magic/Endung und delegiert `load`/`save` an die Loader/Writer.
 - **`IImageLoader` / `IImageWriter`** (`src/IImageLoader.h`,

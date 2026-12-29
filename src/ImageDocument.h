@@ -4,6 +4,16 @@
 #include <QMap>
 #include <QString>
 
+// Phase 15 AG1: Bayer-/CFA-Muster (2×2) für die Debayer-Erkennung.
+enum class BayerPattern { None, RGGB, BGGR, GBRG, GRBG };
+
+// Phase 15 AG1: Ergebnis der Debayer-Erkennung beim Einlesen
+// (Dateityp + Metadaten, siehe specs/.../plan.md AG1).
+struct DebayerInfo {
+    bool possible = false;                        // debayer-fähig erkannt
+    BayerPattern pattern = BayerPattern::None;    // erkanntes Pattern (None = unbekannt)
+};
+
 // Datenmodell für das temporär eingelesene Bild (AG3, plan.md).
 // Die GUI arbeitet nur gegen dieses Modell — definierte Schnittstelle
 // zwischen GUI und Dateizugriff/Bildmanipulation (modulares Layout,
@@ -51,10 +61,15 @@ public:
     bool isDirty() const { return m_dirty; }
     void setDirty(bool dirty) { m_dirty = dirty; }
 
+    // Phase 15 AG1: Debayer-Erkennung (Ergebnis des Loaders/Dispatchers).
+    const DebayerInfo &debayerInfo() const { return m_debayerInfo; }
+    void setDebayerInfo(const DebayerInfo &info) { m_debayerInfo = info; }
+
 private:
     QImage m_image;
     QMap<QString, QString> m_metadata;
     QString m_sourcePath;
     QString m_format;
     bool m_dirty = false;
+    DebayerInfo m_debayerInfo; // Phase 15 AG1
 };

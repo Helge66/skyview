@@ -77,4 +77,5 @@ private:
     double m_windowMin[3] = {0.0, 0.0, 0.0}; // Stellbereich (1/10-Fenster) pro Schieberegler
     double m_windowMax[3] = {1.0, 1.0, 1.0};
     QTimer *m_debounce = nullptr; // Neuberechnung erst nach ~300 ms Stillstand
+    bool m_suppressEmit = false;  // 2026-12-29: interner Reset nach „Anwenden" darf kein parametersChanged auslösen
 };
