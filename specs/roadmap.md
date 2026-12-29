@@ -747,6 +747,15 @@ Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
 - *(Kammfilter-Fehler nach Phase 13 überführt — siehe Phase 13.)*
+- **Bilddateifenster: Ordnerauswahl zeigt Bilddateien ausgegraut** — Bei Auswahl
+  eines Ordners im Bilddateifenster (Phase 12) trotzdem die Bilddateien des
+  aktuellen Verzeichnisses anzeigen, jedoch ausgegraut (nicht wählbar)
+  (User-Anweisung 2026-12-29).
+- **Zielordner-Dialog beim Verschieben: Bilddateien ausgegraut anzeigen** —
+  Auch im Dialogfenster zur Wahl des Zielordners (Arbeitsverzeichnis wählen /
+  Verschieben, Phase 12) sollen die Bilddateien im gewählten Ordner weiterhin
+  angezeigt werden, jedoch ausgegraut (nicht wählbar) — analog zum
+  Bilddateifenster (User-Anweisung 2026-12-29).
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
 - **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
