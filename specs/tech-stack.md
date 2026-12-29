@@ -133,16 +133,17 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
 | HQ Mode (High Quality Mode, >16-Bit-Quellen als Float) | liest/speichert `ImageDocument` verlustfrei als `Format_RGBX32FPx4` | 10 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 15 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 17 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 18 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 19 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 16 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 18 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 19 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 20 |
 | Manipulationshistorie (OriginalDocument + History, deterministisches Replay, Menü Funktionen → Historie) | `m_original` ( abgeleitet von `ImageDocument`) + `m_current`/`m_Process`; setzt Dirty-Flag bei Manipulationen | 11 |
-| Histogramm-/MTF-Verbesserungen (Kammfilter, MTF-Details, Sprachauswahl-Dropdown) | Anzeige/Dialog-Verbesserungen; Kammfilter nur Anzeige | 12 |
-| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 13 |
-| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 13) | 14 |
-| Platesolve | Analyse-Overlay auf `ImageDocument` | 20 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 16 |
+| Bilddateifenster: Markieren, Löschen, Verschieben | Dateiliste im Bilddatei-Fenster (Kernprinzip 9/10) | 12 |
+| Histogramm-/MTF-Verbesserungen (Kammfilter, MTF-Details, Sprachauswahl-Dropdown) | Anzeige/Dialog-Verbesserungen; Kammfilter nur Anzeige | 13 |
+| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 14 |
+| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 14) | 15 |
+| Platesolve | Analyse-Overlay auf `ImageDocument` | 21 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 17 |
 
 ## Datenformate und Persistenz
 

@@ -136,7 +136,25 @@ classDiagram
         <<QWidget>>
         +refresh(fileNames, currentFile) void
         +tree() QTreeWidget*
+        +toolBar() QToolBar*
+        +toggleFileSelected(name) void
+        +isFileSelected(name) bool
+        +selectedFiles() QStringList
+        +deselectFile(name) void
+        +clearSelection() void
+        +selectAllFiles() void
+        +buildContextMenu(pos) QMenu*
+        +toggleCurrentFileSelected() void
+        +removeFiles(dir, names) int <<static>>
+        +moveFiles(dir, target, names) int <<static>>
         +fileSelected(fileName) signal
+        +chooseWorkingDirRequested() signal
+        +deleteSelectedRequested() signal
+        +moveSelectedRequested() signal
+        +deleteFileRequested(name) signal
+        +moveFileRequested(name) signal
+        -m_selectedFiles QSet<QString>
+        -m_currentFile QString
     }
     class SkyviewError {
         +function() QString
@@ -155,7 +173,7 @@ classDiagram
 
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
-    MainWindow --> FilePanelWidget : Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9)
+    MainWindow --> FilePanelWidget : Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9; Markieren/Löschen/Verschieben Phase 12, Kernprinzip 10)
     MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
     MainWindow --> QLabel : Pixelanzeige rechts in der Werkzeugleiste (Phase 7)
     MainWindow --> ImageDocument : hält temporäres Bild

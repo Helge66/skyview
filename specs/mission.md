@@ -99,8 +99,8 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    gegen den Kammeffekt in der Histogramm-Anzeige ist **reine Anzeige** — die
    Rohdaten (Tooltip) bleiben ungefiltert. Der bisherige D-Medianfilter (Fenster 3,
    wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie gewünscht;
-   in roadmap.md Phase 12 wird eine bessere Variante analysiert und umgesetzt.
-   **Ergänzung (User-Entscheid 2026-12-27, Phase 12):** Die **X-Achse** des
+   in roadmap.md Phase 13 wird eine bessere Variante analysiert und umgesetzt.
+   **Ergänzung (User-Entscheid 2026-12-27, Phase 13):** Die **X-Achse** des
    Histogramms bleibt **linear** — eine kurzzeitig umgesetzte log2-Skalierung
    („Log2 (X-Achse)") wurde auf User-Entscheid 2026-12-27 wieder entfernt
    (Constitution, Specs, Source, Tests). Optional kann die X-Achse **in
@@ -120,12 +120,25 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    (analog der „Werkzeugleiste"-Persistierung), plus **Toggle-Button mit
    Bilddatei-Icon** in der Werkzeugleiste und Shortcut **Strg+F**
    (neue Belegung gemäß globaler Shortcut-Regel, User-Entscheid 2026-12-27).
-   **User-Entscheid 2026-12-27 (Phase 12):** Die Bildwechsel-Buttons `<`/`>`
+   **User-Entscheid 2026-12-27 (Phase 13):** Die Bildwechsel-Buttons `<`/`>`
    erhalten die Shortcutkeys **Pfeiltaste links (←)** und **Pfeiltaste rechts
    (→)** — ausdrücklich genehmigte Ausnahme von der globalen Shortcut-Regel
    (roadmap.md Querschnitt: nur Strg/Alt/Shift + Taste oder F1–F12); die Belegung
    ist in der Shortcut-Tabelle in `README.md` gepflegt, der Hinweis erscheint
    im Tooltip der Buttons.
+10. **Bilddateifenster: Markieren, Löschen, Verschieben (User-Entscheid
+   2026-12-28, Details in roadmap.md Phase 12):** Das Bilddatei-Fenster
+   (Kernprinzip 9) erhält eine eigene Menüleiste mit einem **Lösch-Button
+   (Icon)** und einem **Verschiebe-Button (Icon)**. **Strg + linke Maustaste**
+   auf einen Dateinamen in der Liste toggelt die Markierung dieser Bilddatei;
+   **Strg+M** toggelt die Markierung des aktuell angezeigten Bildes (Toggle in
+   beiden Fällen). **Löschtaste (Entf)** im Bilddateifenster löscht nach
+   **Rückfrage** (positive Bestätigung erforderlich) die markierten
+   Bilddateien; **Strg+V** (Verschiebetaste) öffnet einen Dialog zur Wahl des
+   Zielordners (Anlegen eines neuen Verzeichnisses per rechter Maustaste
+   möglich) und verschiebt die markierten Bilddateien dorthin. Sind keine
+   Dateien markiert, passiert nichts außer einem kurzen Hinweis
+   (User-Entscheid 2026-12-28).
 
 ## Erfolg sieht so aus
 

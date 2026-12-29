@@ -185,7 +185,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   **Log10** (Default **linear**, Y-Achse), **Helligkeitsstufen (X-Achse)**
   (Default **aus**, X-Achse linear mit 10 Teilstrichen in Helligkeitsstufen
   beschriftet — Skala je nach 16Bit: 0–255 bei 256 Bins, 0–65535 bei 65536 Bins;
-  letzter Wert rechtsbündig; Phase 12), **16Bit** (Default **aus** =
+  letzter Wert rechtsbündig; Phase 13), **16Bit** (Default **aus** =
   256 Bins; an = 65536 Bins, 1 Bin pro 16-Bit-Wert), **Kammfilter** (Default
   **aus**; an =
   D-Medianfilter Fenster 3 gegen Kammeffekt, nur Anzeige; 16Bit und Kammfilter gelten auch für das Histogramm im
@@ -200,7 +200,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   (R/G/B 0,000–1,000, 3 Nachkommastellen, **übereinander in drei Zeilen, 8 pt**;
   Graustufen R=G=B) — an/aus per **Strg+P** oder Checkbox „Pixel“ in
   Einstellungen → Overlay → Sektion „Messen“ (Default **an**).
-- **Bilddatei-Fenster (Phase 12 AG6):** optionales Panel **rechts** mit den
+- **Bilddatei-Fenster (Phase 13 AG6):** optionales Panel **rechts** mit den
   Bilddateien des Arbeitsverzeichnisses (nur von skyview lesbare Formate),
   sortierbar nach **Name** und **Dateityp** (Klick auf die Spaltenköpfe),
   Rollbalken rechts; der **aktuell angezeigte Eintrag ist markiert** (synchron
@@ -215,6 +215,36 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   persistiert). Ob der 📁-Toggle in der Werkzeugleiste **angezeigt** wird,
   steuert die persistierte Checkbox **„Bilddatei-Fenster (📁)"** unter
   **Einstellungen → Allgemein → Sektion „Werkzeugleiste"** (Default sichtbar).
+  **Markieren/Löschen/Verschieben (Phase 12, User-Entscheid 2026-12-28):** Das
+  Panel hat eine **eigene Menüleiste** mit drei Icon-Buttons in der Reihenfolge
+  **Arbeitsverzeichnis wählen** (Ordner-Icon — wechselt das Arbeitsverzeichnis
+  des Panels nach Ordnerwahl; alle Markierungen werden dabei demarkiert, das
+  angezeigte Bild bleibt geladen), **Verschieben** (Verschiebe-Icon) und
+  **Löschen** (Lösch-Icon). Solange **keine** Bilddatei markiert ist, sind der
+  **Verschiebe- und der Lösch-Button ausgegraut**. **Strg + linke Maustaste**
+  auf einen Dateinamen toggelt die **Markierung** dieser Datei (markierte
+  Einträge sind in der Liste **fett mit eigenem Hintergrund hervorgehoben und
+  damit deutlich von der Markierung des angezeigten Bildes unterschieden**;
+  die Markierung bleibt
+  über Bildwechsel hinaus erhalten, wird aber nicht persistiert; **beim Wechsel
+  des Arbeitsverzeichnisses werden alle Markierungen demarkiert**). Der **Marker**
+  (Cursor) in der Liste steht auf dem aktuell angezeigten Bild (bei **<**/**>**),
+  lässt sich aber per **Mausklick** oder **Pfeiltasten ↑/↓** unabhängig vom
+  angezeigten Bild auf einen anderen Dateinamen bewegen; **Strg+M** toggelt die
+  Markierung des **Dateinamens unter dem Marker** (Korrektur 2026-12-29). **Strg +
+  linke Maustaste + Ziehen** über Dateinamen markiert alle überfahrenen Einträge
+  (Ergänzung 2026-12-29). **Rechte Maustaste** über der Liste öffnet ein
+  **Kontextmenü**: **Alle markieren**, **Alle entmarkieren**, **Löschen…**
+  (Einzeldatei unter dem Cursor, nach Rückfrage) und **Verschieben…**
+  (Einzeldatei unter dem Cursor, mit Zielordner-Dialog). **Entf**
+  (Löschtaste) oder der Lösch-Button löscht die markierten Dateien nach einer
+  **Rückfrage** (Anzahl und Namen, positive Bestätigung erforderlich; Busy-Cursor
+  während des Löschens); sind keine Dateien markiert, erscheint nur der Hinweis
+  **„Keine Datei markiert"**. **Strg+V** oder der Verschiebe-Button öffnet einen
+  **Zielordner-Dialog** (Directory-Modus; im Dialog kann per rechter Maustaste
+  ein neues Verzeichnis angelegt werden) und **verschiebt** die markierten
+  Dateien dorthin (nicht kopieren; Busy-Cursor während des Verschiebens); ohne
+  Markierung ebenfalls nur kurzer Hinweis.
 - **Werkzeugleiste:** unten im Hauptfenster — links Toggle-Buttons
   **A** (Autostretch), **H** (Histogramm), **●** (Clipping, rot), **★**
   (Sterne-Detection, noch ohne Funktion); zentriert **<** **>**
@@ -275,9 +305,13 @@ Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Clipping-Overlay an/aus | Strg+C | zuvor F3; Änderung 2026-12-18 |
 | Sterne-Detection an/aus | Strg+Shift+S | User-Entscheid 2026-12-18: zuvor Strg+S — Kollision mit Speichern |
 | Pixelanzeige (Messen) an/aus | Strg+P | zuvor Strg+M; Änderung 2026-12-18 |
-| Bilddatei-Fenster an/aus | Strg+F | Phase 12 AG6; Menü-Hinweis unter Einstellungen → Allgemein → „Bilddateien" |
-| Vorheriges Bild im Arbeitsverzeichnis | ← (Pfeiltaste links) | Phase 12, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des < -Buttons |
-| Nächstes Bild im Arbeitsverzeichnis | → (Pfeiltaste rechts) | Phase 12, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des > -Buttons |
+| Bilddatei-Fenster an/aus | Strg+F | Phase 13 AG6; Menü-Hinweis unter Einstellungen → Allgemein → „Bilddateien" |
+| Vorheriges Bild im Arbeitsverzeichnis | ← (Pfeiltaste links) | Phase 13, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des < -Buttons |
+| Nächstes Bild im Arbeitsverzeichnis | → (Pfeiltaste rechts) | Phase 13, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des > -Buttons |
+| Bilddatei in Liste markieren/demarkieren | Strg + linke Maustaste | Phase 12, User-Entscheid 2026-12-28: Toggle auf Dateinamen in der Bilddateiliste |
+| Dateiname unter dem Marker markieren/demarkieren | Strg+M | Phase 12, User-Entscheid 2026-12-28; Korrektur 2026-12-29: Marker (↑/↓, Maus) statt angezeigtes Bild |
+| Markierte Bilddateien löschen | Entf (Löschtaste) | Phase 12, User-Entscheid 2026-12-28: mit Rückfrage |
+| Markierte Bilddateien verschieben | Strg+V | Phase 12, User-Entscheid 2026-12-28: Zielordner-Dialog |
 
 Hinweis (User-Entscheid 2026-12-19): Unter **Einstellungen** tragen nur die
 Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S, Strg+F) — als grauer Hinweis

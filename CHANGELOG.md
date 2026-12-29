@@ -1,5 +1,62 @@
 # Changelog
 
+## 2026-12-29 (CI-Fix macOS: Pixel-Label Sichtbarkeit, Branch `feature/2026-12-29-phase12-bilddateifenster-markieren-loeschen-verschieben`)
+
+- **Fix für GitHub Action `macos-latest` (Qt 6.12.1, arm64):** `tst_mainwindow::pixelValuesOverlay`
+  schlug fehl (`label->isVisible()` == false beim Default „an"). Ursache: Das
+  Pixel-Label der Werkzeugleiste setzte die Sichtbarkeit beim Start nicht explizit.
+  Fix in `MainWindow::setupToolBar()`: `m_pixelLabel->setVisible(m_pixelValuesVisible)`
+  und `m_pixelAction->setVisible(m_pixelValuesVisible)` direkt nach `addWidget`.
+  CTest lokal 10/10 grün.
+
+## 2026-12-29 (Phase 12: Bilddateifenster — Markieren, Löschen, Verschieben, Branch `feature/2026-12-29-phase12-bilddateifenster-markieren-loeschen-verschieben`)
+
+- **Bilddateifenster: Markieren/Löschen/Verschieben (User-Entscheid 2026-12-28,
+  mission.md Kernprinzip 10, roadmap.md Phase 12):** `FilePanelWidget` erhält eine
+  Menge markierter Dateipfade (`QSet<QString> m_selectedFiles`, nur Sitzung, nicht
+  persistiert) mit sichtbarer Hervorhebung (fett + eigener Hintergrund
+  `QPalette::ToolTipBase`, damit sie sich deutlich von der Markierung des
+  angezeigten Bildes — `QTreeWidget::currentItem` mit Style-Highlight —
+  unterscheidet; Ergänzung 2026-12-29), die über
+  Bildwechsel erhalten bleibt. **Strg + linke Maustaste** auf einen Dateinamen
+  toggelt die Markierung (lädt nicht), **Strg+M** toggelt die Markierung des aktuell
+  angezeigten Bildes. Eigene **Menüleiste (QToolBar)** im Panel mit drei Icon-Buttons
+  in der Reihenfolge **Arbeitsverzeichnis wählen** (`SP_DirOpenIcon` — Ordner-Dialog,
+  wechselt das Arbeitsverzeichnis des Panels, demarkiert alle Markierungen, Bild bleibt
+  geladen; Ergänzung 2026-12-29), **Verschieben** (`SP_ArrowForward`) und **Löschen**
+  (`SP_TrashIcon`); Verschiebe-/Lösch-Button sind **ausgegraut, solange keine Datei
+  markiert ist** (`updateActionStates()`). **Korrektur 2026-12-29:** Der Marker
+  (CurrentItem) in der Bilddateiliste steht auf dem angezeigten Bild (< / >) oder
+  wird per Mausklick / Pfeiltasten ↑/↓ unabhängig vom angezeigten Bild bewegt;
+  **Strg+M toggelt die Markierung des Dateinamens unter dem Marker**
+  (`FilePanelWidget::toggleCurrentFileSelected()` nutzt `QTreeWidget::currentItem`,
+  Fallback `m_currentFile`). **Ergänzung 2026-12-29:** **Strg + linke Maustaste +
+  Ziehen** über Dateinamen markiert alle überfahrenen Einträge (EventFilter auf dem
+  Viewport; reiner Strg+Klick toggelt weiterhin); **Kontextmenü per rechter Maustaste**
+  über der Liste mit **Alle markieren** / **Alle entmarkieren** (Korrektur 2026-12-29: zuvor „Demarkiere alle“) / **Löschen…** /
+  **Verschieben…** (Einzeldatei unter dem Cursor: `MainWindow::deleteSingleFile` mit
+  Rückfrage, `MainWindow::moveSingleFile` mit Zielordner-Dialog; Menü über
+  `buildContextMenu()` testbar ohne modales `exec`). **Entf** (im
+  Panel, `WidgetWithChildrenShortcut`) oder Lösch-Button löscht markierte Dateien
+  nach **Rückfrage** (Anzahl + Namen, `QMessageBox`, positive Bestätigung) via
+  `QFile::remove` mit Busy-Cursor und aktualisiert die Liste; ohne Markierung nur
+  Hinweis „Keine Datei markiert". **Beim Wechsel des Arbeitsverzeichnisses werden alle Markierungen in der
+  Bilddateiliste demarkiert** (Ergänzung 2026-12-29,
+  `FilePanelWidget::clearSelection()` in `MainWindow::openFile` bei geändertem
+  `m_workingDir`). **Strg+V** oder Verschiebe-Button öffnet einen
+  **Zielordner-Dialog** (`QFileDialog`, Directory-Modus; neues Verzeichnis per
+  rechter Maustaste möglich) und verschiebt via `QFile::rename` (nicht kopieren) mit
+  Busy-Cursor; ohne Markierung ebenfalls nur Hinweis. Shortcuts Strg+M / Entf /
+  Strg+V in der Shortcut-Tabelle `README.md` gepflegt. Tests `tst_filepanel`
+  (16 Testfälle: Strg+Klick-Toggle, Strg+M, Persistenz über Bildwechsel,
+  Demarkierung bei Arbeitsverzeichnis-Wechsel, Unterscheidbarkeit Dateiauswahl
+  vs. angezeigtes Bild, Hervorhebung, Button-Reihenfolge + Ausgrauen ohne
+  Markierung, Arbeitsverzeichnis-Auswahl, Strg-Ziehen markiert Überfahrene,
+  Kontextmenü Alle markieren/Demarkiere alle + Einzeldatei-Signale,
+  Löschen mit/ohne Markierung, Verschieben, Wiring, Rückfrage, Einzeldatei-Löschen
+  mit/ohne Bestätigung);
+  Shortcut-Anzahl in `tst_mainwindow` 16 → 18. CTest 10/10 grün.
+
 ## 2026-12-27 (Phase 12: Histogramm X-Achse Helligkeitsstufen, Branch `feature/2026-12-27-phase12-histogram-mtf-verbesserungen`)
 
 - **X-Achse der Histogramm-Leiste optional in Helligkeitsstufen beschriftet**

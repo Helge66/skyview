@@ -103,6 +103,16 @@ public:
     void setFilePanelWidth(int px, bool persist = true); // Phase 12 AG6: Breite des Panels (in X änderbar via Splitter)
     int filePanelWidth() const { return m_filePanelWidth; } // für Tests
     void refreshFilePanel(); // Liste + Markierung nach Bildwechsel aktualisieren
+    // Phase 12 (Kernprinzip 10): Markieren/Löschen/Verschieben im Bilddatei-Fenster
+    void toggleCurrentFileSelected(); // Strg+M: Markierung des Dateinamens unter dem Listen-Marker toggeln (Korrektur 2026-12-29)
+    void deleteSelectedFiles(); // Entf / Lösch-Button: markierte Dateien nach Rückfrage löschen (AG4)
+    void moveSelectedFiles();   // Strg+V / Verschiebe-Button: markierte Dateien in Zielordner verschieben (AG5)
+    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddatei-Fenster
+    void chooseWorkingDirectory();              // Ordner-Dialog, dann setWorkingDirectory
+    void setWorkingDirectory(const QString &dir); // Arbeitsverzeichnis wechseln (testbar): Markierungen demarkieren, Liste neu
+    // Ergänzung 2026-12-29 (Kontextmenü): Einzeldatei unter dem Cursor löschen/verschieben
+    void deleteSingleFile(const QString &fileName);   // mit Rückfrage
+    void moveSingleFile(const QString &fileName);       // mit Zielordner-Dialog
     const ImageDocument *document() const { return m_current.get(); } // für Tests
     // Phase 11 AG2 (für Tests): Anzahl der History-Einträge des Originalbilds.
     int historyCount() const { return m_original ? m_original->history().size() : 0; }
