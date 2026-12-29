@@ -31,6 +31,7 @@ classDiagram
         +workingDirectory() QString
         +openFileFilter() QString
         +versionString() / aboutText() QString
+        +showManual() / +manualFilePath() / +licenseFileUrl() (Phase 14: Hilfe → Handbuch, manual.md gerendert; Lizenz-Link in Über skyview)
         +initLanguage(lang) / applyLanguage(lang,persist) / language() QString (Phase 9 AG3: statische Sprachverwaltung, Translatoren + Live-Wechsel; Default Systemsprache, persistiert QSettings)
         -QMenu* m_viewMenu (Phase 9 AG2: Menü „Anzeige“: Farbkanäle Strg+1–4, Einpassen Strg+L)
         -QAction* m_channelRgbAction…m_channelBAction/m_fitModeAction (Phase 9 AG2)

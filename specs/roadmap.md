@@ -2,20 +2,22 @@
 
 Umsetzungsplan in kleinen Phasen — orientiert am Lastenheft. Phase 0 richtet
 die Entwicklungsumgebung ein; ab Phase 1 ist jede Phase einzeln auslieferbar
-(SemVer-Versionierung ab Phase 1, siehe `tech-stack.md` „Versionierung").
+(SemVer-Versionierung ab Phase 1, siehe `tech-stack.md` „Versionierung und Repository").
 
 **User-Entscheid 2026-12-18 (historisch, inzwischen überholt):** Phase 8 und
 Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfläche
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 17** (nur Spec-Reihenfolge, keine
+Synchronbetrieb inzwischen **Phase 18** (nur Spec-Reihenfolge, keine
 Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
 Phase 10, seit User-Entscheid 2026-12-27 Manipulationshistorie als neue
 Phase 11, seit User-Entscheid 2026-12-27 (2.) Histogramm-/MTF-Verbesserungen
 als neue Phase 12 eingeschoben; seit User-Entscheid 2026-12-28 Bilddateifenster
 (Markieren/Löschen/Verschieben) als neue Phase 12 eingeschoben — die Histogramm-/MTF-
-Verbesserungen rücken dadurch auf Phase 13).
+Verbesserungen rücken dadurch auf Phase 13); seit User-Entscheid 2026-12-29
+(Reihenfolge-Korrektur) „Readme und Manual" als neue Phase 14 eingefügt —
+alle Phasen ab Phase 14 rücken dadurch um 1 nach hinten).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -43,26 +45,27 @@ vorausgesetzt:
   (inkl. Qt-Standard-Buttons) und Fehlermeldungen in der gewählten UI-Sprache
   ausgegeben (s. `tech-stack.md`).
 - Grundgerüst der Menüleiste mit Platzhaltern; die Menüpunkte werden in den
-  Phasen 2–21 verdrahtet.
+  Phasen 2–22 verdrahtet.
 - Programm-Icon (eigenes Motiv, siehe `tech-stack.md` „Grafische
   Oberfläche"): Fenster-Icon zur Laufzeit, plattformspezifische Icons
   (`.ico`/`.icns`) für exe/Datei-Explorer.
-- Kurzanleitung in der README des Projekts: verständlich kurz gehaltene,
-  für Menschen lesbare Bedienungsanleitung (Wie zu bedienen, Shortcutkeys
-  etc.) unter `## Kurzanleitung`. **Regel (2026-12-19, siehe mission.md
-  Kernprinzip 6): Jede Änderung, die eine neue Bedienung durch den Anwender
-  erfährt (neue Features, Menüs, Shortcuts, sichtbares UI-Verhalten), wird
-  dort sofort dokumentiert** — die Kurzanleitung ist bei jeder solchen Änderung
-  immer aktuell zu halten.
+- Bedienungsanleitung/Handbuch: verständlich kurz gehaltene, für Menschen
+  lesbare Anleitung (Wie zu bedienen, Shortcutkeys etc.). **Ab Phase 14** in
+  `manual.md` (Gliederung Allgemein/Oberfläche/Funktionen/Einstellungen,
+  siehe Phase 14 und mission.md Kernprinzip 11; bis dahin `README.md` unter
+  `## Kurzanleitung`). **Regel (2026-12-19, siehe mission.md Kernprinzip 6): Jede
+  Änderung, die eine neue Bedienung durch den Anwender erfährt (neue Features,
+  Menüs, Shortcuts, sichtbares UI-Verhalten), wird dort sofort dokumentiert**
+  — die Anleitung ist bei jeder solchen Änderung immer aktuell zu halten.
 - **Globale Shortcut-Regel (alle Phasen, 2026-12-13):** Jede Funktion
   (Menüpunkt) und jedes Ein-/Ausschalten soll über einen **Shortcutkey**
   aufrufbar sein. Zulässige Shortcutkeys: Tastenkombinationen aus
   **Strg, Alt oder Shift mit einem Buchstaben oder einer Zahl** sowie die
   **Funktionstasten F1–F12**, solange diese nicht anderweitig belegt sind.
   Werden **neue Shortcutkeys** benötigt, muss der User einem Vorschlag
-  zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle in
-  `README.md` (Abschnitt Kurzanleitung)** gepflegt; individuelle Belegung über
-  Einstellungen → Tastaturkurzbefehle (Phase 9).
+  zustimmen. Belegung und Änderungen werden in der **Shortcut-Tabelle** gepflegt (ab Phase 14
+  in `manual.md`, bis dahin in `README.md` im Abschnitt Kurzanleitung — siehe
+  Phase 14); individuelle Belegung über Einstellungen → Tastaturkurzbefehle (Phase 9).
   Hat ein Menüpunkt oder eine Sektion einen Shortcut, wird die Tastenkombination **als Hinweis im Menü angezeigt** (rechtsbündig, graue Schrift — Qt-Standard via
   `QAction::setShortcut`; **Abweichung (User-Entscheid 2026-12-19):** zeichnet
   der Plattform-Stil den Hinweis nicht grau, wird nur der Shortcut-Text über
@@ -280,8 +283,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 16), Curves Transformation (Phase 18), Generalised Hyperbolic
-Stretch (GHS, Phase 19), Arc-Sinus-Transformation (Phase 20).
+Sättigung (Phase 17), Curves Transformation (Phase 19), Generalised Hyperbolic
+Stretch (GHS, Phase 20), Arc-Sinus-Transformation (Phase 21).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -365,8 +368,8 @@ Stretch (GHS, Phase 19), Arc-Sinus-Transformation (Phase 20).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 15 Tilt,
-  Phase 21 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 16 Tilt,
+  Phase 22 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -409,7 +412,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 14 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 15 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -422,7 +425,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 14 (Sternenerkennung))
+    Peak-Detection folgt in Phase 15 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -438,7 +441,7 @@ Platesolve 17).
   rechten Fensterrand** (Korrektur User-Entscheid 2026-12-24: Abstand zwischen
   Pixelanzeige und Fensterrand, nicht zur Kurzinfo)
 
-## Phase 9 — Menü-Verdrahtung
+## Phase 9 (Release 0.9.0) — Menü-Verdrahtung
 
 - Jeder Menüpunkt mit Shortcut zeigt die Tastenkombination als grauen Hinweis
   rechts im Menü (Qt-Standard, `QAction::setShortcut`); Toolbar-Buttons zeigen
@@ -552,8 +555,8 @@ Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
 
 **User-Entscheid 2026-12-28:** Neue Phase 12; alle bisherigen Phasen ab
 Phase 12 um 1 nach hinten geschoben (Histogramm-/MTF-Verbesserungen 13,
-Sternenerkennung 14, Tilt 15, Sättigung 16, Synchronbetrieb 17, Curves 18,
-GHS 19, Arc-Sinus 20, Platesolve 21). Erweiterung des Bilddatei-Fensters
+Sternenerkennung 15, Tilt 16, Sättigung 17, Synchronbetrieb 18, Curves 19,
+GHS 20, Arc-Sinus 21, Platesolve 22). Erweiterung des Bilddatei-Fensters
 (mission.md Kernprinzip 9 und 10). Reiner Spec-Eintrag — keine Implementierung
 ohne Freigabe.
 
@@ -566,6 +569,16 @@ ohne Freigabe.
   hervorgehoben. **Strg+M** toggelt die Markierung des **aktuell angezeigten
   Bildes** (das auch in der Bilddateiliste mitgeführt wird). Die Markierung
   bleibt über Bildwechsel hinaus erhalten.
+  **Korrekturen/Ergänzungen 2026-12-29 (bei Umsetzung beschlossen):** Strg+M
+  toggelt den **Dateinamen unter dem Marker** (Marker per ↑/↓/Maus bewegbar,
+  unabhängig vom angezeigten Bild); Markierung markierter Dateien ist **deutlich
+  unterscheidbar** vom Marker des angezeigten Bildes; **Strg+Ziehen** markiert
+  alle überfahrenen Dateinamen; **Kontextmenü (rechte Maustaste)**: Alle
+  markieren / Alle entmarkieren / Löschen… / Verschieben… (Einzeldatei unter
+  dem Cursor); Menüleiste mit **drei** Buttons in der Reihenfolge
+  Arbeitsverzeichnis wählen / Verschieben / Löschen (Verschieben+Löschen
+  **ausgegraut ohne Markierung**); **beim Wechsel des Arbeitsverzeichnisses
+  werden alle Markierungen demarkiert**.
 - **Löschen:** **Löschtaste (Entf)** im Bilddateifenster (oder der Lösch-Button
   in dessen Menüleiste) → **Rückfrage** auf das Löschen der markierten
   Bilddateien (Anzahl/Namen); bei positiver Bestätigung werden die markierten
@@ -585,12 +598,12 @@ ohne Freigabe.
 ## Phase 13 — Histogramm-/MTF-Verbesserungen ✅ abgeschlossen 2026-12-27
 
 **User-Entscheid 2026-12-27 (2.):** Neue Phase 12 (inzwischen Phase 13); alle
-bisherigen Phasen ab Phase 12 um 1 nach hinten geschoben (Sternenerkennung 14,
-Tilt 15, Sättigung 16, Synchronbetrieb 17, Curves 18, GHS 19, Arc-Sinus 20,
-Platesolve 21 — durch den Folge-Entscheid 2026-12-28 nochmals +1 ab
-Phase 13). Aus dem
+bisherigen Phasen ab Phase 12 um 1 nach hinten geschoben (Sternenerkennung 15,
+Tilt 16, Sättigung 17, Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21,
+Platesolve 22 — durch die Folge-Entscheide 2026-12-28 und 2026-12-29 nochmals
++2 ab Phase 13). Aus dem
 Backlog überführt (Backlog-Regel). Detail-Spec:
-`specs/2026-12-27-phase12-histogram-mtf-verbesserungen/`:
+`specs/2026-12-27-phase13-histogram-mtf-verbesserungen/`:
 
 - **Fehler: Histogramm-Kammfilter (Median, Fenster 3) funktioniert nicht wie
   gewünscht (2026-12-19):** Analyse am Testbild
@@ -633,12 +646,43 @@ Backlog überführt (Backlog-Regel). Detail-Spec:
   in der Werkzeugleiste und Shortcut **Strg+F** (neue Belegung, User-Zustimmung
   gemäß globaler Shortcut-Regel).
 
-## Phase 14 — Sternenerkennung (Star Detection)
+## Phase 14 — Readme und Manual ✅ abgeschlossen 2026-12-29
+
+**User-Entscheid 2026-12-29:** Neue Phase 14 „Readme und Manual" (Reihenfolge-Korrektur:
+die bereits abgeschlossene Histogramm-/MTF-Phase bleibt Phase 13); alle Phasen ab
+Phase 14 um 1 nach hinten geschoben (Sternenerkennung 15, Tilt 16, Sättigung 17,
+Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21, Platesolve 22).
+Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
+
+- **Dokument `manual.md`** (Repo-Root, Auslieferung über die Installationsskripte,
+  z. B. `/usr/share/doc/skyview/manual.md`): Die Abschnitte **„Kurzbeschreibung"**
+  (Einleitung unter dem README-Titel) und **„Shortcut-Tabelle"** (bisher
+  Unterabschnitt der Kurzanleitung in `README.md`) werden in das Dokument
+  `manual.md` überführt; daraus wird eine **Anleitung zum Programm skyview**
+  aufgebaut. Gliederung von `manual.md`:
+  - **Allgemein:** was macht das Programm (Randbedingungen, Auflösung,
+    Dateiformate etc.)
+  - **Oberfläche:** wie ist die Oberfläche aufgebaut
+  - **Funktionen:** welche Funktionen machen was
+  - **Einstellungen:** welche Einstellungen bewirken was
+- **Versionsbezug:** Zukünftig werden alle Änderungen zu Funktionen und Bedienung
+  unter Angabe der **Programmversionsnummer** geführt. `manual.md` ist eine
+  Anleitung für die **aktuelle Version** — **keine Änderungshistorie** im Dokument
+  mitführen.
+- **Keine User-Entscheidungen** in `manual.md` (reine Bedienungsanleitung).
+- **Menü Hilfe:** neuer Menüpunkt **„Handbuch"** (erster Eintrag im Menü Hilfe) zeigt
+  die mit ausgelieferte Datei `manual.md` an (Markdown-Datei interpretieren /
+  gerendert anzeigen).
+- **Menü Hilfe → „Über skyview":** zusätzlicher Hinweis auf die **Lizenz** und ein
+  **Link auf die Lizenzdatei** (Lieferartefakt der Installationsskripte, z. B.
+  `/usr/share/doc/skyview/LICENSE`).
+
+## Phase 15 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
-weiteren Phasen +1. *(Verschoben auf Phase 14 durch User-Entscheide
-2026-12-27/2026-12-28, siehe Phasen 11–13.)*
+weiteren Phasen +1. *(Verschoben auf Phase 15 durch User-Entscheide
+2026-12-27/2026-12-28/2026-12-29, siehe Phasen 11–14.)*
 
 - **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
   aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
@@ -652,18 +696,18 @@ weiteren Phasen +1. *(Verschoben auf Phase 14 durch User-Entscheide
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 15 — Tilt
+## Phase 16 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 14) und als Rechteck-Overlay anzeigen.
+  aus Phase 15) und als Rechteck-Overlay anzeigen.
 
-## Phase 16 — Sättigung
+## Phase 17 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 17 — Synchronbetrieb mehrerer Instanzen
+## Phase 18 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -674,22 +718,22 @@ weiteren Phasen +1. *(Verschoben auf Phase 14 durch User-Entscheide
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 18 — Curves Transformation
+## Phase 19 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 19 — Generalised Hyperbolic Stretch (GHS)
+## Phase 20 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK" und „Abbrechen"; das Funktionsfenster
   schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 20 — Arc-Sinus-Transformation
+## Phase 21 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK" und „Abbrechen";
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 21 — Platesolve
+## Phase 22 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -717,17 +761,17 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 14): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 15): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 15): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 14 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 17 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 16): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 15 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 18 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 16/18–20 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 21) ist
+- **Detail-Specs für Phase 17/18–20 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 22) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
   - *(„Anwenden"-Button direkt links neben OK — umgesetzt 2026-12-27 in Phase 13;

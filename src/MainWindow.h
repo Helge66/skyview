@@ -66,6 +66,10 @@ public:
     static QString versionString();
     static QString aboutText();
     void showAbout();
+    // Phase 14: Hilfe → Handbuch (erster Eintrag) — zeigt manual.md gerendert an.
+    void showManual();
+    static QString manualFilePath();      // installiertes Lieferartefakt, Fallback Repo-Datei (für Tests)
+    static QString licenseFileUrl();      // file://-Link auf die installierte Lizenzdatei
 
     // Phase 9 AG3: Sprachwahl (Einstellungen → Allgemein → Sektion „Sprache“).
     // Default = Systemsprache (Fallback Deutsch); explizite Wahl persistiert (QSettings).

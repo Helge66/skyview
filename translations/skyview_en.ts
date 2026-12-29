@@ -426,6 +426,18 @@
             <translation type="vanished">skyview — image viewer for astronomy images\n\nVersion %1</translation>
         </message>
         <message>
+            <source>Handbuch</source>
+            <translation>Manual</translation>
+        </message>
+        <message>
+            <source>Handbuch nicht gefunden: %1</source>
+            <translation>Manual not found: %1</translation>
+        </message>
+        <message>
+            <source>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\nLizenz: GNU General Public License v3 —\n%2</source>
+            <translation>skyview — image viewer for astronomy images\n\nVersion %1\n\nLicense: GNU General Public License v3 —\n%2</translation>
+        </message>
+        <message>
             <location filename="../src/MainWindow.cpp" line="731" />
             <source>Werkzeuge</source>
             <translation>Tools</translation>

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-29 (Phase 14: Readme und Manual, Branch `feature/2026-12-29-phase14-readme-und-manual`)
+
+- **Handbuch `manual.md` (mission.md Kernprinzip 11, roadmap.md Phase 14,
+  User-Entscheid 2026-12-29):** Kurzbeschreibung und Shortcut-Tabelle aus der
+  README in das neue Dokument `manual.md` (Repo-Root) überführt; README verweist
+  auf das Handbuch. `manual.md` mit Gliederung Allgemein / Oberfläche /
+  Funktionen / Einstellungen / Shortcut-Tabelle — **keine User-Entscheidungen,
+  keine Änderungshistorie** (Anleitung für die aktuelle Version; Versionsbezug
+  über CHANGELOG). Auslieferung als Lieferartefakt: CMake installiert `manual.md`
+  und `LICENSE` nach `share/doc/skyview/`.
+- **Menü Hilfe → „Handbuch" (erster Eintrag):** zeigt die ausgelieferte
+  `manual.md` in einem Dialog gerendert an (`QTextBrowser`/`setMarkdown`);
+  Quelle: `/usr/share/doc/skyview/manual.md`, Fallback Dev-Lauf: Repo-Datei.
+- **Hilfe → „Über skyview":** zusätzlich Lizenz-Hinweis (GPL v3) mit klickbarem
+  `file://`-Link auf `/usr/share/doc/skyview/LICENSE` (RichText).
+- Übersetzungen de/en („Handbuch"/„Manual", Lizenz-Hinweis); Tests
+  `helpMenuManualAndLicense` (erster Hilfe-Eintrag, Lizenz-Link, gerendertes
+  Handbuch). CTest 10/10 grün.
+
 ## 2026-12-29 (CI-Fix macOS: Pixel-Label Sichtbarkeit, Branch `feature/2026-12-29-phase12-bilddateifenster-markieren-loeschen-verschieben`)
 
 - **Fix für GitHub Action `macos-latest` (Qt 6.12.1, arm64):** `tst_mainwindow::pixelValuesOverlay`

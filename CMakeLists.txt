@@ -191,7 +191,9 @@ install(FILES resources/icon.svg
 )
 
 # Dokumentation → /usr/share/doc/skyview/
-install(FILES README.md CHANGELOG.md
+# Phase 14: Handbuch manual.md und Lizenzdatei LICENSE als Lieferartefakte
+# (Hilfe → Handbuch bzw. Lizenz-Link in Hilfe → Über skyview).
+install(FILES README.md CHANGELOG.md manual.md LICENSE
   DESTINATION share/doc/skyview
 )
 

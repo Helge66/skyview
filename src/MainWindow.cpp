@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -24,6 +25,7 @@
 #include <QStyleOption>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTextBrowser>
 #include <QWidgetAction>
 #include <QMessageBox>
 #include <QScrollArea>
@@ -698,6 +700,10 @@ void MainWindow::setupMenuBar()
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
+    // Phase 14 (Kernprinzip 11): „Handbuch" als ERSTER Eintrag im Menü Hilfe.
+    QAction *manualAction = helpMenu->addAction(tr("Handbuch"));
+    manualAction->setObjectName(QStringLiteral("manualAction"));
+    connect(manualAction, &QAction::triggered, this, &MainWindow::showManual);
     QAction *aboutAction = helpMenu->addAction(tr("Über skyview"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
 
@@ -721,13 +727,64 @@ QString MainWindow::versionString()
 
 QString MainWindow::aboutText()
 {
-    return tr("skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1")
-        .arg(versionString());
+    // Phase 14: Lizenz-Hinweis + klickbarer Link auf die Lizenzdatei (Lieferartefakt).
+    return tr("skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\n"
+              "Lizenz: GNU General Public License v3 —\n%2")
+        .arg(versionString())
+        .arg(QStringLiteral("<a href=\"%1\">%1</a>").arg(licenseFileUrl()));
 }
 
 void MainWindow::showAbout()
 {
-    QMessageBox::about(this, tr("Über skyview"), aboutText());
+    // RichText, damit der Lizenz-Link klickbar ist (Phase 14).
+    QMessageBox box(QMessageBox::Information, tr("Über skyview"), aboutText());
+    box.setTextFormat(Qt::RichText);
+    box.setStandardButtons(QMessageBox::Ok);
+    box.exec();
+}
+
+QString MainWindow::licenseFileUrl()
+{
+    // Phase 14: Lizenzdatei als Lieferartefakt (Installationsskripte).
+    return QStringLiteral("file:///usr/share/doc/skyview/LICENSE");
+}
+
+QString MainWindow::manualFilePath()
+{
+    // Phase 14: Quelle des Handbuchs — installiertes Lieferartefakt zuerst,
+    // Fallback im Dev-Lauf: manual.md im Arbeits-/Anwendungsverzeichnis.
+    const QString installed = QStringLiteral("/usr/share/doc/skyview/manual.md");
+    if (QFile::exists(installed))
+        return installed;
+    const QString nextToApp = QCoreApplication::applicationDirPath() + QStringLiteral("/manual.md");
+    if (QFile::exists(nextToApp))
+        return nextToApp;
+    return QStringLiteral("manual.md"); // Dev-Lauf: Repo-Root als CWD
+}
+
+void MainWindow::showManual()
+{
+    // Phase 14 (Kernprinzip 11): Hilfe → Handbuch zeigt die ausgelieferte
+    // manual.md in einem Dialog gerendert an (Markdown via QTextBrowser).
+    const QString path = manualFilePath();
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("manualDialog"));
+    dialog.setWindowTitle(tr("Handbuch"));
+    dialog.resize(720, 600);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *browser = new QTextBrowser(&dialog);
+    browser->setObjectName(QStringLiteral("manualBrowser"));
+    browser->setOpenExternalLinks(false);
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
+        browser->setMarkdown(QString::fromUtf8(file.readAll()));
+    else
+        browser->setMarkdown(tr("Handbuch nicht gefunden: %1").arg(path));
+    layout->addWidget(browser);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
 }
 
 QString MainWindow::openFileFilter()

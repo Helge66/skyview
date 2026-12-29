@@ -1,8 +1,9 @@
 # skyview
 
-Bilddatei-Viewer zur vorwiegend Darstellung von Astronomiebilddateien
-(siehe `specs/mission.md`). Umsetzung in C/C++ mit nativer Qt6-GUI,
-plattformübergreifend für Linux, Windows und macOS (siehe `specs/tech-stack.md`).
+Bilddatei-Viewer zur vorwiegend Darstellung von Astronomiebilddateien.
+**Kurzbeschreibung und Shortcut-Tabelle siehe Handbuch `manual.md`**
+(liegt im Repo-Root und wird als `/usr/share/doc/skyview/manual.md`
+installiert; im Programm unter Hilfe → Handbuch angezeigt).
 
 ## Entwicklung mit KI und Spec-driven Development
 
@@ -141,7 +142,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
 - **Speichern:** Datei → Speichern bzw. Speichern unter…
 - **Bildwechsel im Arbeitsverzeichnis:** Buttons **<** **>** in der Werkzeugleiste
   (zentriert) oder die Shortcuts **←** (Pfeiltaste links) / **→** (Pfeiltaste
-  rechts), mit Wrap-Around; siehe Shortcut-Tabelle unten.
+  rechts), mit Wrap-Around; siehe Handbuch `manual.md`.
 - **Zoom:** stufenlos über das Mausrad; Hineinzoomen durch Ziehen eines
   Auswahlfensters mit **Strg + linker Maustaste** (links nach rechts); Reset
   mit **Strg + linker Maustaste** von rechts nach links. Nach dem Zoom wird die
@@ -151,7 +152,7 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
   den Ausschnitt (Bild folgt der Maus; Loslassen = Ausschnitt bleibt).
 - **Einpassen:** Letterbox (Default) / Pillarbox umschalten — siehe
   Shortcut-Tabelle unten.
-- **Farbkanäle:** RGB / Rot / Grün / Blau — siehe Shortcut-Tabelle unten.
+- **Farbkanäle:** RGB / Rot / Grün / Blau — siehe Handbuch `manual.md`.
 - **Stretch:** Funktionen → Transformation → Histogrammtransformation
   öffnet das MTF-Funktionsfenster (nicht-modal — Anzeigefenster bleibt bedienbar;
   Parameter Schwarzpunkt/Mitteltöne/Weißpunkt mit 6 Nachkommastellen, Live-Vorschau,
@@ -287,40 +288,8 @@ zuschalten → Ergebnis **erst auf ausdrücklichen Wunsch speichern**
 
 ### Shortcut-Tabelle
 
-Zentrale gepflegte Liste aller Shortcutkeys (globale Shortcut-Regel siehe
-`specs/roadmap.md` Querschnitt — Änderungen nur mit User-Zustimmung):
-
-| Funktion | Taste | Hinweis |
-|---|---|---|
-| Farbkanal RGB | Strg+1 | zuvor `1` |
-| Farbkanal Rot | Strg+2 | zuvor `2` |
-| Farbkanal Grün | Strg+3 | zuvor `3` |
-| Farbkanal Blau | Strg+4 | zuvor `4` |
-| Letterbox/Pillarbox umschalten | Strg+L | zuvor `P`, dann Strg+P; seit 2026-12-18 Strg+L, da Strg+P an Pixelanzeige |
-| Datei → Öffnen | Strg+O | |
-| Datei → Speichern | Strg+S | |
-| Datei → Speichern unter | Strg+Alt+S | zuvor Strg+Shift+S; seit 2026-12-18 an Sterne-Detection |
-| Autostretch an/aus | Strg+A | Menü-Hinweis unter Einstellungen → Stretch |
-| Histogramm an/aus | Strg+H | zuvor F2; Änderung 2026-12-18 |
-| Clipping-Overlay an/aus | Strg+C | zuvor F3; Änderung 2026-12-18 |
-| Sterne-Detection an/aus | Strg+Shift+S | User-Entscheid 2026-12-18: zuvor Strg+S — Kollision mit Speichern |
-| Pixelanzeige (Messen) an/aus | Strg+P | zuvor Strg+M; Änderung 2026-12-18 |
-| Bilddatei-Fenster an/aus | Strg+F | Phase 13 AG6; Menü-Hinweis unter Einstellungen → Allgemein → „Bilddateien" |
-| Vorheriges Bild im Arbeitsverzeichnis | ← (Pfeiltaste links) | Phase 13, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des < -Buttons |
-| Nächstes Bild im Arbeitsverzeichnis | → (Pfeiltaste rechts) | Phase 13, User-Entscheid 2026-12-27: genehmigte Ausnahme von der globalen Shortcut-Regel; Hinweis im Tooltip des > -Buttons |
-| Bilddatei in Liste markieren/demarkieren | Strg + linke Maustaste | Phase 12, User-Entscheid 2026-12-28: Toggle auf Dateinamen in der Bilddateiliste |
-| Dateiname unter dem Marker markieren/demarkieren | Strg+M | Phase 12, User-Entscheid 2026-12-28; Korrektur 2026-12-29: Marker (↑/↓, Maus) statt angezeigtes Bild |
-| Markierte Bilddateien löschen | Entf (Löschtaste) | Phase 12, User-Entscheid 2026-12-28: mit Rückfrage |
-| Markierte Bilddateien verschieben | Strg+V | Phase 12, User-Entscheid 2026-12-28: Zielordner-Dialog |
-
-Hinweis (User-Entscheid 2026-12-19): Unter **Einstellungen** tragen nur die
-Sektions-Zeilen einen Shortcut (Strg+A/H/C/P, Strg+Shift+S, Strg+F) — als grauer Hinweis
-**inline rechts direkt hinter der Funktions-Checkbox** sichtbar (bei Sektions-Zeilen
-als graues Label im Zeilen-Widget, da Qt für Widget-Actions keinen Hinweis malt);
-die Untermenüs (Stretch, Overlay)
-und die Einträge Sprachwahl / Werkzeugleiste haben keine eigenen Shortcutkeys.
-Shortcutkeys sind fest im Programm vorgegeben (User-Entscheid 2026-12-19) —
-die aktuelle Belegung steht in dieser Shortcut-Tabelle.
+Die zentrale Shortcut-Tabelle ist in das Handbuch **`manual.md`** überführt
+(siehe dort Abschnitt „Shortcut-Tabelle"; im Programm unter Hilfe → Handbuch).
 
 ## CI
 
@@ -329,6 +298,7 @@ Linux, Windows und macOS.
 
 ## Dokumentation
 
+- `manual.md` — Handbuch/Bedienungsanleitung (wird als `/usr/share/doc/skyview/manual.md` installiert)
 - `CLASS-DIAGRAM.md` — Klassen-/Strukturdiagramm der Anwendung mit Kurzbeschreibung
 - `konzepte/MTF-Transformation.md` — Konzept (Mathematik, Randbedingungen) der MTF-/Histogramm-Transformation
 - `specs/mission.md` — Zweck und Kernprinzipien

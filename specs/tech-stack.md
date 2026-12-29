@@ -64,14 +64,15 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
 
 ### Belegung
 
-Die gepflegte Belegung aller Shortcutkeys steht in der **Shortcut-Tabelle in
-`README.md` (Abschnitt Kurzanleitung)** — dort werden Belegung und Änderungen
+Die gepflegte Belegung aller Shortcutkeys steht in der **Shortcut-Tabelle**
+(ab Phase 14 in `manual.md`, bis dahin `README.md` Abschnitt Kurzanleitung —
+siehe roadmap.md Phase 14) — dort werden Belegung und Änderungen
 eingetragen. Änderungen nur mit User-Zustimmung (globale Shortcut-Regel).
 
 Menü-Hinweise: Jeder Menüpunkt mit Shortcut zeigt diesen grau rechts im Menü
 (Qt-Standard via `QAction::setShortcut`); Toolbar-Buttons zeigen ihn zusätzlich
 im Tooltip. Gilt ab Phase 9 (Menü-Verdrahtung); Quelle der Belegung ist die
-Shortcut-Tabelle in `README.md` (Abschnitt Kurzanleitung).
+Shortcut-Tabelle (ab Phase 14 in `manual.md`, bis dahin `README.md` Abschnitt Kurzanleitung).
 
 Entscheidungsregeln (Rückfrage-Regel, Globale Shortcut-Regel) siehe
 `roadmap.md` Querschnitt — konstruktive Entscheidungen von Tragweite
@@ -133,17 +134,17 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Unit-Tests (Qt Test, CTest) | `tests/tst_*.cpp` | ab Phase 1 (Querschnitt) |
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
 | HQ Mode (High Quality Mode, >16-Bit-Quellen als Float) | liest/speichert `ImageDocument` verlustfrei als `Format_RGBX32FPx4` | 10 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 16 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 18 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 19 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 20 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 17 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 19 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 20 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 21 |
 | Manipulationshistorie (OriginalDocument + History, deterministisches Replay, Menü Funktionen → Historie) | `m_original` ( abgeleitet von `ImageDocument`) + `m_current`/`m_Process`; setzt Dirty-Flag bei Manipulationen | 11 |
 | Bilddateifenster: Markieren, Löschen, Verschieben | Dateiliste im Bilddatei-Fenster (Kernprinzip 9/10) | 12 |
 | Histogramm-/MTF-Verbesserungen (Kammfilter, MTF-Details, Sprachauswahl-Dropdown) | Anzeige/Dialog-Verbesserungen; Kammfilter nur Anzeige | 13 |
-| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 14 |
-| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 14) | 15 |
-| Platesolve | Analyse-Overlay auf `ImageDocument` | 21 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 17 |
+| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 15 |
+| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 15) | 16 |
+| Platesolve | Analyse-Overlay auf `ImageDocument` | 22 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 18 |
 
 ## Datenformate und Persistenz
 
@@ -179,9 +180,9 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
   - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
   - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
     Umsetzung einer neuen Phase. Releases (Minor) werden für die
-    Meilenstein-Phasen 1–6 vergeben (0.1.0–0.6.0); die Phasen 10–17 bündeln
-    erst mit Phase 9 (Menü-Verdrahtung) in einem gemeinsamen Release
-    (User-Entscheid 2026-12-16).
+    Meilenstein-Phasen 1–8 vergeben (0.1.0–0.8.0); die Phasen 9–18 bündeln
+    in einem gemeinsamen Release 0.9.0 (User-Entscheid 2026-12-16, Bereich
+    nach Umnummerierung 2026-12-29 angepasst).
   - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
     neuem Git-Commit.
 - **Anzeige der Versionsnummer:** Die aktuelle SemVer-Version wird in der GUI
