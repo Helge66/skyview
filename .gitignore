@@ -2,6 +2,7 @@ build/
 build-debug/
 build-release/
 out/
+dist/
 .SynologyWorkingDirectory/
 testdata/*-larg*
 *.user
