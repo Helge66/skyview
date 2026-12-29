@@ -1,8 +1,10 @@
 # Handbuch — skyview
 
-Dieses Handbuch beschreibt die **aktuelle Version** von skyview. Änderungen
-an Funktionen und Bedienung werden mit der Programmversionsnummer im
-`CHANGELOG.md` dokumentiert (nicht in diesem Dokument).
+Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.14.0**
+(Version = abgeschlossene Phase, siehe `specs/tech-stack.md` „Versionierung";
+ beim Abschluss einer jeden Phase wird diese Versionsnummer hier angepasst).
+Änderungen an Funktionen und Bedienung werden mit der Programmversionsnummer
+im `CHANGELOG.md` dokumentiert (nicht in diesem Dokument).
 
 ## Allgemein
 
