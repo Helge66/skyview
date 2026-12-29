@@ -11,6 +11,12 @@
 namespace {
 constexpr const char *kFunction = "TiffLoader::load";
 QString tr(const char *s) { return QCoreApplication::translate("TiffLoader", s); }
+
+// Phase 15 AG1: TIFFTAG_CFAPATTERN (33422) ist nicht in allen tiffio.h-Versionen
+// definiert — hier manuell deklarieren.
+#ifndef TIFFTAG_CFAPATTERN
+#define TIFFTAG_CFAPATTERN 33422
+#endif
 } // namespace
 
 std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path, bool hqMode)
@@ -127,6 +133,30 @@ std::unique_ptr<ImageDocument> TiffLoader::load(const QString &path, bool hqMode
     char *desc = nullptr;
     if (TIFFGetField(tif, TIFFTAG_IMAGEDESCRIPTION, &desc) && desc)
         metadata.insert(QStringLiteral("ImageDescription"), QString::fromUtf8(desc));
+    // Phase 15 AG1: PhotometricInterpretation + CFAPattern für Debayer-Erkennung.
+    uint16_t photometric = 0;
+    if (TIFFGetFieldDefaulted(tif, TIFFTAG_PHOTOMETRIC, &photometric))
+        metadata.insert(QStringLiteral("PhotometricInterpretation"), QString::number(photometric));
+    // CFAPattern (TIFFTAG_CFAPATTERN, Byte-Array 4 Werte: 0=R,1=G,2=B) als String.
+    uint16_t cfaCount = 0;
+    uint8_t *cfaPattern = nullptr;
+    if (TIFFGetField(tif, TIFFTAG_CFAPATTERN, &cfaCount, &cfaPattern) && cfaCount >= 4 && cfaPattern) {
+        // Kodierung: 0=R, 1=G, 2=B → z.B. [0,1,1,2] = RGGB
+        auto colorChar = [](uint8_t v) -> QChar {
+            switch (v) {
+            case 0: return QLatin1Char('R');
+            case 1: return QLatin1Char('G');
+            case 2: return QLatin1Char('B');
+            default: return QLatin1Char('?');
+            }
+        };
+        QString patternStr;
+        patternStr += colorChar(cfaPattern[0]);
+        patternStr += colorChar(cfaPattern[1]);
+        patternStr += colorChar(cfaPattern[2]);
+        patternStr += colorChar(cfaPattern[3]);
+        metadata.insert(QStringLiteral("CFAPattern"), patternStr);
+    }
     TIFFClose(tif);
 
     return std::make_unique<ImageDocument>(image, metadata, path);

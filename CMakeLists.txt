@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.14.0 LANGUAGES CXX)
+project(skyview VERSION 0.15.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -92,6 +92,8 @@ add_library(skyview_core STATIC
   src/Histogram.h
   src/HistogramWidget.cpp
   src/HistogramWidget.h
+  src/Debayer.cpp
+  src/Debayer.h
   src/SkyviewError.h
 )
 target_link_libraries(skyview_core PUBLIC
@@ -210,7 +212,7 @@ if(UNIX AND NOT APPLE)
 
   # Paket-Metadaten (erscheinen in dpkg -I / apt show)
   set(CPACK_PACKAGE_NAME "skyview")
-  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.14.0 aus project(...)
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.15.0 aus project(...)
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
     "Astronomy image viewer (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)")
   set(CPACK_PACKAGE_DESCRIPTION

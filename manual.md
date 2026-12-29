@@ -72,7 +72,9 @@ plattformübergreifend für **Linux, Windows und macOS**.
 
 - **Allgemein:** Sprache (Deutsch/Englisch, Default Systemsprache),
   Bilddatei-Fenster (anzeigen, Breite), Werkzeugleiste (einzelne Buttons
-  ein-/ausblenden), HQ Mode (an/aus).
+  ein-/ausblenden), HQ Mode (an/aus), **Debayer** (Autodebayering an/aus
+  mit Strg+B, Pattern [Auto, RGGB, BGGR, GBRG, GRBG], Algorithmus
+  [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer]).
 - **Stretch:** Autostretch an/aus (Strg+A) und „Link" (verkettet an/aus).
 - **Overlay:** Histogramm (sichtbar Strg+H, log, 16Bit, Kammfilter,
   Helligkeitsstufen, Höhe), Clipping (sichtbar Strg+C, Schwarz-/Weißpunkt),
@@ -105,6 +107,16 @@ Zentrale Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Dateiname unter dem Marker markieren/demarkieren | Strg+M |
 | Markierte Bilddateien löschen | Entf (Löschtaste) |
 | Markierte Bilddateien verschieben | Strg+V |
+| Debayer an/aus (Bayer-Rohbild entmosaikieren) | Strg+B |
+
+**Debayer (Phase 15):** Beim Einlesen wird anhand Dateityp und Metadaten
+erkannt, ob ein Bild debayer-fähig ist (Mono-Rohdaten mit Bayer-Muster, z. B.
+FITS/XISF mit `BAYERPAT`, TIFF mit CFA). Der Toolbar-Toggle **B** (Strg+B)
+schaltet das Entmosaikieren um — ausgegraut, wenn das Bild bereits RGB ist.
+Pattern (Auto aus den Metadaten oder manuell) und Algorithmus sind unter
+Einstellungen → Allgemein → Debayer wählbar. Debayer ist **keine
+Manipulation**: es setzt kein Dirty-Flag und löst keine Speicher-Rückfrage
+aus; beim Deaktivieren wird das Bild aus der Historie zurückgebaut.
 
 Unter **Einstellungen** tragen nur die Sektions-Zeilen einen Shortcut — als
 grauer Hinweis inline rechts direkt hinter der Funktions-Checkbox sichtbar.

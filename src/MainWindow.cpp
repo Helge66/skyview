@@ -49,6 +49,7 @@
 #include "IImageLoader.h"
 #include "ImageDocument.h"
 #include "ImageIO.h"
+#include "Debayer.h"
 #include "ImageView.h"
 #include "MtfStretch.h"
 #include "SkyviewError.h"
@@ -297,6 +298,12 @@ MainWindow::MainWindow(QWidget *parent)
         m_hqMode = settings.value(QStringLiteral("hqmode/enabled"), false).toBool(); // Phase 10 AG1, Default aus
         m_filePanelVisible = settings.value(QStringLiteral("filepanel/visible"), false).toBool(); // Phase 12 AG6, Default aus (persistierte Checkbox in Sektion „Bilddateien“)
         m_filePanelWidth = qBound(120, settings.value(QStringLiteral("filepanel/width"), 200).toInt(), 480); // Phase 12 AG6: Vorgabe beim Öffnen
+        // Phase 15 AG3: Debayer-Einstellungen (Default: aus / Auto / RCD)
+        m_debayerEnabled = settings.value(QStringLiteral("debayer/enabled"), false).toBool();
+        m_debayerPattern = qBound(0, settings.value(QStringLiteral("debayer/pattern"), 0).toInt(), 4);
+        m_debayerAlgorithm = qBound(0, settings.value(QStringLiteral("debayer/algorithm"), 0).toInt(),
+                                    int(Debayer::algorithms().size()) - 1);
+        m_debayerActive = m_debayerEnabled; // Phase 15 AG4: Startwert aus persistierter Menü-Einstellung
     }
 
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts im Splitter (in X änderbar).
@@ -527,6 +534,60 @@ void MainWindow::setupMenuBar()
             [this](bool on) { setFilePanelVisible(on, /*persist=*/true); });
     connect(m_filePanelWidthSpin, &QSpinBox::valueChanged, this,
             [this](int px) { setFilePanelWidth(px, /*persist=*/true); });
+    // Phase 15 AG3: Sektion „Debayer" in Einstellungen → Allgemein (nach „Bilddateien").
+    // Checkbox Autodebayering an/aus (Default aus) + Dropdowns Pattern + Algorithmus,
+    // persistiert via QSettings (debayer/enabled, debayer/pattern, debayer/algorithm).
+    generalMenu->addSeparator();
+    menuHeading(generalMenu, tr("Debayer"));
+    auto *debayerRow = new QWidget(generalMenu);
+    auto *debayerLayout = new QVBoxLayout(debayerRow);
+    debayerLayout->setContentsMargins(6, 4, 6, 4);
+    // Zeile 1: Checkbox Autodebayering an/aus + grauer Shortcut-Hinweis Strg+B
+    m_debayerCheck = new QCheckBox(tr("Autodebayering an/aus"), debayerRow);
+    m_debayerCheck->setObjectName(QStringLiteral("debayerCheck"));
+    m_debayerCheck->setChecked(m_debayerEnabled); // Default aus, persistiert
+    addShortcutHintBesideCheckBox(debayerLayout, m_debayerCheck, debayerRow,
+                                  QKeySequence(Qt::CTRL | Qt::Key_B)); // grau rechts (Strg+B)
+    // Zeile 2: Pattern-Dropdown [Auto, RGGB, BGGR, GBRG, GRBG]
+    auto *patternRow = new QHBoxLayout();
+    patternRow->setContentsMargins(0, 0, 0, 0);
+    patternRow->addWidget(new QLabel(tr("Pattern"), debayerRow));
+    m_debayerPatternCombo = new QComboBox(debayerRow);
+    m_debayerPatternCombo->setObjectName(QStringLiteral("debayerPatternCombo"));
+    m_debayerPatternCombo->addItem(tr("Auto"), 0);
+    m_debayerPatternCombo->addItem(QStringLiteral("RGGB"), 1);
+    m_debayerPatternCombo->addItem(QStringLiteral("BGGR"), 2);
+    m_debayerPatternCombo->addItem(QStringLiteral("GBRG"), 3);
+    m_debayerPatternCombo->addItem(QStringLiteral("GRBG"), 4);
+    m_debayerPatternCombo->setCurrentIndex(m_debayerPattern);
+    patternRow->addWidget(m_debayerPatternCombo);
+    patternRow->addStretch(1);
+    debayerLayout->addLayout(patternRow);
+    // Zeile 3: Algorithmus-Dropdown [RCD (Default), VNG4, …, Fast Debayer]
+    auto *algoRow = new QHBoxLayout();
+    algoRow->setContentsMargins(0, 0, 0, 0);
+    algoRow->addWidget(new QLabel(tr("Algorithmus"), debayerRow));
+    m_debayerAlgorithmCombo = new QComboBox(debayerRow);
+    m_debayerAlgorithmCombo->setObjectName(QStringLiteral("debayerAlgorithmCombo"));
+    for (Debayer::Algorithm a : Debayer::algorithms())
+        m_debayerAlgorithmCombo->addItem(Debayer::algorithmName(a), int(a));
+    m_debayerAlgorithmCombo->setCurrentIndex(m_debayerAlgorithm);
+    algoRow->addWidget(m_debayerAlgorithmCombo);
+    algoRow->addStretch(1);
+    debayerLayout->addLayout(algoRow);
+    auto *debayerAction = new QWidgetAction(generalMenu);
+    debayerAction->setDefaultWidget(debayerRow);
+    debayerAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_B)); // fensterweiter Shortcut Strg+B (AG4)
+    generalMenu->addAction(debayerAction);
+    connect(m_debayerCheck, &QCheckBox::toggled, this,
+            [this](bool on) { setDebayerEnabled(on, /*persist=*/true); });
+    connect(m_debayerPatternCombo, &QComboBox::currentIndexChanged, this,
+            [this](int index) { setDebayerPattern(index, /*persist=*/true); });
+    connect(m_debayerAlgorithmCombo, &QComboBox::currentIndexChanged, this,
+            [this](int index) { setDebayerAlgorithm(index, /*persist=*/true); });
+    // Strg+B: Toolbar-Toggle feuern (nicht persistiert, User-Entscheid 2026-12-19 analog andere Toggles)
+    connect(debayerAction, &QAction::triggered, this,
+            [this] { setDebayerActive(!m_debayerActive); });
     // Phase 9 AG4: Sektion „Werkzeugleiste“ (Sichtbarkeit einzelner Toolbar-Buttons) —
     // darin persistierte Checkbox für die ANZEIGE des 📁-Toggle-Buttons (toolbar/filePanel).
     setupToolbarVisibilitySection(generalMenu);
@@ -905,6 +966,7 @@ void MainWindow::setupToolbarVisibilitySection(QMenu *generalMenu)
     addCheck(tr("Bildwechsel (< >)"), QStringLiteral("imageNav")); // beide Buttons gemeinsam
     addCheck(tr("Werkzeugmenü (🖌)"), QStringLiteral("toolsMenu"));
     addCheck(tr("Bilddatei-Fenster (📁)"), QStringLiteral("filePanel")); // Phase 12 AG6: steuert die ANZEIGE des 📁-Toggle-Buttons in der Werkzeugleiste (Default sichtbar)
+    addCheck(tr("Debayer (B)"), QStringLiteral("debayer")); // Phase 15 AG4: steuert die ANZEIGE des B-Toggle-Buttons (Default sichtbar)
     // KEINE Pixelanzeige-Checkbox hier (User-Entscheid 2026-12-19): redundant zu
     // Einstellungen → Overlay → Sektion „Messen“ (Checkbox „Pixel“ steuert die Anzeige).
     auto *rowAction = new QWidgetAction(generalMenu);
@@ -973,6 +1035,15 @@ void MainWindow::setupToolBar()
     m_filePanelBtn->setToolTip(tr("Bilddatei-Fenster an/aus (Strg+F)"));
     // Phase 12 AG6: Sichtbarkeit des Toggle-Buttons über Sektion „Werkzeugleiste“ steuerbar
     m_toolVisActions[QStringLiteral("filePanel")] = { m_toolBar->addWidget(m_filePanelBtn) };
+
+    // Phase 15 AG4: Debayer-Toggle-Button „B" (Strg+B), nicht-persistentes Umschalten;
+    // ausgegraut, wenn kein Debayering möglich (updateDebayerButtonState bei Bildwechsel).
+    m_debayerBtn = new QPushButton(QStringLiteral("B"), m_toolBar);
+    m_debayerBtn->setObjectName(QStringLiteral("debayerBtn"));
+    m_debayerBtn->setCheckable(true);
+    m_debayerBtn->setChecked(m_debayerActive); // Startwert aus persistierter Menü-Einstellung
+    m_debayerBtn->setToolTip(tr("Debayer an/aus (Strg+B)"));
+    m_toolVisActions[QStringLiteral("debayer")] = { m_toolBar->addWidget(m_debayerBtn) };
 
     // Zentriert: Bildwechsel < > (Funktion in AG3)
     auto *leftStretch = new QWidget(m_toolBar);
@@ -1077,6 +1148,8 @@ void MainWindow::setupToolBar()
     connect(m_starsBtn, &QPushButton::toggled, this, [this](bool on) { setStarsVisible(on); });
     connect(m_filePanelBtn, &QPushButton::toggled, this,
             [this](bool on) { setFilePanelVisible(on, /*persist=*/false); }); // Button nicht persistiert (User-Entscheid 2026-12-19)
+    // Phase 15 AG4: Debayer-Toolbar-Toggle — nicht persistiert (analog andere Toggles)
+    connect(m_debayerBtn, &QPushButton::toggled, this, [this](bool on) { setDebayerActive(on); });
     connect(m_prevBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(-1); });
     connect(m_nextBtn, &QPushButton::clicked, this, [this] { loadAdjacentImage(+1); });
     // Phase 12 (User-Entscheid 2026-12-27): Shortcuts ← / → feuern die Toolbar-Actions
@@ -1438,6 +1511,13 @@ bool MainWindow::openFile(const QString &path)
     m_view->setOriginalImage(m_original->image()); // Clipping-Overlay wertet das Original aus (2026-12-17)
     m_view->setDocument(m_current.get());
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
+    updateDebayerButtonState(); // Phase 15 AG4: Debayer-Button ausgrauen, wenn nicht möglich
+    // Phase 15 AG5: Autodebayering — wenn in den Einstellungen aktiv und das
+    // geladene Bild debayer-fähig ist, wird sofort debayert (kein Dirty-Flag).
+    if (m_debayerEnabled && m_current && m_current->debayerInfo().possible)
+        setDebayerActive(true);
+    else if (m_current)
+        m_view->replaceDocument(m_current.get());
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel des Arbeitsverzeichnisses
@@ -1937,6 +2017,171 @@ void MainWindow::setHqMode(bool on, bool persist)
         const QSignalBlocker blocker(m_hqModeCheck);
         m_hqModeCheck->setChecked(on);
     }
+}
+
+// ─── Phase 15 AG3/AG4: Debayer-Einstellungen + Toolbar-Toggle ───
+
+void MainWindow::setDebayerEnabled(bool on, bool persist)
+{
+    // Phase 15 AG3: Menü-Checkbox Autodebayering an/aus (Default aus).
+    // Persistiert debayer/enabled; Startwert des Toolbar-Toggles (AG4).
+    m_debayerEnabled = on;
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("debayer/enabled"), on);
+    }
+    if (m_debayerCheck && m_debayerCheck->isChecked() != on) {
+        const QSignalBlocker blocker(m_debayerCheck);
+        m_debayerCheck->setChecked(on);
+    }
+}
+
+void MainWindow::setDebayerPattern(int index, bool persist)
+{
+    // Phase 15 AG3: Dropdown Pattern (0=Auto, 1=RGGB, 2=BGGR, 3=GBRG, 4=GRBG).
+    m_debayerPattern = qBound(0, index, 4);
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("debayer/pattern"), m_debayerPattern);
+    }
+    if (m_debayerPatternCombo && m_debayerPatternCombo->currentIndex() != m_debayerPattern) {
+        const QSignalBlocker blocker(m_debayerPatternCombo);
+        m_debayerPatternCombo->setCurrentIndex(m_debayerPattern);
+    }
+}
+
+void MainWindow::setDebayerAlgorithm(int index, bool persist)
+{
+    // Phase 15 AG3: Dropdown Algorithmus (Index in Debayer::algorithms(), Default RCD=0).
+    const int maxIdx = int(Debayer::algorithms().size()) - 1;
+    m_debayerAlgorithm = qBound(0, index, maxIdx);
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("debayer/algorithm"), m_debayerAlgorithm);
+    }
+    if (m_debayerAlgorithmCombo && m_debayerAlgorithmCombo->currentIndex() != m_debayerAlgorithm) {
+        const QSignalBlocker blocker(m_debayerAlgorithmCombo);
+        m_debayerAlgorithmCombo->setCurrentIndex(m_debayerAlgorithm);
+    }
+}
+
+// Phase 15 AG5: Hilfsfunktion — ist am Ende der History bereits ein Debayer-Eintrag?
+static bool lastHistoryIsDebayer(const OriginalDocument *orig)
+{
+    return orig && !orig->history().isEmpty()
+           && orig->history().last().type == Manipulation::Type::Debayer;
+}
+
+// Phase 15 AG5: Index des letzten Debayer-Eintrags in der History (-1 = keiner).
+static int lastDebayerIndex(const OriginalDocument *orig)
+{
+    if (!orig)
+        return -1;
+    const auto &h = orig->history();
+    for (int i = h.size() - 1; i >= 0; --i)
+        if (h.at(i).type == Manipulation::Type::Debayer)
+            return i;
+    return -1;
+}
+
+// Phase 15 AG5: Effektives Pattern — Auto löst sich aus den Metadaten (debayerInfo),
+// manuelle Auswahl (m_debayerPattern 1..4) überschreibt Auto.
+BayerPattern MainWindow::effectiveDebayerPattern() const
+{
+    if (m_debayerPattern >= 1 && m_debayerPattern <= 4) {
+        static const BayerPattern map[] = {BayerPattern::None, BayerPattern::RGGB,
+                                            BayerPattern::BGGR, BayerPattern::GBRG,
+                                            BayerPattern::GRBG};
+        return map[m_debayerPattern];
+    }
+    // Auto: aus den erkannten Metadaten
+    if (m_current && m_current->debayerInfo().pattern != BayerPattern::None)
+        return m_current->debayerInfo().pattern;
+    return BayerPattern::RGGB; // Fallback
+}
+
+void MainWindow::setDebayerActive(bool on)
+{
+    // Phase 15 AG4/AG5: Toolbar-Toggle Debayer/Nicht-Debayer — NICHT persistiert
+    // (analog andere Toolbar-Toggles, User-Entscheid 2026-12-19).
+    // Ausgegraut, wenn kein Debayering möglich — Toggle dann wirkungslos.
+    if (m_debayerBtn && !m_debayerBtn->isEnabled())
+        on = false;
+    if (on == m_debayerActive)
+        return; // keine Änderung
+    if (!m_current || !m_original || !m_current->debayerInfo().possible) {
+        m_debayerActive = false;
+        if (m_debayerBtn && m_debayerBtn->isChecked()) {
+            const QSignalBlocker blocker(m_debayerBtn);
+            m_debayerBtn->setChecked(false);
+        }
+        return;
+    }
+
+    BusyCursor busy; // Debayer kann bei großen Bildern dauern
+    m_debayerActive = on;
+    if (m_debayerBtn && m_debayerBtn->isChecked() != on) {
+        const QSignalBlocker blocker(m_debayerBtn);
+        m_debayerBtn->setChecked(on);
+    }
+
+    try {
+        if (on) {
+            // Debayer-Eintrag an die History anhängen (deterministisches Replay,
+            // Kernprinzip 7) und m_current per Replay neu erzeugen.
+            // KEIN Dirty-Flag — Debayer ist keine Manipulation (Kernprinzip 12/2).
+            if (!lastHistoryIsDebayer(m_original.get())) {
+                Manipulation m;
+                m.type = Manipulation::Type::Debayer;
+                m.debayerAlgoIndex = m_debayerAlgorithm;
+                m.debayerPattern = effectiveDebayerPattern();
+                m_original->append(m);
+            }
+            m_current->setImage(m_original->replay());
+            // Dirty-Flag NICHT setzen — nur echte Manipulationen setzen es.
+        } else {
+            // Deaktivierung: m_current aus m_original bis VOR den Stand des
+            // zuletzt ausgeführten Debayering wieder aufbauen (Replay ohne den
+            // Debayer-Eintrag; Kernprinzip 7/12).
+            const int idx = lastDebayerIndex(m_original.get());
+            if (idx >= 0)
+                m_original->truncateHistory(idx);
+            m_current->setImage(m_original->replay());
+        }
+    } catch (const SkyviewError &error) {
+        ErrorDialog::show(this, error);
+        m_debayerActive = !on; // Rückgängig
+        if (m_debayerBtn && m_debayerBtn->isChecked() != m_debayerActive) {
+            const QSignalBlocker blocker(m_debayerBtn);
+            m_debayerBtn->setChecked(m_debayerActive);
+        }
+        return;
+    }
+
+    // Phase 15 AG5: während einer Manipulation (MTF-Dialog offen) auch m_process
+    // auf den neuen Stand bringen: Debayer anwenden bzw. zurückbauen.
+    if (m_Process && m_stretchDialog) {
+        m_Process->setImage(m_current->image());
+        m_mtfBase = m_Process->image();
+        m_view->replaceDocument(m_Process.get());
+        m_stretchDialog->setPreviewImage(m_Process->image());
+    } else if (m_current) {
+        m_view->replaceDocument(m_current.get());
+    }
+    refreshView();
+    scheduleHistogramUpdate();
+}
+
+void MainWindow::updateDebayerButtonState()
+{
+    // Phase 15 AG4: Debayer-Toolbar-Button ausgrauen, wenn kein Debayering möglich
+    // (kein Bild geladen oder bereits RGB / keine Mosaik-Information).
+    if (!m_debayerBtn)
+        return;
+    const bool possible = m_current && m_current->debayerInfo().possible;
+    m_debayerBtn->setEnabled(possible);
+    if (!possible && m_debayerActive)
+        setDebayerActive(false);
 }
 
 void MainWindow::updateHqBadge()

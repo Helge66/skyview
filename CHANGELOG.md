@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-29 (Phase 15 abgeschlossen: Debayering, Branch `feature/2026-12-29-phase15-debayering`)
+
+- **Debayering (Kernprinzip 12):** Beim Einlesen wird anhand Dateityp +
+  Metadaten erkannt, ob ein Bild debayer-fähig ist (FITS/XISF `BAYERPAT`/
+  `CFAPATTERN`/`COLORTYP`, TIFF `PhotometricInterpretation`=CFA, ARW via
+  libraw `filters`; JPG/PNG/BMP/HEIF = RGB). Ergebnis als `DebayerInfo`
+  (`possible`/`pattern`) im `ImageDocument`.
+- **9 Demosaic-Algorithmen** (RCD Default, VNG4, AMAZE, AHD, DCB, HPHD,
+  IGV, LMMSE, Fast Debayer) in `src/Debayer.*` — intern float-Puffer [0,1],
+  Ausgabe RGBX64 (16-Bit) oder RGBX32FPx4 (HQ-Float).
+- **Einstellungen → Allgemein → Sektion „Debayer":** Autodebayering an/aus
+  (Default aus) + Pattern [Auto, RGGB, BGGR, GBRG, GRBG] + Algorithmus,
+  persistiert via QSettings.
+- **Toolbar-Toggle „B" (Strg+B):** nicht-persistentes Umschalten, ausgegraut
+  wenn kein Debayering möglich; Startwert aus Menü-Einstellung.
+- **Manipulationshistorie (AG5):** Debayer als `Manipulation::Type::Debayer`
+  in der History — deterministisches Replay; **kein Dirty-Flag, keine
+  Speicher-Rückfrage** (Kernprinzip 12/2); während Manipulation wird auch
+  `m_process` debayert/zurückgebaut.
+- **Tests:** `tst_debayerinfo` (Erkennung), `tst_debayer` (9 Algorithmen,
+  Kantenfälle 2×2/1×N/N×1, R/G/B-Konsistenz, FPx4), `debayerAg3Ag4`/`debayerAg5`
+  in `tst_mainwindow` (UI, Persistierung, Historie, kein Dirty-Flag).
+- **Testbilder:** `testdata/test-linear-rgb.fits` (RGB), `testdata/linear-ndb-16i.fits`
+  (non-debayered, BAYERPAT=RGGB).
+- **Version 0.15.0** (Phasenabschluss-Regel: Minor = Phasennummer).
+
 ## 2026-12-29 (Windows-Installer: manual.md/LICENSE als Lieferartefakte, Branch `main`)
 
 - **Phase-14-Nachzug `packaging-win/build-installer.ps1`:** Der Windows-Installer

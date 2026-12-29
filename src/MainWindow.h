@@ -100,6 +100,19 @@ public:
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests
+    // Phase 15 AG3/AG4: Debayer-Einstellungen (Einstellungen → Allgemein → Sektion „Debayer")
+    // + Toolbar-Toggle (Strg+B). Menü-Einstellungen persistiert via QSettings;
+    // Toolbar-Toggle nicht-persistent (Startwert aus Menü-Einstellung).
+    void setDebayerEnabled(bool on, bool persist = true);   // Menü-Checkbox Autodebayering an/aus
+    bool debayerEnabled() const { return m_debayerEnabled; } // für Tests
+    void setDebayerPattern(int index, bool persist = true);  // Dropdown Pattern (0=Auto, 1=RGGB, …)
+    int debayerPattern() const { return m_debayerPattern; } // für Tests
+    void setDebayerAlgorithm(int index, bool persist = true); // Dropdown Algorithmus (Index in Debayer::algorithms())
+    int debayerAlgorithm() const { return m_debayerAlgorithm; } // für Tests
+    void setDebayerActive(bool on);                          // Toolbar-Toggle (nicht persistiert)
+    bool debayerActive() const { return m_debayerActive; }   // für Tests
+    void updateDebayerButtonState();                         // ausgrauen, wenn kein Debayering möglich
+    BayerPattern effectiveDebayerPattern() const;            // Phase 15 AG5: Auto→Metadaten, manuell überschreibt
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts (Einstellungen → Allgemein,
     // Toolbar-Toggle, Strg+F); Default aus, persistiert via QSettings filepanel/visible.
     void setFilePanelVisible(bool on, bool persist = true);
@@ -245,6 +258,15 @@ private:
     FilePanelWidget *m_filePanel = nullptr;   // Panel rechts im Zentral-Widget
     QSplitter *m_splitter = nullptr;           // teilt linke Spalte / Panel (X-Größe änderbar)
     QPushButton *m_filePanelBtn = nullptr;    // Toolbar-Toggle 📁 (nur Sitzung, nicht persistiert; Anzeige des Buttons persistiert über Sektion „Werkzeugleiste“)
+    // Phase 15 AG4: Toolbar-Toggle Debayer (Strg+B, nicht persistiert)
+    QPushButton *m_debayerBtn = nullptr;
+    QCheckBox *m_debayerCheck = nullptr;       // Phase 15 AG3: Checkbox Autodebayering (persistiert)
+    QComboBox *m_debayerPatternCombo = nullptr; // Phase 15 AG3: Dropdown Pattern (persistiert)
+    QComboBox *m_debayerAlgorithmCombo = nullptr; // Phase 15 AG3: Dropdown Algorithmus (persistiert)
+    bool m_debayerEnabled = false;             // Phase 15 AG3: Default aus (persistiert debayer/enabled)
+    int m_debayerPattern = 0;                  // Phase 15 AG3: 0=Auto, 1=RGGB, 2=BGGR, 3=GBRG, 4=GRBG (persistiert debayer/pattern)
+    int m_debayerAlgorithm = 0;                // Phase 15 AG3: Index in Debayer::algorithms(), Default RCD (persistiert debayer/algorithm)
+    bool m_debayerActive = false;              // Phase 15 AG4: Toolbar-Toggle-State (nicht persistiert; Start = Menü-Einstellung)
     QCheckBox *m_filePanelCheck = nullptr;   // Einstellungen → Allgemein → Sektion „Bilddateien“: an/aus (persistiert filepanel/visible)
     QSpinBox *m_filePanelWidthSpin = nullptr; // Einstellungen → Allgemein → Sektion „Bilddateien“: Breite (persistiert filepanel/width)
     bool m_filePanelVisible = false;           // Default aus (persistiert QSettings filepanel/visible)

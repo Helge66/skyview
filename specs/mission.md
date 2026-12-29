@@ -161,6 +161,26 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    skyview"** nennt die **Lizenz** und verlinkt die **Lizenzdatei** (Lieferartefakt
    der Installationsskripte).
 
+12. **Debayering (User-Entscheid 2026-12-29, Details in roadmap.md Phase 15):**
+   Beim Einlesen wird anhand **Dateityp und Metadaten** erkannt, ob ein Bild
+   bereits debayered ist (RGB) oder debayert werden kann (Mono-Rohdaten mit
+   Bayer-/CFA-Muster). **Autodebayering** ist einstellbar unter
+   **Einstellungen → Allgemein → Sektion „Debayer"** (Checkbox An/Aus, Default
+   aus, + Dropdowns Pattern [Auto, RGGB, BGGR, GBRG, GRBG] und Algorithmus
+   [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer],
+   persistiert via QSettings; User-Entscheid 2026-12-29 (2.)); zusätzlich gibt
+   es einen **nicht-persistenten Toggle-Button in
+   der Werkzeugleiste** (Shortcut **Strg+B**), der ausgegraut ist, wenn kein
+   Debayering möglich ist. **Debayering ist keine Manipulation** (analog
+   Autostretch, Kernprinzip 2): es setzt **kein Dirty-Flag** und löst beim
+   Bildwechsel **keine Speicher-Rückfrage** aus. Debayer wird auf dem
+   aktuellen Bild **`m_current`** ausgeführt; wird es deaktiviert, wird
+   `m_current` aus der Änderungshistorie (`m_original`) bis vor den Stand des
+   zuletzt ausgeführten Debayering wieder aufgebaut. Während einer laufenden
+   Manipulation wird Debayer auf **`m_process`** angewendet (aktiviert →
+   debayern; deaktiviert → aus `m_original` bis vor dem letzten Debayering
+   aufbauen), sofern die Voraussetzungen für Debayering gegeben sind.
+
 ## Erfolg sieht so aus
 
 Der User öffnet ein Astronomiebild, bearbeitet es temporär mit den

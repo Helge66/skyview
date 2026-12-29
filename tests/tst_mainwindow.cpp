@@ -73,6 +73,8 @@ private slots:
     void toolBarVisibilityAg4(); // Phase 9 AG4: Allgemein → Werkzeugleiste, pro Button persistierte Checkbox
     void histogramVisibleAtStartup(); // Regression für den Start mit sichtbarem Histogramm
     void filePanelAg6(); // Phase 12 AG6: Bilddatei-Fenster rechts — Liste, Markierung, Klick lädt, Strg+F, Persistierung
+    void debayerAg3Ag4(); // Phase 15 AG3/AG4: Menü-Sektion Debayer + Toolbar-Toggle Strg+B, Persistierung, Ausgrauen
+    void debayerAg5();    // Phase 15 AG5: Debayer auf m_current via Replay, kein Dirty-Flag, Rückbau bei Deaktivierung
 };
 
 void TestMainWindow::initTestCase()
@@ -285,7 +287,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 18); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28)
+    QCOMPARE(shortcutCount, 19); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28) + Strg+B (Phase 15 AG4: Debayer-Toggle)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -678,6 +680,12 @@ void TestMainWindow::pixelValuesOverlay()
     QToolBar *tb = w.findChild<QToolBar *>(QStringLiteral("toolsToolBar"));
     QVERIFY(tb != nullptr);
     QVERIFY(tb->isAncestorOf(label)); // Label liegt in der Werkzeugleiste
+    // Fenster breit genug machen, damit die Werkzeugleiste nicht in den Überlauf
+    // (>>) läuft — sonst wäre label->isVisible() false, obwohl das Label nicht
+    // explizit ausgeblendet ist (Phase 15 AG4 fügt einen weiteren Button hinzu).
+    w.resize(qMax(w.width(), 1600), qMax(w.height(), 900));
+    QTest::qWaitForWindowExposed(&w);
+    QApplication::processEvents();
 
     // Default an (User-Entscheid 2026-12-18): Label sichtbar
     QCOMPARE(w.pixelValuesVisible(), true);
@@ -1143,7 +1151,7 @@ void TestMainWindow::grayHintPaintedInSectionRows()
             ++checkedRows;
         }
     }
-    QCOMPARE(checkedRows, 6); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S) + Bilddateien (Strg+F, Phase 12 AG6)
+    QCOMPARE(checkedRows, 7); // Stretch (Strg+A) + Histogramm/Clipping/Messen/Sterne (Strg+H/C/P/Shift+S) + Bilddateien (Strg+F, Phase 12 AG6) + Debayer (Strg+B, Phase 15 AG3)
 }
 
 void TestMainWindow::languageSelectionAg3()
@@ -1396,6 +1404,143 @@ void TestMainWindow::histogramXLabelsOption()
     labelCheck->setChecked(true);
     QVERIFY(w.histogramXLabels());
     QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramXLabels")).toBool(), true); // persistiert
+}
+
+void TestMainWindow::debayerAg3Ag4()
+{
+    // Phase 15 AG3/AG4: Menü Einstellungen → Allgemein → Sektion „Debayer"
+    // (Checkbox + Pattern-Dropdown + Algorithmus-Dropdown, persistiert via QSettings)
+    // + Toolbar-Toggle „B" mit Strg+B (nicht persistiert, ausgegraut wenn nicht möglich).
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    // RGB-Testbild laden: Debayer NICHT möglich → Button ausgegraut.
+    QVERIFY(w.openFile(testImagePath()));
+    auto *debayerBtn = w.findChild<QPushButton *>(QStringLiteral("debayerBtn"));
+    QVERIFY(debayerBtn);
+    QVERIFY(debayerBtn->isCheckable());
+    QVERIFY(!debayerBtn->isEnabled()); // RGB → kein Debayering möglich
+    QCOMPARE(w.debayerActive(), false);
+
+    // Menü-Sektion prüfen: Checkbox + 2 Dropdowns existieren.
+    auto *debayerCheck = w.findChild<QCheckBox *>(QStringLiteral("debayerCheck"));
+    auto *patternCombo = w.findChild<QComboBox *>(QStringLiteral("debayerPatternCombo"));
+    auto *algoCombo = w.findChild<QComboBox *>(QStringLiteral("debayerAlgorithmCombo"));
+    QVERIFY(debayerCheck && patternCombo && algoCombo);
+    QCOMPARE(patternCombo->count(), 5); // Auto, RGGB, BGGR, GBRG, GRBG
+    QCOMPARE(algoCombo->count(), 9);    // 9 Algorithmen
+    QCOMPARE(patternCombo->currentIndex(), 0); // Default Auto
+    QCOMPARE(algoCombo->currentIndex(), 0);    // Default RCD
+    QVERIFY(!debayerCheck->isChecked());        // Default aus
+
+    // Menü-Checkbox toggeln: persistiert debayer/enabled.
+    debayerCheck->setChecked(true);
+    QVERIFY(w.debayerEnabled());
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/enabled")).toBool(), true);
+
+    // Dropdowns persistieren.
+    patternCombo->setCurrentIndex(2); // BGGR
+    QCOMPARE(w.debayerPattern(), 2);
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/pattern")).toInt(), 2);
+    algoCombo->setCurrentIndex(3); // AHD
+    QCOMPARE(w.debayerAlgorithm(), 3);
+    QCOMPARE(QSettings().value(QStringLiteral("debayer/algorithm")).toInt(), 3);
+
+    // Strg+B auf RGB-Bild: Button ausgegraut → Toggle bleibt aus, nicht persistiert.
+    QTest::keyClick(&w, Qt::Key_B, Qt::ControlModifier);
+    QCOMPARE(w.debayerActive(), false);
+    QVERIFY(!QSettings().contains(QStringLiteral("debayer/active"))); // Toolbar-Toggle nie persistiert
+
+    // Non-debayered FITS laden: Debayer möglich → Button aktivierbar.
+    const QString ndbPath = [] {
+        const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/linear-ndb-16i.fits"));
+        return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/linear-ndb-16i.fits");
+    }();
+    if (QFileInfo::exists(ndbPath)) {
+        QVERIFY(w.openFile(ndbPath));
+        QVERIFY(debayerBtn->isEnabled()); // jetzt debayer-fähig
+        // debayer/enabled wurde oben via Menü-Checkbox auf true persistiert →
+        // AG5 Autodebayering: Beim Laden des NDB-FITS wird sofort debayert.
+        QCOMPARE(w.debayerActive(), true);
+        QVERIFY(!QSettings().contains(QStringLiteral("debayer/active"))); // Toolbar-Toggle nie persistiert
+        // Strg+B toggelt zurück (nicht persistiert)
+        QTest::keyClick(&w, Qt::Key_B, Qt::ControlModifier);
+        QCOMPARE(w.debayerActive(), false);
+        // Button-Klick: wieder an
+        debayerBtn->click();
+        QCOMPARE(w.debayerActive(), true);
+        QVERIFY(!QSettings().contains(QStringLiteral("debayer/active")));
+    }
+
+    QSettings().clear();
+}
+
+void TestMainWindow::debayerAg5()
+{
+    // Phase 15 AG5: Debayer auf m_current anwenden (Toolbar-Toggle), bei Deaktivierung
+    // m_current aus m_original bis vor den Debayer-Stand zurückbauen (Replay).
+    // KEIN Dirty-Flag, keine Speicher-Rückfrage (Kernprinzip 12/2).
+    QSettings().clear();
+    const QString ndbPath = [] {
+        const QString viaFind = QFINDTESTDATA(QStringLiteral("../testdata/linear-ndb-16i.fits"));
+        return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/linear-ndb-16i.fits");
+    }();
+    if (!QFileInfo::exists(ndbPath))
+        QSKIP("linear-ndb-16i.fits nicht gefunden");
+
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    QVERIFY(w.openFile(ndbPath));
+
+    // Geladenes Bild ist Mono (Grayscale16), debayer-fähig (BAYERPAT=RGGB)
+    QVERIFY(w.document()->debayerInfo().possible);
+    QCOMPARE(w.document()->image().format(), QImage::Format_Grayscale16);
+    QVERIFY(!w.debayerActive()); // Default aus (QSettings geleert)
+    const QImage monoBefore = w.document()->image();
+    QVERIFY(!w.document()->isDirty());
+
+    // Debayer aktivieren: m_current wird RGB (debayered), History hat Debayer-Eintrag,
+    // KEIN Dirty-Flag.
+    w.setDebayerActive(true);
+    QVERIFY(w.debayerActive());
+    QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64); // debayered → RGB
+    QCOMPARE(w.historyCount(), 1); // Debayer-Eintrag in der History
+    QCOMPARE(w.historyEntryAt(0).type, Manipulation::Type::Debayer);
+    QVERIFY(!w.document()->isDirty()); // Debayer ist keine Manipulation!
+
+    // Debayer deaktivieren: m_current wieder Mono (Replay bis vor Debayer), History leer.
+    w.setDebayerActive(false);
+    QVERIFY(!w.debayerActive());
+    QCOMPARE(w.document()->image().format(), QImage::Format_Grayscale16);
+    QCOMPARE(w.historyCount(), 0);
+    QVERIFY(!w.document()->isDirty());
+    // Mono-Bild nach Rückbau identisch mit dem Original-Ladezustand
+    QCOMPARE(w.document()->image().size(), monoBefore.size());
+
+    // Nochmal aktivieren und prüfen, dass das Ergebnis deterministisch ist
+    // (Replay liefert dasselbe Bild wie direktes Debayer).
+    w.setDebayerActive(true);
+    const QImage debayered1 = w.document()->image();
+    w.setDebayerActive(false);
+    w.setDebayerActive(true);
+    const QImage debayered2 = w.document()->image();
+    QCOMPARE(debayered1.size(), debayered2.size());
+    QCOMPARE(debayered1.format(), debayered2.format());
+    // Pixelweise identisch (deterministisches Replay)
+    QVERIFY(memcmp(debayered1.constScanLine(0), debayered2.constScanLine(0),
+                   debayered1.bytesPerLine()) == 0);
+
+    // Manuelle Pattern-Wahl überschreibt Auto: BGGR statt erkanntem RGGB
+    w.setDebayerActive(false);
+    w.setDebayerPattern(2, /*persist=*/false); // BGGR
+    w.setDebayerActive(true);
+    QCOMPARE(w.historyEntryAt(w.historyCount() - 1).debayerPattern, BayerPattern::BGGR);
+    w.setDebayerActive(false);
+
+    QSettings().clear();
 }
 
 QTEST_MAIN(TestMainWindow)

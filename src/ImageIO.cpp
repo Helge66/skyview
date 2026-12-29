@@ -26,6 +26,84 @@ QString extensionOf(const QString &path)
     return QFileInfo(path).suffix().toLower();
 }
 
+// Phase 15 AG1: Pattern-String ("RGGB" etc.) in Enum umwandeln.
+BayerPattern patternFromString(const QString &s)
+{
+    const QString v = s.trimmed().toUpper();
+    if (v == QLatin1String("RGGB")) return BayerPattern::RGGB;
+    if (v == QLatin1String("BGGR")) return BayerPattern::BGGR;
+    if (v == QLatin1String("GBRG")) return BayerPattern::GBRG;
+    if (v == QLatin1String("GRBG")) return BayerPattern::GRBG;
+    return BayerPattern::None;
+}
+
+// Phase 15 AG1: libraw filters (32-Bit-Maske) → BayerPattern.
+// libraw kodiert das 2×2-Muster in den 4 Nibbles (je 2 Bit pro Farbe).
+// Standard-Zuordnung (libraw-Dokumentation):
+//   0x94949494 = RGGB, 0x61616161 = BGGR, 0x49494949 = GBRG, 0x16161616 = GRBG
+BayerPattern patternFromLibrawFilters(quint32 filters)
+{
+    switch (filters) {
+    case 0x94949494u: return BayerPattern::RGGB;
+    case 0x61616161u: return BayerPattern::BGGR;
+    case 0x49494949u: return BayerPattern::GBRG;
+    case 0x16161616u: return BayerPattern::GRBG;
+    default: return BayerPattern::None;
+    }
+}
+
+// Phase 15 AG1: Zentrale Debayer-Erkennung aus Dateityp + Metadaten.
+// Ergebnis landet im ImageDocument (debayerInfo).
+DebayerInfo detectDebayerInfo(const QString &format, const QMap<QString, QString> &meta)
+{
+    DebayerInfo info;
+
+    if (format == QLatin1String("fit") || format == QLatin1String("xisf")) {
+        // FITS/XISF: Mono (1 Kanal) + Bayer-Keyword → debayer-fähig.
+        // Kanalzahl steht in den Metadaten (NAXIS3 für FITS; für XISF als "channels"-Key
+        // oder implizit — hier heuristisch: wenn BAYERPAT/CFAPATTERN gesetzt, ist es Mono-Roh).
+        const QString bayerpat = meta.value(QStringLiteral("BAYERPAT"));
+        const QString cfapattern = meta.value(QStringLiteral("CFAPATTERN"));
+        const QString colortyp = meta.value(QStringLiteral("COLORTYP")).toUpper();
+        const bool isBayer = !bayerpat.isEmpty() || !cfapattern.isEmpty()
+                             || colortyp.contains(QLatin1String("BAYER"));
+        if (isBayer) {
+            info.possible = true;
+            // Priorität: BAYERPAT > CFAPATTERN > Default RGGB
+            BayerPattern p = patternFromString(bayerpat);
+            if (p == BayerPattern::None)
+                p = patternFromString(cfapattern);
+            if (p == BayerPattern::None)
+                p = BayerPattern::RGGB; // Default bei gesetztem COLORTYP=BAYER ohne Pattern
+            info.pattern = p;
+        }
+    } else if (format == QLatin1String("arw")) {
+        // ARW: libraw filters != 0 → Bayer-Rohdaten.
+        const QString filtersStr = meta.value(QStringLiteral("librawFilters"));
+        bool ok = false;
+        const quint32 filters = filtersStr.toUInt(&ok, 16); // hex
+        if (ok && filters != 0) {
+            info.possible = true;
+            info.pattern = patternFromLibrawFilters(filters);
+        }
+    } else if (format == QLatin1String("tiff")) {
+        // TIFF: PhotometricInterpretation == 32803 (CFA) → debayer-fähig.
+        const QString photometric = meta.value(QStringLiteral("PhotometricInterpretation"));
+        if (photometric == QLatin1String("32803")) {
+            info.possible = true;
+            // Pattern aus CFAPattern-Tag (TIFF-Standard), Default RGGB.
+            const QString cfa = meta.value(QStringLiteral("CFAPattern"));
+            // TIFF CFAPattern ist Byte-Array kodiert als String "RGGB" o.ä. — vereinfacht:
+            info.pattern = patternFromString(cfa);
+            if (info.pattern == BayerPattern::None)
+                info.pattern = BayerPattern::RGGB;
+        }
+    }
+    // JPG/PNG/BMP/HEIF: Default RGB — debayerPossible bleibt false.
+
+    return info;
+}
+
 } // namespace
 
 QString ImageIO::detectFormat(const QString &path)
@@ -114,6 +192,8 @@ std::unique_ptr<ImageDocument> ImageIO::load(const QString &path, bool hqMode)
                                .arg(path));
     auto document = loader->load(path, hqMode);
     document->setFormat(format); // Formatkennung am Dokument hinterlegen
+    // Phase 15 AG1: Debayer-Erkennung zentral aus Dateityp + Metadaten.
+    document->setDebayerInfo(detectDebayerInfo(format, document->metadata()));
     // 16-Bit-Pipeline: Dokument hält 16 Bit pro Kanal (RGBX64/Grayscale16);
     // 8-Bit-Quellen werden verlustfrei hochskaliert (x*257).
     // Phase 10 HQ Mode: FPx4 (Float, >16-Bit-Quelle mit HQ an) bleibt verlustfrei erhalten.
