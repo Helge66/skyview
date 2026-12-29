@@ -31,6 +31,7 @@ classDiagram
         +workingDirectory() QString
         +openFileFilter() QString
         +versionString() / aboutText() QString
+        +showManual() / +manualFilePath() / +licenseFileUrl() (Phase 14: Hilfe → Handbuch, manual.md gerendert; Lizenz-Link in Über skyview)
         +initLanguage(lang) / applyLanguage(lang,persist) / language() QString (Phase 9 AG3: statische Sprachverwaltung, Translatoren + Live-Wechsel; Default Systemsprache, persistiert QSettings)
         -QMenu* m_viewMenu (Phase 9 AG2: Menü „Anzeige“: Farbkanäle Strg+1–4, Einpassen Strg+L)
         -QAction* m_channelRgbAction…m_channelBAction/m_fitModeAction (Phase 9 AG2)
@@ -136,7 +137,25 @@ classDiagram
         <<QWidget>>
         +refresh(fileNames, currentFile) void
         +tree() QTreeWidget*
+        +toolBar() QToolBar*
+        +toggleFileSelected(name) void
+        +isFileSelected(name) bool
+        +selectedFiles() QStringList
+        +deselectFile(name) void
+        +clearSelection() void
+        +selectAllFiles() void
+        +buildContextMenu(pos) QMenu*
+        +toggleCurrentFileSelected() void
+        +removeFiles(dir, names) int <<static>>
+        +moveFiles(dir, target, names) int <<static>>
         +fileSelected(fileName) signal
+        +chooseWorkingDirRequested() signal
+        +deleteSelectedRequested() signal
+        +moveSelectedRequested() signal
+        +deleteFileRequested(name) signal
+        +moveFileRequested(name) signal
+        -m_selectedFiles QSet<QString>
+        -m_currentFile QString
     }
     class SkyviewError {
         +function() QString
@@ -155,7 +174,7 @@ classDiagram
 
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
-    MainWindow --> FilePanelWidget : Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9)
+    MainWindow --> FilePanelWidget : Bilddatei-Fenster rechts (Phase 12 AG6, Kernprinzip 9; Markieren/Löschen/Verschieben Phase 12, Kernprinzip 10)
     MainWindow --> QLabel : Zoom-Prozentanzeige im Viewport (Phase 6 AG4)
     MainWindow --> QLabel : Pixelanzeige rechts in der Werkzeugleiste (Phase 7)
     MainWindow --> ImageDocument : hält temporäres Bild

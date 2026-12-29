@@ -42,6 +42,57 @@
         </message>
     </context>
     <context>
+        <name>FilePanelWidget</name>
+        <message>
+            <source>Name</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Typ</source>
+            <translation>Type</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen</source>
+            <translation>Choose working directory</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen (Ordner des Bilddateifensters)</source>
+            <translation>Choose working directory (folder of the file panel)</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien löschen</source>
+            <translation>Delete selected files</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien löschen (Entf)</source>
+            <translation>Delete selected files (Del)</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien verschieben</source>
+            <translation>Move selected files</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien verschieben (Strg+V)</source>
+            <translation>Move selected files (Ctrl+V)</translation>
+        </message>
+        <message>
+            <source>Alle markieren</source>
+            <translation>Select all</translation>
+        </message>
+        <message>
+            <source>Alle entmarkieren</source>
+            <translation>Deselect all</translation>
+        </message>
+        <message>
+            <source>Löschen…</source>
+            <translation>Delete…</translation>
+        </message>
+        <message>
+            <source>Verschieben…</source>
+            <translation>Move…</translation>
+        </message>
+    </context>
+    <context>
         <name>FitsLoader</name>
         <message>
             <source>%1: %2</source>
@@ -375,6 +426,18 @@
             <translation type="vanished">skyview — image viewer for astronomy images\n\nVersion %1</translation>
         </message>
         <message>
+            <source>Handbuch</source>
+            <translation>Manual</translation>
+        </message>
+        <message>
+            <source>Handbuch nicht gefunden: %1</source>
+            <translation>Manual not found: %1</translation>
+        </message>
+        <message>
+            <source>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\nLizenz: GNU General Public License v3 —\n%2</source>
+            <translation>skyview — image viewer for astronomy images\n\nVersion %1\n\nLicense: GNU General Public License v3 —\n%2</translation>
+        </message>
+        <message>
             <location filename="../src/MainWindow.cpp" line="731" />
             <source>Werkzeuge</source>
             <translation>Tools</translation>
@@ -557,6 +620,38 @@ Version %1</translation>
             <location filename="../src/MainWindow.cpp" line="1374" />
             <source>Die Datei existiert bereits. Überschreiben?</source>
             <translation>The file already exists. Overwrite?</translation>
+        </message>
+        <message>
+            <source>Keine Datei markiert</source>
+            <translation>No file selected</translation>
+        </message>
+        <message>
+            <source>Es sind keine Bilddateien markiert.</source>
+            <translation>No image files are selected.</translation>
+        </message>
+        <message>
+            <source>Bilddateien löschen</source>
+            <translation>Delete image files</translation>
+        </message>
+        <message>
+            <source>%n Bilddatei(en) wirklich löschen?\n\n%1</source>
+            <translation>Really delete %n image file(s)?\n\n%1</translation>
+        </message>
+        <message>
+            <source>Zielordner für markierte Bilddateien wählen</source>
+            <translation>Choose target folder for selected image files</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen</source>
+            <translation>Choose working directory</translation>
+        </message>
+        <message>
+            <source>Bilddatei löschen</source>
+            <translation>Delete image file</translation>
+        </message>
+        <message>
+            <source>Bilddatei „%1“ wirklich löschen?</source>
+            <translation>Really delete image file “%1”?</translation>
         </message>
     </context>
     <context>

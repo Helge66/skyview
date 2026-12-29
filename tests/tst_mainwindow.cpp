@@ -2,9 +2,11 @@
 #include <QtTest>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QTextBrowser>
 #include <QGuiApplication>
 #include <QLibraryInfo>
 #include <QMenu>
@@ -52,6 +54,7 @@ private slots:
     void busyCursorRestoredAfterLoad();
     void qtBaseTranslationsAvailable();
     void helpMenuAboutShowsVersion();
+    void helpMenuManualAndLicense(); // Phase 14: Hilfe → Handbuch (erster Eintrag) + Lizenz-Link in Über skyview
     void viewShortcutsRuleCompliantAndWork();
     void histogramBar();
     void histogram16BitOption(); // 2026-12-18: Checkbox „16Bit" (65536 Bins), persistiert
@@ -184,6 +187,58 @@ void TestMainWindow::helpMenuAboutShowsVersion()
     QVERIFY(!MainWindow::versionString().isEmpty());
 }
 
+void TestMainWindow::helpMenuManualAndLicense()
+{
+    // Phase 14 (Kernprinzip 11): Menü Hilfe — erster Eintrag „Handbuch";
+    // „Über skyview" enthält Lizenz-Hinweis + Link auf die Lizenzdatei;
+    // Handbuch-Dialog rendert manual.md (QTextBrowser).
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+
+    QMenu *helpMenu = nullptr;
+    const auto menus = w.menuBar()->findChildren<QMenu *>();
+    for (QMenu *menu : menus)
+        if (menu->title() == QStringLiteral("Hilfe") || menu->title() == QStringLiteral("Help"))
+            helpMenu = menu;
+    QVERIFY2(helpMenu != nullptr, "Hilfe-Menü fehlt");
+    // erster Eintrag = Handbuch
+    QVERIFY(!helpMenu->actions().isEmpty());
+    QCOMPARE(helpMenu->actions().first()->objectName(), QStringLiteral("manualAction"));
+    QCOMPARE(helpMenu->actions().first()->text(), QStringLiteral("Handbuch"));
+
+    // Über-skyview-Text: Version + Lizenz-Hinweis + klickbarer file://-Link
+    const QString about = MainWindow::aboutText();
+    QVERIFY(about.contains(MainWindow::versionString()));
+    QVERIFY(about.contains(QStringLiteral("GNU General Public License")));
+    QVERIFY(about.contains(QStringLiteral("file:///usr/share/doc/skyview/LICENSE")));
+
+    // manual.md für den Dev-Fallback bereitstellen (Test-CWD = Build-Verzeichnis)
+    const QString srcManual = QFINDTESTDATA("../manual.md");
+    QVERIFY2(!srcManual.isEmpty(), "manual.md im Repo-Root fehlt");
+    QVERIFY(QFile::copy(srcManual, QStringLiteral("manual.md")));
+    QVERIFY(QFile::exists(MainWindow::manualFilePath()));
+
+    // Handbuch-Dialog rendert manual.md: Dialog modale exec, per Timer prüfen + schließen
+    bool dialogChecked = false;
+    QTimer::singleShot(400, [&dialogChecked] {
+        auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+        if (!dlg)
+            return;
+        auto *browser = dlg->findChild<QTextBrowser *>(QStringLiteral("manualBrowser"));
+        QVERIFY(browser != nullptr);
+        QVERIFY(browser->toPlainText().contains(QStringLiteral("Handbuch"))); // gerendert aus manual.md
+        QVERIFY(browser->toPlainText().contains(QStringLiteral("Shortcut-Tabelle")));
+        dialogChecked = true;
+        dlg->accept();
+    });
+    w.showManual();
+    QVERIFY2(dialogChecked, "Handbuch-Dialog wurde nicht geöffnet/geprüft");
+    QFile::remove(QStringLiteral("manual.md"));
+}
+
 void TestMainWindow::viewShortcutsRuleCompliantAndWork()
 {
     // Phase 6 AG1: Shortcuts regelkonform (Strg/Alt/Shift + Buchstabe/Zahl oder
@@ -230,7 +285,7 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 16); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27)
+    QCOMPARE(shortcutCount, 18); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P

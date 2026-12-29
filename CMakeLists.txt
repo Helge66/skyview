@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.9.0 LANGUAGES CXX)
+project(skyview VERSION 0.14.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -191,7 +191,9 @@ install(FILES resources/icon.svg
 )
 
 # Dokumentation → /usr/share/doc/skyview/
-install(FILES README.md CHANGELOG.md
+# Phase 14: Handbuch manual.md und Lizenzdatei LICENSE als Lieferartefakte
+# (Hilfe → Handbuch bzw. Lizenz-Link in Hilfe → Über skyview).
+install(FILES README.md CHANGELOG.md manual.md LICENSE
   DESTINATION share/doc/skyview
 )
 
@@ -201,14 +203,14 @@ install(FILES README.md CHANGELOG.md
 # CPack ist in CMake eingebaut. Generator DEB erzeugt ein natives
 # Debian/Ubuntu-Paket. Aufruf nach dem Build:
 #   cpack -G DEB -C Release --output-dir .
-# Erzeugt: skyview_0.9.0_amd64.deb (Name aus CPACK_PACKAGE_* Variablen)
+# Erzeugt: skyview_0.14.0_amd64.deb (Name aus CPACK_PACKAGE_* Variablen)
 
 if(UNIX AND NOT APPLE)
   set(CPACK_GENERATOR "DEB")
 
   # Paket-Metadaten (erscheinen in dpkg -I / apt show)
   set(CPACK_PACKAGE_NAME "skyview")
-  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.9.0 aus project(...)
+  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.14.0 aus project(...)
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
     "Astronomy image viewer (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)")
   set(CPACK_PACKAGE_DESCRIPTION
@@ -219,7 +221,7 @@ It supports FITS, TIFF, HEIF, ARW, XISF, JPG, PNG and BMP files, with \
   set(CPACK_PACKAGE_CONTACT "skyview@example.com")      # TODO: echte Kontaktadresse
   set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/Helge66/skyview")
 
-  # Dateiname des Pakets: skyview_0.9.0_amd64.deb
+  # Dateiname des Pakets: skyview_0.14.0_amd64.deb
   set(CPACK_PACKAGE_FILE_NAME
     "${CPACK_PACKAGE_NAME}_${CPACK_PACKAGE_VERSION}_${CMAKE_SYSTEM_PROCESSOR}")
   # CMAKE_SYSTEM_PROCESSOR ist auf x86_64-Maschinen "x86_64",

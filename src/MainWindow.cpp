@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -24,6 +25,7 @@
 #include <QStyleOption>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QTextBrowser>
 #include <QWidgetAction>
 #include <QMessageBox>
 #include <QScrollArea>
@@ -308,6 +310,21 @@ MainWindow::MainWindow(QWidget *parent)
         if (!m_workingDir.isEmpty())
             openFile(QDir(m_workingDir).absoluteFilePath(name));
     });
+    // Phase 12 AG4/AG5: Lösch-/Verschiebe-Button in der Menüleiste des Bilddateifensters
+    connect(m_filePanel, &FilePanelWidget::deleteSelectedRequested, this, [this] { deleteSelectedFiles(); });
+    connect(m_filePanel, &FilePanelWidget::moveSelectedRequested, this, [this] { moveSelectedFiles(); });
+    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddateifenster
+    connect(m_filePanel, &FilePanelWidget::chooseWorkingDirRequested, this, [this] { chooseWorkingDirectory(); });
+    // Ergänzung 2026-12-29: Kontextmenü — Einzeldatei unter dem Cursor löschen/verschieben
+    connect(m_filePanel, &FilePanelWidget::deleteFileRequested, this, [this](const QString &name) { deleteSingleFile(name); });
+    connect(m_filePanel, &FilePanelWidget::moveFileRequested, this, [this](const QString &name) { moveSingleFile(name); });
+    // Phase 12 AG4: Entf (Löschtaste) im Bilddateifenster löscht die markierten Dateien
+    auto *deleteAction = new QAction(m_filePanel);
+    deleteAction->setObjectName(QStringLiteral("deleteSelectedKeyAction"));
+    deleteAction->setShortcut(QKeySequence(Qt::Key_Delete));
+    deleteAction->setShortcutContext(Qt::WidgetWithChildrenShortcut); // wirkt nur im Panel
+    connect(deleteAction, &QAction::triggered, this, [this] { deleteSelectedFiles(); });
+    m_filePanel->addAction(deleteAction);
     // Ziehen des Splitters ändert die Breite nur für die Programmlaufzeit
     // (NICHT persistiert — User-Entscheid 2026-12-27; persistiert wird nur
     // die über die Spinbox in „Bilddateien“ eingestellte Vorgabe).
@@ -683,6 +700,10 @@ void MainWindow::setupMenuBar()
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
+    // Phase 14 (Kernprinzip 11): „Handbuch" als ERSTER Eintrag im Menü Hilfe.
+    QAction *manualAction = helpMenu->addAction(tr("Handbuch"));
+    manualAction->setObjectName(QStringLiteral("manualAction"));
+    connect(manualAction, &QAction::triggered, this, &MainWindow::showManual);
     QAction *aboutAction = helpMenu->addAction(tr("Über skyview"));
     connect(aboutAction, &QAction::triggered, this, &MainWindow::showAbout);
 
@@ -706,13 +727,64 @@ QString MainWindow::versionString()
 
 QString MainWindow::aboutText()
 {
-    return tr("skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1")
-        .arg(versionString());
+    // Phase 14: Lizenz-Hinweis + klickbarer Link auf die Lizenzdatei (Lieferartefakt).
+    return tr("skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\n"
+              "Lizenz: GNU General Public License v3 —\n%2")
+        .arg(versionString())
+        .arg(QStringLiteral("<a href=\"%1\">%1</a>").arg(licenseFileUrl()));
 }
 
 void MainWindow::showAbout()
 {
-    QMessageBox::about(this, tr("Über skyview"), aboutText());
+    // RichText, damit der Lizenz-Link klickbar ist (Phase 14).
+    QMessageBox box(QMessageBox::Information, tr("Über skyview"), aboutText());
+    box.setTextFormat(Qt::RichText);
+    box.setStandardButtons(QMessageBox::Ok);
+    box.exec();
+}
+
+QString MainWindow::licenseFileUrl()
+{
+    // Phase 14: Lizenzdatei als Lieferartefakt (Installationsskripte).
+    return QStringLiteral("file:///usr/share/doc/skyview/LICENSE");
+}
+
+QString MainWindow::manualFilePath()
+{
+    // Phase 14: Quelle des Handbuchs — installiertes Lieferartefakt zuerst,
+    // Fallback im Dev-Lauf: manual.md im Arbeits-/Anwendungsverzeichnis.
+    const QString installed = QStringLiteral("/usr/share/doc/skyview/manual.md");
+    if (QFile::exists(installed))
+        return installed;
+    const QString nextToApp = QCoreApplication::applicationDirPath() + QStringLiteral("/manual.md");
+    if (QFile::exists(nextToApp))
+        return nextToApp;
+    return QStringLiteral("manual.md"); // Dev-Lauf: Repo-Root als CWD
+}
+
+void MainWindow::showManual()
+{
+    // Phase 14 (Kernprinzip 11): Hilfe → Handbuch zeigt die ausgelieferte
+    // manual.md in einem Dialog gerendert an (Markdown via QTextBrowser).
+    const QString path = manualFilePath();
+    QDialog dialog(this);
+    dialog.setObjectName(QStringLiteral("manualDialog"));
+    dialog.setWindowTitle(tr("Handbuch"));
+    dialog.resize(720, 600);
+    auto *layout = new QVBoxLayout(&dialog);
+    auto *browser = new QTextBrowser(&dialog);
+    browser->setObjectName(QStringLiteral("manualBrowser"));
+    browser->setOpenExternalLinks(false);
+    QFile file(path);
+    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
+        browser->setMarkdown(QString::fromUtf8(file.readAll()));
+    else
+        browser->setMarkdown(tr("Handbuch nicht gefunden: %1").arg(path));
+    layout->addWidget(browser);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    dialog.exec();
 }
 
 QString MainWindow::openFileFilter()
@@ -797,6 +869,14 @@ void MainWindow::setupViewShortcuts()
     // hängen NICHT unter „Funktionen“, sondern direkt an den Einstellungs-Zeilen in
     // setupMenuBar (Einstellungen → Stretch bzw. → Overlay) — keine Redundanz.
     // Die Shortcuts bleiben fensterweit wirksam, weil die Actions in der Menüleiste liegen.
+
+    // Phase 12 AG3: Strg+M toggelt die Markierung des aktuell angezeigten Bildes
+    // im Bilddatei-Fenster (User-Entscheid 2026-12-28; Strg+M war seit 2026-12-18 frei,
+    // da die Pixelanzeige auf Strg+P umgezogen ist).
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_M), [this] { toggleCurrentFileSelected(); });
+    // Phase 12 AG5: Strg+V verschiebt die markierten Bilddateien in einen Zielordner
+    // (User-Entscheid 2026-12-28, Belegung in der Shortcut-Tabelle README.md).
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_V), [this] { moveSelectedFiles(); });
 }
 
 // Phase 9 AG4 (User-Entscheid 2026-12-19): Einstellungen → Allgemein → Sektion
@@ -971,6 +1051,10 @@ void MainWindow::setupToolBar()
     pixelFont.setPointSize(8);
     m_pixelLabel->setFont(pixelFont);
     m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
+    // Sichtbarkeit explizit synchronisieren (CI macOS/Qt 6.12: Label war nach
+    // show() hidden, obwohl Default an) — siehe setPixelValuesVisible.
+    m_pixelLabel->setVisible(m_pixelValuesVisible);
+    m_pixelAction->setVisible(m_pixelValuesVisible);
     // Phase 9 AG4: Pixelanzeige NICHT in der Werkzeugleiste-Sektion (redundant zu
     // Overlay → Messen); Sichtbarkeit läuft weiter über m_pixelAction/setPixelValuesVisible.
     // Sichtbarkeit über die Action steuern — QToolBar zeigt Widgets beim
@@ -1356,7 +1440,12 @@ bool MainWindow::openFile(const QString &path)
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
     setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
-    m_workingDir = QFileInfo(path).absolutePath();
+    // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel des Arbeitsverzeichnisses
+    // werden alle Markierungen in der Bilddateiliste demarkiert.
+    const QString newWorkingDir = QFileInfo(path).absolutePath();
+    if (m_filePanel && newWorkingDir != m_workingDir)
+        m_filePanel->clearSelection();
+    m_workingDir = newWorkingDir;
     refreshFilePanel(); // Phase 12 AG6: Bilddatei-Fenster aktualisieren (Liste + Markierung)
     scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Bildwechsel
     return true;
@@ -1438,6 +1527,134 @@ void MainWindow::refreshFilePanel()
         return;
     const QString current = m_current ? QFileInfo(m_current->sourcePath()).fileName() : QString();
     m_filePanel->refresh(imageFilesInWorkingDir(), current);
+}
+
+void MainWindow::chooseWorkingDirectory()
+{
+    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddateifenster —
+    // Ordner-Dialog (Directory-Modus; im Dialog kann per rechter Maustaste ein
+    // neues Verzeichnis angelegt werden), dann Arbeitsverzeichnis wechseln.
+    const QString startDir = m_workingDir.isEmpty() ? QDir::homePath() : m_workingDir;
+    const QString dir =
+        QFileDialog::getExistingDirectory(this, tr("Arbeitsverzeichnis wählen"), startDir);
+    if (dir.isEmpty() || dir == m_workingDir)
+        return; // abgebrochen oder unverändert: nichts tun
+    setWorkingDirectory(dir);
+}
+
+void MainWindow::setWorkingDirectory(const QString &dir)
+{
+    // Arbeitsverzeichnis wechseln: alle Markierungen in der Bilddateiliste
+    // demarkieren (Ergänzung 2026-12-29) und Liste des neuen Verzeichnisses laden.
+    // Das aktuell angezeigte Bild bleibt geladen.
+    if (dir == m_workingDir)
+        return;
+    if (m_filePanel)
+        m_filePanel->clearSelection();
+    m_workingDir = dir;
+    refreshFilePanel();
+}
+
+void MainWindow::deleteSingleFile(const QString &fileName)
+{
+    // Ergänzung 2026-12-29 (Kontextmenü „Löschen…“): Einzeldatei unter dem Cursor
+    // nach Rückfrage löschen.
+    if (!m_filePanel || fileName.isEmpty())
+        return;
+    const auto answer = QMessageBox::question(
+        this, tr("Bilddatei löschen"),
+        tr("Bilddatei „%1“ wirklich löschen?").arg(fileName),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
+    BusyCursor busy; // Busy-Cursor während des Löschvorgangs (Querschnitt roadmap.md)
+    FilePanelWidget::removeFiles(m_workingDir, { fileName });
+    m_filePanel->deselectFile(fileName);
+    refreshFilePanel(); // Liste aktualisieren
+}
+
+void MainWindow::moveSingleFile(const QString &fileName)
+{
+    // Ergänzung 2026-12-29 (Kontextmenü „Verschieben…“): Einzeldatei unter dem Cursor
+    // in den gewählten Zielordner verschieben (Dialog wie bei Strg+V).
+    if (!m_filePanel || fileName.isEmpty())
+        return;
+    const QString target =
+        QFileDialog::getExistingDirectory(this, tr("Zielordner für markierte Bilddateien wählen"),
+                                          m_workingDir);
+    if (target.isEmpty())
+        return; // abgebrochen: nichts tun
+    BusyCursor busy; // Busy-Cursor während des Verschiebevorgangs (Querschnitt roadmap.md)
+    if (FilePanelWidget::moveFiles(m_workingDir, target, { fileName }) > 0) {
+        m_filePanel->deselectFile(fileName);
+        refreshFilePanel(); // Liste aktualisieren
+    }
+}
+
+void MainWindow::toggleCurrentFileSelected()
+{
+    // Phase 12 AG3 + Korrektur 2026-12-29: Strg+M toggelt die Markierung des
+    // Dateinamens unter dem Marker in der Bilddateiliste (CurrentItem) —
+    // nicht zwingend des aktuell angezeigten Bildes.
+    if (!m_filePanel)
+        return;
+    m_filePanel->toggleCurrentFileSelected();
+}
+
+void MainWindow::deleteSelectedFiles()
+{
+    // Phase 12 AG4: markierte Bilddateien nach Rückfrage löschen (Entf / Lösch-Button).
+    if (!m_filePanel)
+        return;
+    const QStringList selected = m_filePanel->selectedFiles();
+    if (selected.isEmpty()) {
+        // User-Entscheid 2026-12-28: kurzer Hinweis, nichts weiter tun
+        QMessageBox::information(this, tr("Keine Datei markiert"),
+                                 tr("Es sind keine Bilddateien markiert."));
+        return;
+    }
+    // Rückfrage mit Anzahl und Namen der markierten Dateien; positive Bestätigung erforderlich
+    const auto answer = QMessageBox::question(
+        this, tr("Bilddateien löschen"),
+        tr("%n Bilddatei(en) wirklich löschen?\n\n%1", nullptr, selected.size())
+            .arg(selected.join(QStringLiteral("\n"))),
+        QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer != QMessageBox::Yes)
+        return;
+    BusyCursor busy; // Busy-Cursor während des Löschvorgangs (Querschnitt roadmap.md)
+    FilePanelWidget::removeFiles(m_workingDir, selected);
+    for (const QString &name : selected)
+        m_filePanel->deselectFile(name);
+    refreshFilePanel(); // Liste aktualisieren
+}
+
+void MainWindow::moveSelectedFiles()
+{
+    // Phase 12 AG5: markierte Bilddateien in den gewählten Zielordner verschieben
+    // (Strg+V / Verschiebe-Button).
+    if (!m_filePanel)
+        return;
+    const QStringList selected = m_filePanel->selectedFiles();
+    if (selected.isEmpty()) {
+        // User-Entscheid 2026-12-28: kurzer Hinweis, nichts weiter tun
+        QMessageBox::information(this, tr("Keine Datei markiert"),
+                                 tr("Es sind keine Bilddateien markiert."));
+        return;
+    }
+    // Dialog zur Wahl des Zielordners (Directory-Modus); im Dialog kann per rechter
+    // Maustaste (Kontextmenü) ein neues Verzeichnis angelegt werden.
+    const QString target =
+        QFileDialog::getExistingDirectory(this, tr("Zielordner für markierte Bilddateien wählen"),
+                                          m_workingDir);
+    if (target.isEmpty())
+        return; // abgebrochen: nichts tun
+    BusyCursor busy; // Busy-Cursor während des Verschiebevorgangs (Querschnitt roadmap.md)
+    const int moved = FilePanelWidget::moveFiles(m_workingDir, target, selected);
+    if (moved > 0) {
+        for (const QString &name : selected)
+            m_filePanel->deselectFile(name);
+        refreshFilePanel(); // Liste aktualisieren
+    }
 }
 
 void MainWindow::refreshView()

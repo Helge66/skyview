@@ -10,6 +10,7 @@ set(SKYVIEW_TESTS
   tst_histogram
   tst_hqmode
   tst_history
+  tst_filepanel
 )
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)

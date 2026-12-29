@@ -42,6 +42,57 @@
         </message>
     </context>
     <context>
+        <name>FilePanelWidget</name>
+        <message>
+            <source>Name</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Typ</source>
+            <translation>Typ</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen</source>
+            <translation>Arbeitsverzeichnis wählen</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen (Ordner des Bilddateifensters)</source>
+            <translation>Arbeitsverzeichnis wählen (Ordner des Bilddateifensters)</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien löschen</source>
+            <translation>Markierte Dateien löschen</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien löschen (Entf)</source>
+            <translation>Markierte Dateien löschen (Entf)</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien verschieben</source>
+            <translation>Markierte Dateien verschieben</translation>
+        </message>
+        <message>
+            <source>Markierte Dateien verschieben (Strg+V)</source>
+            <translation>Markierte Dateien verschieben (Strg+V)</translation>
+        </message>
+        <message>
+            <source>Alle markieren</source>
+            <translation>Alle markieren</translation>
+        </message>
+        <message>
+            <source>Alle entmarkieren</source>
+            <translation>Alle entmarkieren</translation>
+        </message>
+        <message>
+            <source>Löschen…</source>
+            <translation>Löschen…</translation>
+        </message>
+        <message>
+            <source>Verschieben…</source>
+            <translation>Verschieben…</translation>
+        </message>
+    </context>
+    <context>
         <name>FitsLoader</name>
         <message>
             <source>%1: %2</source>
@@ -375,6 +426,18 @@
             <translation type="vanished">skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1</translation>
         </message>
         <message>
+            <source>Handbuch</source>
+            <translation>Handbuch</translation>
+        </message>
+        <message>
+            <source>Handbuch nicht gefunden: %1</source>
+            <translation>Handbuch nicht gefunden: %1</translation>
+        </message>
+        <message>
+            <source>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\nLizenz: GNU General Public License v3 —\n%2</source>
+            <translation>skyview — Bilddatei-Viewer für Astronomiebilder\n\nVersion %1\n\nLizenz: GNU General Public License v3 —\n%2</translation>
+        </message>
+        <message>
             <location filename="../src/MainWindow.cpp" line="731" />
             <source>Werkzeuge</source>
             <translation>Werkzeuge</translation>
@@ -557,6 +620,38 @@ Version %1</translation>
             <location filename="../src/MainWindow.cpp" line="1374" />
             <source>Die Datei existiert bereits. Überschreiben?</source>
             <translation>Die Datei existiert bereits. Überschreiben?</translation>
+        </message>
+        <message>
+            <source>Keine Datei markiert</source>
+            <translation>Keine Datei markiert</translation>
+        </message>
+        <message>
+            <source>Es sind keine Bilddateien markiert.</source>
+            <translation>Es sind keine Bilddateien markiert.</translation>
+        </message>
+        <message>
+            <source>Bilddateien löschen</source>
+            <translation>Bilddateien löschen</translation>
+        </message>
+        <message>
+            <source>%n Bilddatei(en) wirklich löschen?\n\n%1</source>
+            <translation>%n Bilddatei(en) wirklich löschen?\n\n%1</translation>
+        </message>
+        <message>
+            <source>Zielordner für markierte Bilddateien wählen</source>
+            <translation>Zielordner für markierte Bilddateien wählen</translation>
+        </message>
+        <message>
+            <source>Arbeitsverzeichnis wählen</source>
+            <translation>Arbeitsverzeichnis wählen</translation>
+        </message>
+        <message>
+            <source>Bilddatei löschen</source>
+            <translation>Bilddatei löschen</translation>
+        </message>
+        <message>
+            <source>Bilddatei „%1“ wirklich löschen?</source>
+            <translation>Bilddatei „%1“ wirklich löschen?</translation>
         </message>
     </context>
     <context>

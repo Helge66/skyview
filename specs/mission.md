@@ -56,7 +56,8 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Quantisierung kumuliert mit jeder Anwendung). Autostretch wird daher immer
    auf das unveränderte Original angewendet, nie auf ein gestrecktes
    Zwischenprodukt.
-6. **Bedienungsanleitung in der README (2026-12-19).** In der `README.md` unter
+6. **Bedienungsanleitung (2026-12-19; ab Phase 14 in `manual.md`, siehe
+   Kernprinzip 11).** Bis Phase 14 in der `README.md` unter
    `## Kurzanleitung` wird eine kurze, für Menschen lesbare Beschreibung der
    Bedienung von skyview geführt. **Jede Änderung, die eine neue Bedienung
    durch den Anwender erfährt (neue Features, Menüs, Shortcuts,
@@ -99,8 +100,8 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    gegen den Kammeffekt in der Histogramm-Anzeige ist **reine Anzeige** — die
    Rohdaten (Tooltip) bleiben ungefiltert. Der bisherige D-Medianfilter (Fenster 3,
    wirkt nach dem Pooling auf die Pixelspalten) verhält sich nicht wie gewünscht;
-   in roadmap.md Phase 12 wird eine bessere Variante analysiert und umgesetzt.
-   **Ergänzung (User-Entscheid 2026-12-27, Phase 12):** Die **X-Achse** des
+   in roadmap.md Phase 13 wird eine bessere Variante analysiert und umgesetzt.
+   **Ergänzung (User-Entscheid 2026-12-27, Phase 13):** Die **X-Achse** des
    Histogramms bleibt **linear** — eine kurzzeitig umgesetzte log2-Skalierung
    („Log2 (X-Achse)") wurde auf User-Entscheid 2026-12-27 wieder entfernt
    (Constitution, Specs, Source, Tests). Optional kann die X-Achse **in
@@ -120,12 +121,45 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    (analog der „Werkzeugleiste"-Persistierung), plus **Toggle-Button mit
    Bilddatei-Icon** in der Werkzeugleiste und Shortcut **Strg+F**
    (neue Belegung gemäß globaler Shortcut-Regel, User-Entscheid 2026-12-27).
-   **User-Entscheid 2026-12-27 (Phase 12):** Die Bildwechsel-Buttons `<`/`>`
+   **User-Entscheid 2026-12-27 (Phase 13):** Die Bildwechsel-Buttons `<`/`>`
    erhalten die Shortcutkeys **Pfeiltaste links (←)** und **Pfeiltaste rechts
    (→)** — ausdrücklich genehmigte Ausnahme von der globalen Shortcut-Regel
    (roadmap.md Querschnitt: nur Strg/Alt/Shift + Taste oder F1–F12); die Belegung
-   ist in der Shortcut-Tabelle in `README.md` gepflegt, der Hinweis erscheint
+   ist in der Shortcut-Tabelle gepflegt (ab Phase 14 in `manual.md`, bis dahin
+   `README.md`; siehe Kernprinzip 11), der Hinweis erscheint
    im Tooltip der Buttons.
+10. **Bilddateifenster: Markieren, Löschen, Verschieben (User-Entscheid
+   2026-12-28, Details in roadmap.md Phase 12):** Das Bilddatei-Fenster
+   (Kernprinzip 9) erhält eine eigene Menüleiste mit einem **Lösch-Button
+   (Icon)** und einem **Verschiebe-Button (Icon)**. **Strg + linke Maustaste**
+   auf einen Dateinamen in der Liste toggelt die Markierung dieser Bilddatei;
+   **Strg+M** toggelt die Markierung des **Dateinamens unter dem Marker**
+   (Korrektur 2026-12-29; Marker per Pfeiltasten ↑/↓ oder Maus bewegbar,
+   unabhängig vom angezeigten Bild; Strg+Ziehen markiert alle überfahrenen
+   Dateinamen). Markierte Dateien sind in der Liste **deutlich unterscheidbar
+   vom Marker des angezeigten Bildes** hervorgehoben; beim **Wechsel des
+   Arbeitsverzeichnisses werden alle Markierungen demarkiert**. Die Menüleiste
+   des Bilddateifensters hat drei Buttons (Arbeitsverzeichnis wählen /
+   Verschieben / Löschen; Verschieben und Löschen **ausgegraut, solange nichts
+   markiert**); per **rechter Maustaste** öffnet sich ein Kontextmenü (Alle
+   markieren / Alle entmarkieren / Löschen… / Verschieben… der Einzeldatei
+   unter dem Cursor). **Löschtaste (Entf)** im Bilddateifenster löscht nach
+   **Rückfrage** (positive Bestätigung erforderlich) die markierten
+   Bilddateien; **Strg+V** (Verschiebetaste) öffnet einen Dialog zur Wahl des
+   Zielordners (Anlegen eines neuen Verzeichnisses per rechter Maustaste
+   möglich) und verschiebt die markierten Bilddateien dorthin. Sind keine
+   Dateien markiert, passiert nichts außer einem kurzen Hinweis
+   (User-Entscheid 2026-12-28).
+
+11. **Dokumentation: Handbuch `manual.md` und Hilfe-Menü (User-Entscheid 2026-12-29,
+   Details in roadmap.md Phase 14):** Die Bedienungsanleitung lebt im Dokument
+   `manual.md` (Gliederung: Allgemein / Oberfläche / Funktionen / Einstellungen);
+   Änderungen an Funktionen und Bedienung werden mit **Programmversionsnummer**
+   geführt (Anleitung für die aktuelle Version, keine Änderungshistorie, keine
+   User-Entscheidungen im Dokument). Menü **Hilfe** erhält als ersten Eintrag
+   **„Handbuch"** (zeigt die ausgelieferte `manual.md` gerendert an); **„Über
+   skyview"** nennt die **Lizenz** und verlinkt die **Lizenzdatei** (Lieferartefakt
+   der Installationsskripte).
 
 ## Erfolg sieht so aus
 
