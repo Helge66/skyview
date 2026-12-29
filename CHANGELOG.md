@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-29 (CI-Fix macOS wiederholt: pixelValuesOverlay, Branch `feature/2026-12-29-phase14-readme-und-manual`)
+
+- **Analyse des wiederkehrenden macOS-Fails** (`tst_mainwindow::pixelValuesOverlay`,
+  `label->isVisible()` == false auf macos-latest/Qt 6.12): Das Pixel-Label der
+  Werkzeugleiste setzte die Sichtbarkeit beim Start nicht explizit — auf macOS
+  war es nach `show()` hidden. **Fix (bereits in Phase 12 committed, hier
+  verifiziert):** `setupToolBar()` setzt `m_pixelLabel->setVisible(...)` und
+  `m_pixelAction->setVisible(...)` explizit direkt nach `addWidget`.
+  Debugging lokal zeigte außerdem, dass `QToolBar`-Relayouts das hidden-Flag
+  von Widget-Items eigenmächtig ändern (QTBUG-35768) — deshalb bleiben die
+  Test-Assertions bei `isVisible()` und die App-Logik (removeAction bei „aus“,
+  Re-Add bei „an“) unverändert. CTest 10/10 grün.
+
 ## 2026-12-29 (Versionierung: Minor = Phasennummer, Branch `feature/2026-12-29-phase14-readme-und-manual`)
 
 - **Neue Versionsregel (User-Entscheid 2026-12-29):** Die alte Minor-Bündelung
