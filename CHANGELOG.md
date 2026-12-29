@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-29 (Versionierung: Minor = Phasennummer, Branch `feature/2026-12-29-phase14-readme-und-manual`)
+
+- **Neue Versionsregel (User-Entscheid 2026-12-29):** Die alte Minor-Bündelung
+  (Phasen 9–18 → gemeinsames Release 0.9.0, User-Entscheid 2026-12-16) ist
+  **aufgehoben**. Beim **Abschluss einer Phase** wird die Minor-Nummer auf die
+  **Phasennummer** gesetzt: `CMakeLists.txt` jetzt **0.14.0** (Phase 14
+  abgeschlossen); roadmap.md ergänzt die Release-Tags 0.10.0–0.14.0 für die
+  Phasen 10–14; Regel in `specs/tech-stack.md` „Versionierung und Repository"
+  dokumentiert.
+
 ## 2026-12-29 (Phase 14: Readme und Manual, Branch `feature/2026-12-29-phase14-readme-und-manual`)
 
 - **Handbuch `manual.md` (mission.md Kernprinzip 11, roadmap.md Phase 14,

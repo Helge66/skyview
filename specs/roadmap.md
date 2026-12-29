@@ -463,7 +463,7 @@ Platesolve 17).
   Shortcut-Tabelle `README.md`); Änderungen der Belegung nur mit User-Zustimmung
   gemäß globaler Shortcut-Regel.
 
-## Phase 10 — HQ Mode (High Quality Mode)
+## Phase 10 (Release 0.10.0) — HQ Mode (High Quality Mode)
 
 **User-Entscheid 2026-12-23:** Neue Phase 10 „HQ Mode"; alle bisherigen Phasen
 ab Phase 10 um 1 nach hinten geschoben (Sternenerkennung 11, Tilt 12, Sättigung
@@ -515,7 +515,7 @@ Detail-Spec: `specs/2026-12-23-phase10-hq-mode/`.
   AG12 Pixelwertanzeige im HQ Mode (Doku: volle Präzession aus dem Dokument,
   FPx4 float [0,1] ohne /65535, 3 Nachkommastellen — User-Entscheid 2026-12-24).
 
-## Phase 11 — Manipulationshistorie ✅ abgeschlossen 2026-12-27
+## Phase 11 (Release 0.11.0) — Manipulationshistorie ✅ abgeschlossen 2026-12-27
 
 Umgesetzt auf Branch `feature/2026-12-27-phase11-manipulationshistorie`
 (AG1–AG6, CTest 9/9 grün, manuelle Endprüfung ok). Details siehe unten.
@@ -551,7 +551,7 @@ Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
   Eintrag (Typ Autostretch + Auto-Parameter) aufgenommen** (siehe mission.md
   Kernprinzip 7).
 
-## Phase 12 — Bilddateifenster: Markieren, Löschen, Verschieben ✅ abgeschlossen 2026-12-29
+## Phase 12 (Release 0.12.0) — Bilddateifenster: Markieren, Löschen, Verschieben ✅ abgeschlossen 2026-12-29
 
 **User-Entscheid 2026-12-28:** Neue Phase 12; alle bisherigen Phasen ab
 Phase 12 um 1 nach hinten geschoben (Histogramm-/MTF-Verbesserungen 13,
@@ -595,7 +595,7 @@ ohne Freigabe.
   (nicht kopiert) und die Liste aktualisiert. Sind **keine** Dateien markiert:
   nichts tun, kurzer Hinweis (User-Entscheid 2026-12-28).
 
-## Phase 13 — Histogramm-/MTF-Verbesserungen ✅ abgeschlossen 2026-12-27
+## Phase 13 (Release 0.13.0) — Histogramm-/MTF-Verbesserungen ✅ abgeschlossen 2026-12-27
 
 **User-Entscheid 2026-12-27 (2.):** Neue Phase 12 (inzwischen Phase 13); alle
 bisherigen Phasen ab Phase 12 um 1 nach hinten geschoben (Sternenerkennung 15,
@@ -646,7 +646,7 @@ Backlog überführt (Backlog-Regel). Detail-Spec:
   in der Werkzeugleiste und Shortcut **Strg+F** (neue Belegung, User-Zustimmung
   gemäß globaler Shortcut-Regel).
 
-## Phase 14 — Readme und Manual ✅ abgeschlossen 2026-12-29
+## Phase 14 (Release 0.14.0) — Readme und Manual ✅ abgeschlossen 2026-12-29
 
 **User-Entscheid 2026-12-29:** Neue Phase 14 „Readme und Manual" (Reihenfolge-Korrektur:
 die bereits abgeschlossene Histogramm-/MTF-Phase bleibt Phase 13); alle Phasen ab

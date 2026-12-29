@@ -178,11 +178,12 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
   Entwicklungsumgebung ohne Version.
 - **Hochzähl-Regeln:**
   - **Major** (Hauptversionsnummer): Änderungen explizit durch Entwickler.
-  - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel — nach
-    Umsetzung einer neuen Phase. Releases (Minor) werden für die
-    Meilenstein-Phasen 1–8 vergeben (0.1.0–0.8.0); die Phasen 9–18 bündeln
-    in einem gemeinsamen Release 0.9.0 (User-Entscheid 2026-12-16, Bereich
-    nach Umnummerierung 2026-12-29 angepasst).
+  - **Minor** (Nebenversionsnummer): neue Features, abwärtskompatibel.
+  **Regel (User-Entscheid 2026-12-29, hebt das Bündel von 2026-12-16 auf):**
+  Beim **Abschluss einer Phase** wird die Minor-Nummer auf die **Phasennummer**
+  gesetzt (Phase 1 → 0.1.0, …, Phase 8 → 0.8.0, Phase 9 → 0.9.0, Phase 14 →
+  **0.14.0**). Die alte Bündelung der Phasen 9–18 in ein gemeinsames Release
+  0.9.0 ist aufgehoben.
   - **Patch** (Korrekturversionsnummer): Bugfixes, abwärtskompatibel — nach
     neuem Git-Commit.
 - **Anzeige der Versionsnummer:** Die aktuelle SemVer-Version wird in der GUI
