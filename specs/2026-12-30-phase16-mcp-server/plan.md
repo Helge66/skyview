@@ -102,8 +102,28 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
 - Siehe `validation.md` — u. a. VS-Code-AI-Console-Beispiel aus `manual.md`
   durchspielen, QSettings vorher/nachher vergleichen.
   **Ist-Stand 2026-12-30:** automatisierter Teil grün — Build `build-mcp`, CTest
-  13/13 (tst_mcpserver: AG2–AG6 + AG9 Socket-Test). Manueller Teil (VS-Code-Chat,
+  13/13 (tst_mcpserver: AG2–AG6 + AG9 HTTP-Loopback-Test). Manueller Teil (VS-Code-Chat,
   QSettings-Datei vergleichen) bleibt dem User (Sandbox-Hinweis unten).
+
+## AG9 — HTTP-Loopback-Transport neben stdio (User-Entscheid 2026-12-30; Unix-Socket-Variante entfernt)
+- Sobald MCP aktiv (Checkbox oder `--mcp`): skyview hostet MCP zusätzlich über
+  **Streamable HTTP nur auf 127.0.0.1** (pro Instanz freier OS-assigned Port; Pfad `/mcp`;
+  `mcp::HttpServerHost`, MCP_ENABLE_HTTP=ON). Kein externer Netzwerkzugriff.
+- Externe MCP-Clients mit URL-Konfiguration (`http://127.0.0.1:<port>/mcp`) können
+  sich mit einer **laufenden** Instanz verbinden (gestartet via GUI, Debugger/
+  launch.json, Dateizuordnung) und dieselben 7 Tools aufrufen. Jede Instanz
+  registriert sich fortlaufend nummeriert als `skyview-<n>` (pid/port/url) in der
+  Registry `$XDG_RUNTIME_DIR/skyview-mcp.json` (`{"instances":[…]}`, Locking via
+  QLockFile, Stale-Cleanup über PID-Lebendcheck).
+- Gleiche harten Regeln: nie QSettings ändern, nur innerhalb/unterhalb des
+  Arbeitsverzeichnisses, nie Quelldatei überschreiben, nie Arbeitsverzeichnis wählen.
+- **Prüfung:** Unit-Test — HTTP lauscht bei MCP an, externer mcp::Client (URL)
+  ruft initialize/tools/list/tools/call auf; `skyview_toggle_autostretch` steuert
+  die laufende Instanz; bei MCP aus kein Port. CTest grün auf allen drei Plattformen.
+  **Ist-Stand 2026-12-30:** umgesetzt und getestet (ag9 PASS: initialize →
+  tools/list 7 Tools → toggle autostretch `{"on":true}` über HTTP auf laufender
+  Instanz; stop() räumt Port + Endpoint-Datei ab). Unix-Socket-Variante
+  (QLocalServer/LocalSocketTransport) entfernt. Build `build-mcp` grün, CTest 13/13.
 
 ## AG9 — Lokaler Socket-Transport neben stdio (User-Entscheid 2026-12-30)
 - Sobald MCP aktiv (Checkbox oder `--mcp`): skyview hört zusätzlich auf einem

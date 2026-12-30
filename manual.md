@@ -69,8 +69,8 @@ plattformübergreifend für **Linux, Windows und macOS**.
 - **Historie:** Funktionen → Historie zeigt die Manipulationshistorie des
   Bildes.
 - **MCP-Server (ab 0.16.0):** skyview kann als MCP-Server von einer
-  KI (MCP-Client) angesteuert werden — über **stdio** und einen **lokalen
-  Socket** (siehe Einstellungen → MCP und das Bedienbeispiel am Ende dieses
+  KI (MCP-Client) angesteuert werden — über **stdio** und **HTTP auf
+  127.0.0.1** (siehe Einstellungen → MCP und das Bedienbeispiel am Ende dieses
   Handbuchs). **Tools:** `skyview_toggle_autostretch` / `_debayer` /
   `_clipping` (ohne „on“ toggeln, mit „on“ gezielt setzen),
   `skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (m_current/m_Process/
@@ -97,10 +97,16 @@ plattformübergreifend für **Linux, Windows und macOS**.
   **An/Aus** (persistiert, Default aus). Bei „An" startet skyview den
   MCP-Server mit und kann von einer KI (MCP-Client) bedient werden:
   **stdio**-Transport (der Client startet skyview als Subprozess, z. B. mit
-  `--mcp`) **und** ein **lokaler Socket** (QLocalServer: Unix-Domain-Socket unter
-  Linux/macOS, Named Pipe unter Windows; Name/Pfad steht in
-  `$XDG_RUNTIME_DIR/skyview-mcp.json`) — darüber kann ein externer Client eine
-  **laufende** skyview-Instanz steuern. Kein Netzwerkzugriff von außen.
+  `--mcp`) **und** **HTTP auf 127.0.0.1** (nur Loopback; jede Instanz bekommt
+  einen freien OS-Port, z. B. `http://127.0.0.1:41235/mcp`) —
+  darüber kann ein externer MCP-Client (URL-basiert) eine **laufende**
+  skyview-Instanz steuern. Der Instanzname (**skyview-1**, **skyview-2**, …)
+  wird im **Fenstertitel** angezeigt („skyview — 1 : <datei>“), solange der
+  MCP-Server läuft. Jede laufende Instanz trägt sich mit ihrem Namen
+  (fortlaufend nummeriert) in die Registry
+  `$XDG_RUNTIME_DIR/skyview-mcp.json` ein, z. B.
+  `{"instances":[{"name":"skyview-1","pid":1234,"port":41235,"url":"http://127.0.0.1:41235/mcp"}]}`.
+  Kein Netzwerkzugriff von außen.
   CLI-Flag: `skyview --mcp` startet den MCP-Server unabhängig von der Checkbox.
 
 ## Shortcut-Tabelle
@@ -150,6 +156,44 @@ Detection, DateinamenMenü (alle gleiche Größe).
 Unter **Einstellungen** tragen nur die Sektions-Zeilen einen Shortcut — als
 grauer Hinweis inline rechts direkt hinter der Funktions-Checkbox sichtbar.
 Shortcutkeys sind fest im Programm vorgegeben.
+
+## MCP-Zugang für eine KI: laufende Instanz finden und verbinden (ab 0.16.0)
+
+Eine KI (MCP-Client) erreicht skyview auf zwei Wegen:
+
+1. **stdio (Subprozess):** Die KI startet `skyview --mcp` (oder `skyview` mit
+   MCP-Checkbox an) als eigenen Prozess und spricht JSON-RPC über stdin/stdout.
+   So ist die KI immer mit „ihrer“ Instanz verbunden.
+2. **HTTP auf Loopback (laufende Instanz):** Ist in skyview
+   **Einstellungen → MCP → „MCP Server“ an**, hostet jede laufende Instanz
+   Streamable HTTP **nur auf 127.0.0.1** (kein externer Netzwerkzugriff) am
+   Pfad `/mcp`.
+
+**Instanz finden (Discovery):** Beim Start trägt sich jede Instanz in die
+Registry-Datei ein (Verzeichnis: `$XDG_RUNTIME_DIR`, Fallback
+`QStandardPaths::TempLocation`, z. B. `/run/user/1000`):
+
+```
+$XDG_RUNTIME_DIR/skyview-mcp.json
+{"instances":[{"name":"skyview-1","pid":1234,"port":41235,"url":"http://127.0.0.1:41235/mcp"}, …]}
+```
+
+Die KI liest die Datei, wählt den gewünschten Eintrag (z. B. an `name`
+`skyview-1`, `skyview-2`, … — die Nummer steht auch im Fenstertitel der
+Instanz als `skyview — 1 : <datei>`) und verbindet sich mit dessen `url`.
+Jede Instanz hat ihren eigenen freien Port. Tote Instanzen (PID nicht mehr
+lebendig) werden beim nächsten Start automatisch aus der Registry entfernt.
+
+**Tools (7):** `skyview_toggle_autostretch`, `skyview_toggle_debayer`,
+`skyview_toggle_clipping` (ohne „on“ toggeln, mit „on“ gezielt setzen),
+`skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (state
+current/process/original; include metadata/history/pixels; pixels als
+PNG-Preview oder raw), `skyview_open_image`, `skyview_save_image_as`.
+
+**Harte Regeln (immer):** nur relative Pfade innerhalb bzw. unterhalb des
+Arbeitsverzeichnisses; nie eine bestehende Datei überschreiben; das
+Arbeitsverzeichnis wird nie vom MCP-Server gewählt; persistierte
+Einstellungen (QSettings) werden nie geändert.
 
 ## Beispiel: skyview aus der VS-Code-AI-Console bedienen (MCP, ab 0.16.0)
 

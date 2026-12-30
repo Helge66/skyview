@@ -13,19 +13,18 @@ set(CMAKE_AUTORCC ON)
 # GUI: Qt6 (Systeminstallation, siehe README); Qt6::Test für Unit-Tests.
 # LinguistTools ist optional: wo installiert, liefert es das Target Qt6::lrelease;
 # sonst wird lrelease per find_program gesucht (Fallback, siehe i18n-Block).
-find_package(Qt6 REQUIRED COMPONENTS Widgets Test Network) # Network: Phase 16 AG9 QLocalServer/QLocalSocket (MCP-Socket)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
 find_package(Qt6 COMPONENTS LinguistTools QUIET)
 
-# Phase 16 AG1/AG9: MCP-SDK Neumann-Labs/mcp-cpp — stdio (mcp::mcp); der lokale
-# Socket (AG9) läuft über Qt QLocalServer (Unix-Socket/Named Pipe), nicht über
-# HTTP — daher MCP_ENABLE_HTTP aus (schlanker: kein cpp-httplib/OpenSSL).
+# Phase 16 AG1/AG9: MCP-SDK Neumann-Labs/mcp-cpp — stdio (mcp::mcp) + HTTP auf
+# 127.0.0.1 (AG9, loopback only, via mcp::HttpServerHost in mcp einkompiliert).
 # Erstellungsort/Quelle des SDK: external/mcp-cpp (Tag v0.1.0; wird nicht committet,
 # siehe .gitignore) — lokale Quelle statt Download.
-# Das SDK löst seine Abhängigkeit nlohmann/json selbst (FetchContent).
+# Das SDK löst seine Abhängigkeiten (nlohmann/json, cpp-httplib) selbst (FetchContent).
 include(FetchContent)
 set(MCP_CPP_BUILD_EXAMPLES OFF CACHE BOOL "mcp-cpp examples" FORCE)
 set(MCP_CPP_BUILD_TESTS  OFF CACHE BOOL "mcp-cpp tests"  FORCE)
-set(MCP_ENABLE_HTTP OFF CACHE BOOL "mcp-cpp HTTP transport (nicht benötigt)" FORCE)
+set(MCP_ENABLE_HTTP ON CACHE BOOL "mcp-cpp HTTP transport (loopback only, AG9)" FORCE)
 set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
     CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
 FetchContent_Declare(mcp
@@ -122,11 +121,9 @@ add_library(skyview_core STATIC
   src/mcp/McpTools.h
   src/mcp/McpPathGuard.cpp
   src/mcp/McpPathGuard.h
-  src/mcp/LocalSocketTransport.cpp
-  src/mcp/LocalSocketTransport.h
 )
 target_link_libraries(skyview_core PUBLIC
-  Qt6::Widgets Qt6::Network ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY}
+  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY}
   mcp::mcp)
 target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)

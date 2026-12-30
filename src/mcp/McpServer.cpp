@@ -1,26 +1,41 @@
 // Phase 16 AG2/AG9: McpServer — stdio via Neumann-Labs/mcp-cpp (mcp::mcp) +
-// lokaler QLocalServer-Socket (Unix-Domain-Socket/Named Pipe, kein TCP).
+// HTTP auf 127.0.0.1 (mcp::HttpServerHost, loopback only, pro Instanz
+// OS-assigned Port; AG9). Externe MCP-Clients mit URL-Konfiguration können so
+// eine laufende Instanz steuern. Jede Instanz registriert sich als
+// skyview-<n> in der Endpoint-Registry $XDG_RUNTIME_DIR/skyview-mcp.json
+// (Liste aller laufenden Instanzen; Locking via QLockFile, Stale-Cleanup
+// über PID-Lebendcheck).
 #include "McpServer.h"
 #include "McpBridge.h"
 #include "McpTools.h"
-#include "LocalSocketTransport.h"
 #include "MainWindow.h" // vollständiger Typ für McpBridge(MainWindow*, QObject*)
 
 #include <QCoreApplication>
 #include <QFile>
-#include <QLocalServer>
+#include <QFileInfo>
+#include <QLockFile>
 #include <QMetaObject>
+#include <QSet>
 #include <QStandardPaths>
 #include <QThread>
 
 #include <mcp/mcp.hpp>
+#include <mcp/http_server_host.hpp>
 #include <nlohmann/json.hpp>
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#else
+#include <cerrno>
+#include <csignal>
+#include <unistd.h>
+#endif
 
 namespace {
 
 // Registriert alle MCP-Tools auf server; Handler delegieren an bridge.
-// Läuft der Aufruf bereits im GUI-Thread (Socket-Transport), wird direkt
-// aufgerufen — sonst per BlockingQueuedConnection (kein Deadlock).
+// Läuft der Aufruf bereits im GUI-Thread, wird direkt aufgerufen — sonst per
+// BlockingQueuedConnection (kein Deadlock).
 void registerTools(mcp::Server &server, McpBridge *bridge)
 {
     const bool german = true; // UI-Sprache wird sprachabhängig ergänzt (AG3 ff.)
@@ -73,42 +88,122 @@ std::unique_ptr<mcp::Server> McpServer::createServer(McpBridge *bridge)
     return server;
 }
 
-QString McpServer::defaultSocketName()
+namespace {
+
+QString runtimeDir()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("skyview-mcp"); // Windows: Named Pipe \\.\pipe\skyview-mcp
-#else
     QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
     if (dir.isEmpty())
         dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    return dir + QStringLiteral("/skyview-mcp.sock");
+    return dir;
+}
+
+QString lockFilePath()
+{
+    return runtimeDir() + QStringLiteral("/skyview-mcp.lock");
+}
+
+// PID-Lebendcheck für Stale-Cleanup der Registry.
+bool processAlive(qint64 pid)
+{
+    if (pid <= 0)
+        return false;
+#ifdef Q_OS_WIN
+    HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(pid));
+    if (!h)
+        return false;
+    DWORD code = 0;
+    const bool alive = GetExitCodeProcess(h, &code) && code == STILL_ACTIVE;
+    CloseHandle(h);
+    return alive;
+#else
+    return ::kill(pid, 0) == 0 || errno == EPERM;
 #endif
 }
 
-// Pro Instanz eindeutiger Socket-Name (PID-Suffix) — keine Kollision zwischen
-// parallelen Instanzen/Testläufen; externe Clients lesen den echten Namen aus der
-// Endpoint-Datei (endpointFilePath()).
-static QString instanceSocketName()
+// Liest die Registry, entfernt Einträge toter Prozesse, liefert die bereinigte Liste.
+nlohmann::json loadInstances()
 {
-#ifdef Q_OS_WIN
-    return QStringLiteral("skyview-mcp-%1").arg(QCoreApplication::applicationPid());
-#else
-    return McpServer::defaultSocketName() + QStringLiteral("-%1").arg(QCoreApplication::applicationPid());
-#endif
+    QFile f(McpServer::endpointFilePath());
+    if (!f.open(QIODevice::ReadOnly))
+        return nlohmann::json::array();
+    nlohmann::json all = nlohmann::json::parse(f.readAll().toStdString(), nullptr, false);
+    if (!all.is_object() || !all.contains("instances") || !all["instances"].is_array())
+        return nlohmann::json::array();
+    nlohmann::json live = nlohmann::json::array();
+    for (const auto &e : all["instances"]) {
+        const qint64 pid = e.value("pid", qint64(0));
+        if (processAlive(pid))
+            live.push_back(e);
+    }
+    return live;
 }
+
+void saveInstances(const nlohmann::json &instances)
+{
+    if (instances.empty()) {
+        QFile::remove(McpServer::endpointFilePath()); // keine Instanz mehr → Datei weg
+        return;
+    }
+    QFile f(McpServer::endpointFilePath());
+    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        f.write(QString::fromStdString(nlohmann::json{{"instances", instances}}.dump()).toUtf8());
+}
+
+} // namespace
 
 QString McpServer::endpointFilePath()
 {
-    QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
-    if (dir.isEmpty())
-        dir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
-    return dir + QStringLiteral("/skyview-mcp.json");
+    return runtimeDir() + QStringLiteral("/skyview-mcp.json");
 }
 
-QString McpServer::localSocketName() const
+int McpServer::localPort() const
 {
-    return m_localServer && m_localServer->isListening() ? m_localServer->serverName()
-                                                         : QString();
+    return m_host ? m_host->port() : 0;
+}
+
+void McpServer::registerInstance(int port)
+{
+    QLockFile lock(lockFilePath());
+    if (!lock.tryLock(5000))
+        return; // ohne Registry-Eintrag läuft der Server trotzdem
+    const nlohmann::json live = loadInstances();
+    // Nächste freie Instanznummer (kleinste positive, von toten bereinigte Nummer).
+    QSet<int> used;
+    for (const auto &e : live)
+        if (e.contains("name") && e["name"].is_string()) {
+            const std::string n = e["name"].get<std::string>();
+            if (n.rfind("skyview-", 0) == 0)
+                used.insert(QString::fromStdString(n.substr(8)).toInt());
+        }
+    int n = 1;
+    while (used.contains(n))
+        ++n;
+    m_instanceName = QStringLiteral("skyview-%1").arg(n);
+    const nlohmann::json entry = {{"name", m_instanceName.toStdString()},
+                                   {"pid", QCoreApplication::applicationPid()},
+                                   {"port", port},
+                                   {"url", "http://127.0.0.1:" + std::to_string(port) + "/mcp"}};
+    nlohmann::json next = live;
+    next.push_back(entry);
+    saveInstances(next);
+}
+
+void McpServer::unregisterInstance()
+{
+    if (m_instanceName.isEmpty())
+        return;
+    QLockFile lock(lockFilePath());
+    if (!lock.tryLock(5000))
+        return;
+    nlohmann::json next = nlohmann::json::array();
+    for (const auto &e : loadInstances()) {
+        const qint64 pid = e.value("pid", qint64(0));
+        if (pid != QCoreApplication::applicationPid())
+            next.push_back(e);
+    }
+    saveInstances(next);
+    m_instanceName.clear();
 }
 
 void McpServer::start(MainWindow *window)
@@ -129,74 +224,25 @@ void McpServer::start(MainWindow *window)
     connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
     m_thread->start();
 
-    // 2) AG9: lokaler Socket für externe Clients (laufende Instanz steuerbar).
-    startLocalSocket(bridge);
-}
-
-void McpServer::startLocalSocket(McpBridge *bridge)
-{
-    m_localServer = new QLocalServer(this);
-    const QString sockName = instanceSocketName();
-#ifndef Q_OS_WIN
-    QFile::remove(sockName); // stale socket aufräumen
-#endif
-    if (!m_localServer->listen(sockName))
-        return; // Socket optional — stdio läuft weiter
-    // Endpoint für externe Clients veröffentlichen.
-    QFile f(endpointFilePath());
-    if (f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        const nlohmann::json info = {{"pid", QCoreApplication::applicationPid()},
-                                      {"socket", sockName.toStdString()}};
-        f.write(QString::fromStdString(info.dump()).toUtf8());
-        f.close();
-    }
-    connect(m_localServer, &QLocalServer::newConnection, this, [this, bridge] {
-        QLocalSocket *sock = m_localServer->nextPendingConnection();
-        sock->setParent(nullptr); // nextPendingConnection parented an den Server
-        auto *t = new QThread(this);
-        // Transport samt Socket in den Session-Thread verschieben, damit die
-        // MCP-Session dort autark läuft (Events ohne Hauptthread).
-        auto *transport = new LocalSocketTransport(sock); // sock parented an transport (Hauptthread)
-        transport->moveToThread(t);                     // transport (parentless) + Kind-Socket → t
-        m_sessionTransports.append(transport);
-        t->setObjectName(QStringLiteral("mcp-session"));
-        m_sessionThreads.append(t);
-        // WICHTIG: server->run() blockiert — im started-Handler liefe nie der
-        // Event-Loop des Threads und readyRead würde nie feuern. Daher run()
-        // in einem eigenen std::thread; der QThread liefert nur den Event-Loop
-        // für den Socket.
-        auto *runner = new std::thread([server = createServer(bridge), transport] {
-            server->run(std::unique_ptr<mcp::Transport>(transport));
-        });
-        m_sessionRunners.append(runner);
-        connect(t, &QThread::finished, t, &QThread::deleteLater);
-        t->start();
-    });
+    // 2) AG9: HTTP nur auf Loopback (127.0.0.1), Pfad /mcp, pro Instanz ein
+    //    freier OS-assigned Port (port = 0). Der Host verwaltet Sessions selbst
+    //    (je Session frischer mcp::Server).
+    m_host = std::make_unique<mcp::HttpServerHost>(
+        mcp::Implementation{.name = "skyview", .version = "0.16.0"},
+        mcp::HttpServerHost::Options{.host = "127.0.0.1", .port = 0, .path = "/mcp"},
+        [bridge](mcp::Server &s) { registerTools(s, bridge); });
+    m_host->start();
+    // Instanz als skyview-<n> in der Endpoint-Registry veröffentlichen.
+    registerInstance(m_host->port());
 }
 
 void McpServer::stop()
 {
-    for (auto *tr : m_sessionTransports)
-        tr->close(); // beendet server->run() im Session-Runner
-    m_sessionTransports.clear();
-    for (auto *r : m_sessionRunners) {
-        if (r->joinable())
-            r->join();
-        delete r;
+    if (m_host) {
+        m_host->stop();
+        m_host.reset();
     }
-    m_sessionRunners.clear();
-    for (auto *t : m_sessionThreads)
-        t->quit();
-    m_sessionThreads.clear();
-    if (m_localServer) {
-        m_localServer->close();
-#ifndef Q_OS_WIN
-        QFile::remove(m_localServer->serverName());
-#endif
-        m_localServer->deleteLater();
-        m_localServer = nullptr;
-    }
-    QFile::remove(endpointFilePath());
+    unregisterInstance(); // eigenen Eintrag aus der Registry entfernen
     if (m_thread && m_thread->isRunning())
         m_thread->quit();
     m_running = false;

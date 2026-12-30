@@ -25,19 +25,20 @@ MCP-Client (KI, z. B. Claude Desktop / Agent)
 └──────────────────────────────┘
 ```
 
-- **Transport: stdio und lokaler Socket (User-Entscheid 2026-12-30).**
+- **Transport: stdio und HTTP auf 127.0.0.1 (User-Entscheid 2026-12-30).**
   - **stdio:** Der MCP-Client startet skyview als Subprozess und kommuniziert
     über stdin/stdout (MCP-Standardtransport, plattformneutral auf Linux,
     Windows und macOS).
-  - **Lokaler Socket zusätzlich:** Sobald MCP aktiv ist, hört skyview außerdem
-    auf einem **lokalen Socket** — Unix-Domain-Socket (Linux/macOS) bzw. Named
-    Pipe (Windows); optional TCP 127.0.0.1. Darüber können externe MCP-Clients
+  - **HTTP auf 127.0.0.1 zusätzlich:** Sobald MCP aktiv ist, hostet skyview
+    außerdem MCP über Streamable HTTP **nur auf Loopback** (127.0.0.1,
+    pro Instanz ein freier OS-assigned Port; Pfad `/mcp`; mcp::HttpServerHost). Darüber können
+    externe MCP-Clients mit URL-Konfiguration (`http://127.0.0.1:<port>/mcp`)
     sich mit einer **laufenden** Instanz verbinden (z. B. gestartet via GUI,
-    Debugger/launch.json oder Dateizuordnung). Kein externer Netzwerkzugriff —
-    nur localhost/eigene Pipe. Socket-Pfad/-Name plattformüblich unter
-    Temp/Run-Dir (z. B. `$XDG_RUNTIME_DIR/skyview-mcp.sock`, Windows-Named-Pipe
-    `\\.\pipe\skyview-mcp`); bei Namenskollision (zweite Instanz) eindeutiger
-    Suffix (PID).
+    Debugger/launch.json oder Dateizuordnung). Jede Instanz registriert sich
+    fortlaufend nummeriert als **skyview-1**, **skyview-2**, … mit pid/port/url
+    in der Registry `$XDG_RUNTIME_DIR/skyview-mcp.json`
+    (`{"instances":[{"name":"skyview-1","pid":…,"port":…,"url":"http://127.0.0.1:<port>/mcp"}]}`;
+    Locking via QLockFile, Stale-Cleanup über PID-Lebendcheck). Kein Netzwerkzugriff von außen.
   - Beide Transporte bedienen dieselben Tools; die harten Regeln gelten
     unverändert.
 - **SDK: Neumann-Labs/mcp-cpp** (C++20, MCP-Protokollrevision 2025-11-25,

@@ -1,11 +1,14 @@
 // Phase 16 AG2: Unit-Tests MCP-Server-Grundgerüst (src/mcp/).
 #include <QtTest>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <chrono>
 #include <future>
 #include <mcp/mcp.hpp> // vollständiger Typ für std::unique_ptr<mcp::Server>
-#include <QElapsedTimer>
-#include <QLocalSocket>
+#include <mcp/client.hpp>
+#include <mcp/http_client_transport.hpp>
 #include <QThread>
 
 #include "MainWindow.h"
@@ -30,7 +33,7 @@ private slots:
     void ag5PathGuardRejectsEscapes();     // ../ und absolute Pfade abgelehnt
     void ag5SaveAsRefusesExistingAndSavesNew(); // nie überschreiben; neuer Pfad ok
     void ag6SecurityRulesAllTools();      // Settings-Snapshot über alle 7 Tools
-    void ag9LocalSocketControlsRunningInstance(); // HTTP 127.0.0.1 → toggle auf laufender Instanz
+    void ag9HttpLoopbackControlsRunningInstance(); // HTTP 127.0.0.1 → toggle auf laufender Instanz
 };
 
 void TestMcpServer::initTestCase()
@@ -319,64 +322,67 @@ void TestMcpServer::ag6SecurityRulesAllTools()
     settings.clear();
 }
 
-void TestMcpServer::ag9LocalSocketControlsRunningInstance()
+void TestMcpServer::ag9HttpLoopbackControlsRunningInstance()
 {
-    // AG9: lokaler Socket (QLocalServer: Unix-Socket/Named Pipe) — externer
-    // Client steuert die laufende Instanz.
+    // AG9: HTTP auf 127.0.0.1 (loopback, OS-Port) — externer URL-basierter Client
+    // steuert die laufende Instanz.
     QSettings settings;
     settings.clear();
     MainWindow w;
-    McpServer server;
-    server.start(&w); // stdio-Thread + lokaler Socket
-    QTRY_VERIFY_WITH_TIMEOUT(!server.localSocketName().isEmpty(), 15000);
+    w.startMcpServer(); // echter App-Pfad: stdio-Thread + HTTP-Host + Titel-Update
+    McpServer &server = *w.mcpServer();
+    QTRY_VERIFY_WITH_TIMEOUT(server.localPort() > 0, 15000);
     QVERIFY(QFileInfo::exists(McpServer::endpointFilePath()));
+    // Instanzname skyview-<n> (n hängt von anderen laufenden Instanzen ab)
+    QVERIFY(server.instanceName().startsWith(QStringLiteral("skyview-")));
+    const QString num = server.instanceName().mid(8);
+    QCOMPARE(w.windowTitle(), QStringLiteral("skyview — %1").arg(num)); // Format: skyview — <Nummer>
+    // Registry: eigener Eintrag (an eigener pid erkennbar) mit port/url
+    {
+        QFile f(McpServer::endpointFilePath());
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const auto doc = QJsonDocument::fromJson(f.readAll());
+        const auto inst = doc.object().value("instances").toArray();
+        QJsonObject own;
+        for (const auto &v : inst)
+            if (v.toObject().value("pid").toInt() == int(QCoreApplication::applicationPid()))
+                own = v.toObject();
+        QVERIFY(!own.isEmpty());
+        QCOMPARE(own.value("name").toString(), server.instanceName());
+        QCOMPARE(own.value("port").toInt(), server.localPort());
+        QCOMPARE(own.value("url").toString(),
+                 QStringLiteral("http://127.0.0.1:%1/mcp").arg(server.localPort()));
+    }
 
-    // Externer Client: rohe JSON-RPC-Frames (newline-delimited) über QLocalSocket.
-    auto *sock = new QLocalSocket(&w);
-    sock->connectToServer(server.localSocketName()); // PID-suffixed Name der laufenden Instanz
-    QVERIFY(sock->waitForConnected(15000));
-    QByteArray received;
-    connect(sock, &QLocalSocket::readyRead, &w, [&] { received.append(sock->readAll()); });
-
-    auto sendFrame = [&](const QByteArray &json) {
-        sock->write(json + "\n");
-        sock->flush();
-    };
-    auto waitForResponse = [&](int id, int ms) {
-        QElapsedTimer t;
-        t.start();
-        while (t.elapsed() < ms) {
+    mcp::Client client{mcp::Implementation{.name = "tst_mcpserver", .version = "0"}};
+    client.connect(std::make_unique<mcp::HttpClientTransport>(mcp::HttpClientTransport::Options{
+        .url = "http://127.0.0.1:" + std::to_string(server.localPort()) + "/mcp"}));
+    // futures reifen, während processEvents die Antworten verarbeitet
+    auto spin = [](auto fut) { // future ist move-only → by value
+        while (fut.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready)
             QCoreApplication::processEvents();
-            QThread::msleep(5);
-            for (const QByteArray &line : received.split('\n')) {
-                if (line.isEmpty())
-                    continue;
-                const auto j = nlohmann::json::parse(line.toStdString());
-                if (j.value("id", -1) == id)
-                    return j;
-            }
-        }
-        return nlohmann::json();
+        return fut.get();
     };
+    spin(client.initialize()); // initialize + notifications/initialized
+    QCOMPARE(spin(client.list_tools()).tools.size(), size_t(7));
+    const auto res = spin(client.call_tool("skyview_toggle_autostretch", {{"on", true}}));
+    QVERIFY(!res.is_error.value_or(false));
+    QVERIFY(w.autoStretch()); // laufende Instanz wurde über HTTP gesteuert
 
-    sendFrame({"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"t\",\"version\":\"0\"}}}"});
-    auto init = waitForResponse(1, 15000);
-    QVERIFY(init.contains("result"));
-    sendFrame({"{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"});
-    sendFrame({"{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}"});
-    auto list = waitForResponse(2, 15000);
-    QVERIFY(list.contains("result"));
-    QCOMPARE(list["result"]["tools"].size(), size_t(7));
-    sendFrame({"{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"skyview_toggle_autostretch\",\"arguments\":{\"on\":true}}}"});
-    auto call = waitForResponse(3, 15000);
-    QVERIFY(call.contains("result"));
-    QVERIFY(!call["result"].value("isError", false));
-    QCOMPARE(call["result"]["structuredContent"]["on"], true);
-    QVERIFY(w.autoStretch()); // laufende Instanz wurde über den Socket gesteuert
-
-    server.stop();
-    QVERIFY(server.localSocketName().isEmpty());
-    QVERIFY(!QFileInfo::exists(McpServer::endpointFilePath()));
+    w.stopMcpServer();
+    QCOMPARE(server.localPort(), 0);
+    QVERIFY(server.instanceName().isEmpty());
+    QVERIFY(w.windowTitle().startsWith(QStringLiteral("skyview"))); // Titel ohne Instanznummer
+    QVERIFY(!w.windowTitle().contains(QStringLiteral(" — ") + num));
+    // eigener Registry-Eintrag entfernt (andere laufende Instanzen bleiben stehen)
+    {
+        QFile f(McpServer::endpointFilePath());
+        if (f.open(QIODevice::ReadOnly)) {
+            const auto inst = QJsonDocument::fromJson(f.readAll()).object().value("instances").toArray();
+            for (const auto &v : inst)
+                QVERIFY(v.toObject().value("pid").toInt() != int(QCoreApplication::applicationPid()));
+        }
+    }
     settings.clear();
 }
 

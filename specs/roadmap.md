@@ -765,7 +765,7 @@ Platesolve 24). Konzept: `konzepte/MCP-Server.md`; Kernprinzip 13 in
 
 - **Anbindung/Transport:** skyview selbst ist der **MCP-Server** — **stdio**
   (JSON-RPC 2.0 über stdin/stdout) **und** bei aktivem MCP zusätzlich ein
-  **lokaler Socket** (Unix-Domain-Socket/Named Pipe, optional TCP 127.0.0.1;
+  **HTTP auf 127.0.0.1** (Loopback, pro Instanz freier OS-Port, `/mcp`;
   User-Entscheid 2026-12-30) — damit können externe MCP-Clients eine **laufende
   Instanz** steuern, nicht nur eine vom Client gestartete. Umgesetzt mit dem
   C++-SDK **Neumann-Labs/mcp-cpp** (C++20, MCP-Protokollrevision 2025-11-25).

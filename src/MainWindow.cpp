@@ -294,14 +294,14 @@ void MainWindow::retranslateUi()
         removeToolBar(m_toolBar);
     setupToolBar();
     if (m_current)
-        setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(m_current->sourcePath()).fileName()));
+        updateWindowTitle();
 }
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , m_view(new ImageView)
 {
-    setWindowTitle(QStringLiteral("skyview"));
+    updateWindowTitle();
 
     // AG2 (Phase 3): Bildanzeige in QScrollArea — bei nicht passendem Bild
     // zentriert (Qt::AlignCenter) und Scrollbalken nur an den Überstands-Achsen.
@@ -1747,7 +1747,7 @@ bool MainWindow::loadFileUnchecked(const QString &path)
     m_view->setDocument(m_current.get());
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
     updateDebayerButtonState(); // Phase 15 AG4: Debayer-Button ausgrauen, wenn nicht möglich
-    setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
+    updateWindowTitle();
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel des Arbeitsverzeichnisses
     // werden alle Markierungen in der Bilddateiliste demarkiert.
@@ -2130,12 +2130,31 @@ void MainWindow::startMcpServer()
     if (!m_mcpServer)
         m_mcpServer = new McpServer(this);
     m_mcpServer->start(this);
+    updateWindowTitle(); // Instanzname skyview-<n> im Titel einblenden
 }
 
 void MainWindow::stopMcpServer()
 {
     if (m_mcpServer)
         m_mcpServer->stop();
+    updateWindowTitle(); // Instanzname wieder aus dem Titel entfernen
+}
+
+// Fenstertitel: "skyview — <n> : <datei>" (Instanznummer nur bei laufendem
+// MCP-Server — Registry-Name skyview-<n> ohne Präfix, damit „skyview" nicht
+// doppelt im Titel steht; Datei nur wenn ein Bild geladen ist).
+void MainWindow::updateWindowTitle()
+{
+    QString title = QStringLiteral("skyview");
+    const bool hasInstance = m_mcpServer && !m_mcpServer->instanceName().isEmpty();
+    if (hasInstance) {
+        const QString num = m_mcpServer->instanceName().mid(QStringLiteral("skyview-").size());
+        title += QStringLiteral(" — %1").arg(num);
+    }
+    if (m_current && !m_current->sourcePath().isEmpty())
+        title += (hasInstance ? QStringLiteral(" : %1") : QStringLiteral(" — %1"))
+                     .arg(QFileInfo(m_current->sourcePath()).fileName());
+    setWindowTitle(title);
 }
 
 bool MainWindow::mcpServerRunning() const

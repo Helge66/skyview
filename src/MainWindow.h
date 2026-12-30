@@ -152,7 +152,9 @@ public:
     // Der MCP-Server ändert nie persistierte Einstellungen (Kernprinzip 13).
     void startMcpServer();                          // idempotent
     void stopMcpServer();
+    void updateWindowTitle();                      // Titel: skyview — <n> : <datei>
     bool mcpServerRunning() const;                  // für Tests
+    McpServer *mcpServer() const { return m_mcpServer; } // für Tests (AG9)
     void setMcpServerEnabled(bool on, bool persist = true); // Menü-Checkbox (persistiert)
     bool mcpServerEnabled() const { return m_mcpServerEnabled; } // für Tests
     // Phase 16 AG3: MCP-Handler-Schnittstelle — ausschließlich nicht-persistierend.

@@ -195,10 +195,10 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
 
 13. **MCP-Server-Schnittstelle (User-Entscheid 2026-12-30, Details in roadmap.md
     Phase 16 und `konzepte/MCP-Server.md`):** skyview kann als **MCP-Server**
-    (stdio-Transport plus — bei aktivem MCP — lokaler Socket: Unix-Domain-Socket/
-    Named Pipe, optional TCP 127.0.0.1; JSON-RPC 2.0, C++-SDK Neumann-Labs/mcp-cpp;
+    (stdio-Transport plus — bei aktivem MCP — HTTP auf 127.0.0.1 (Loopback);
+    JSON-RPC 2.0, C++-SDK Neumann-Labs/mcp-cpp;
     User-Entscheid 2026-12-30) von einer KI angesteuert werden. Der MCP-Client
-    startet skyview als Subprozess (stdio) oder hängt sich per lokalem Socket an
+    startet skyview als Subprozess (stdio) oder hängt sich per HTTP-Loopback an
     eine **laufende Instanz**; skyview steuert **nur die laufende Instanz**. Start-Schalter: persistierte Checkbox
     **Einstellungen → MCP → Sektion „MCP Server"** (An/Aus, Default aus).
     **Erlaubte MCP-Tools:** Toggle-Buttons **Autostretch, Debayer, Clipping**

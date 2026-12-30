@@ -200,7 +200,7 @@ classDiagram
     class XisfLoader / XisfWriter
     class McpServer {
         <<Phase 16 AG2/AG9, src/mcp/>>
-        +start(window) / +stop() (stdio-QThread + lokaler HTTP-Socket 127.0.0.1, Endpoint-Datei $XDG_RUNTIME_DIR/skyview-mcp.json)
+        +start(window) / +stop() (stdio-QThread + HTTP 127.0.0.1 `/mcp`, Endpoint-Datei $XDG_RUNTIME_DIR/skyview-mcp.json)
         +isRunning() / +localPort() / +endpointFilePath()
         +createServer(bridge) unique_ptr~mcp::Server~
     }

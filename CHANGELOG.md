@@ -4,9 +4,12 @@
 
 - **MCP-Server (Kernprinzip 13):** skyview ist selbst MCP-Server (SDK
   Neumann-Labs/mcp-cpp v0.1.0, C++20). Transporte: **stdio** (Client startet
-  skyview als Subprozess) **+ lokaler Socket** (Streamable HTTP auf 127.0.0.1,
-  OS-Port, Endpoint-Datei `$XDG_RUNTIME_DIR/skyview-mcp.json`) — externe Clients
-  können so eine **laufende** Instanz steuern (User-Entscheid 2026-12-30).
+  skyview als Subprozess) **+ HTTP auf 127.0.0.1** (Streamable HTTP, Loopback,
+  pro Instanz freier OS-Port; Registry `$XDG_RUNTIME_DIR/skyview-mcp.json` mit
+  fortlaufend nummerierten Instanzen `skyview-<n>` inkl. pid/port/url, Locking via
+  QLockFile + Stale-Cleanup über PID-Lebendcheck) — externe Clients können so eine
+  **laufende** Instanz steuern (User-Entscheid 2026-12-30). Der Instanzname
+  `skyview-<n>` erscheint im Fenstertitel, solange der MCP-Server läuft.
 - **Start:** Checkbox Einstellungen → MCP → Sektion „MCP Server“ (persistiert
   `mcp/serverEnabled`, Default aus) und CLI-Flag `--mcp`. Source in `src/mcp/`.
 - **Tools (7):** `skyview_toggle_autostretch` / `_debayer` / `_clipping`
