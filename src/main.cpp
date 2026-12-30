@@ -27,6 +27,9 @@ int main(int argc, char *argv[])
                       QStringLiteral("Sprache (de|en)"),
                       QStringLiteral("lang"),
                       QStringLiteral("de")});
+    // Phase 16 AG2: MCP-Server (stdio) unabhängig von der Checkbox starten.
+    parser.addOption({QStringLiteral("mcp"),
+                      QStringLiteral("MCP-Server (stdio) mit skyview starten")});
     parser.addPositionalArgument(QStringLiteral("file"),
                                  QStringLiteral("Zu öffnende Bilddatei (optional)"));
     parser.process(app);
@@ -53,6 +56,13 @@ int main(int argc, char *argv[])
     const QString file = parser.positionalArguments().value(0);
     if (!file.isEmpty())
         window.openFile(file);
+
+    // Phase 16 AG2: MCP-Server starten, wenn --mcp gesetzt ODER die persistierte
+    // Checkbox (Einstellungen → MCP → MCP Server) an ist.
+    const bool mcpEnabled = parser.isSet(QStringLiteral("mcp"))
+                            || settings.value(QStringLiteral("mcp/serverEnabled"), false).toBool();
+    if (mcpEnabled)
+        window.startMcpServer();
 
     return app.exec();
 }

@@ -31,6 +31,7 @@ class QToolBar;
 class QTranslator;
 class HistogramWidget;
 class FilePanelWidget;
+class McpServer; // Phase 16 AG2
 
 // Hauptfenster: Menüleiste oben, Werkzeugleiste unten (Platzhalter),
 // Bildanzeigebereich zentral (AG2, plan.md).
@@ -145,6 +146,25 @@ public:
                                                                           : kEmpty;
     }
     void openHistoryDialog(); // Phase 11 AG5: Funktionen → Historie (erster Eintrag)
+
+    // Phase 16 AG2: MCP-Server (stdio) — Start über persistierte Checkbox
+    // Einstellungen → MCP → Sektion „MCP Server“ (Default aus) oder CLI --mcp.
+    // Der MCP-Server ändert nie persistierte Einstellungen (Kernprinzip 13).
+    void startMcpServer();                          // idempotent
+    void stopMcpServer();
+    void updateWindowTitle();                      // Titel: skyview — <n> : <datei>
+    bool mcpServerRunning() const;                  // für Tests
+    McpServer *mcpServer() const { return m_mcpServer; } // für Tests (AG9)
+    void setMcpServerEnabled(bool on, bool persist = true); // Menü-Checkbox (persistiert)
+    bool mcpServerEnabled() const { return m_mcpServerEnabled; } // für Tests
+    // Phase 16 AG3: MCP-Handler-Schnittstelle — ausschließlich nicht-persistierend.
+    void setClippingVisibleMcp(bool on) { setClippingVisible(on, /*persist=*/false); }
+    bool clippingVisibleMcp() const { return m_clippingVisible; } // für Toggle/Rückgabe
+    void setViewChannelMcp(const QString &channel); // "rgb"|"r"|"g"|"b"
+    QString viewChannelMcp() const;                 // für Rückgabe/Tests
+    // Phase 16 AG4: Lesezugriff auf die Bilddokumente für skyview_get_image.
+    const OriginalDocument *originalDocumentMcp() const { return m_original.get(); }
+    const ImageDocument *processDocumentMcp() const { return m_Process.get(); }
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -296,6 +316,10 @@ private:
     void applyToolbarVisibility(const QString &key, bool on);
     QHash<QString, QCheckBox *> m_toolVisChecks;    // QSettings-Key -> Checkbox
     QHash<QString, QList<QAction *>> m_toolVisActions; // QSettings-Key -> Toolbar-Actions
+    // Phase 16 AG2: MCP-Server (src/mcp/)
+    McpServer *m_mcpServer = nullptr;
+    QCheckBox *m_mcpServerCheck = nullptr; // Einstellungen → MCP → MCP Server
+    bool m_mcpServerEnabled = false;         // Default aus, persistiert mcp/serverEnabled
     static QTranslator *s_appTranslator;  // skyview_<lang>.qm (App-Texte)
     static QTranslator *s_qtTranslator;   // qtbase_<lang>.qm (Qt-Standard-Buttons)
     static QString s_language;            // „de“/„en“

@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.15.0 LANGUAGES CXX)
+project(skyview VERSION 0.16.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+# Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
+# deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_AUTOMOC ON)
@@ -13,6 +15,22 @@ set(CMAKE_AUTORCC ON)
 # sonst wird lrelease per find_program gesucht (Fallback, siehe i18n-Block).
 find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
 find_package(Qt6 COMPONENTS LinguistTools QUIET)
+
+# Phase 16 AG1/AG9: MCP-SDK Neumann-Labs/mcp-cpp — stdio (mcp::mcp) + HTTP auf
+# 127.0.0.1 (AG9, loopback only, via mcp::HttpServerHost in mcp einkompiliert).
+# Erstellungsort/Quelle des SDK: external/mcp-cpp (Tag v0.1.0; wird nicht committet,
+# siehe .gitignore) — lokale Quelle statt Download.
+# Das SDK löst seine Abhängigkeiten (nlohmann/json, cpp-httplib) selbst (FetchContent).
+include(FetchContent)
+set(MCP_CPP_BUILD_EXAMPLES OFF CACHE BOOL "mcp-cpp examples" FORCE)
+set(MCP_CPP_BUILD_TESTS  OFF CACHE BOOL "mcp-cpp tests"  FORCE)
+set(MCP_ENABLE_HTTP ON CACHE BOOL "mcp-cpp HTTP transport (loopback only, AG9)" FORCE)
+set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
+    CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
+FetchContent_Declare(mcp
+  SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
+)
+FetchContent_MakeAvailable(mcp)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
 find_library(CFITSIO_LIBRARY NAMES cfitsio)
@@ -95,9 +113,18 @@ add_library(skyview_core STATIC
   src/Debayer.cpp
   src/Debayer.h
   src/SkyviewError.h
+  src/mcp/McpServer.cpp
+  src/mcp/McpServer.h
+  src/mcp/McpBridge.cpp
+  src/mcp/McpBridge.h
+  src/mcp/McpTools.cpp
+  src/mcp/McpTools.h
+  src/mcp/McpPathGuard.cpp
+  src/mcp/McpPathGuard.h
 )
 target_link_libraries(skyview_core PUBLIC
-  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY})
+  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY}
+  mcp::mcp)
 target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
 # SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview

@@ -53,6 +53,7 @@
 #include "ImageIO.h"
 #include "Debayer.h"
 #include "ImageView.h"
+#include "mcp/McpServer.h" // Phase 16 AG2
 #include "MtfStretch.h"
 #include "SkyviewError.h"
 #include "StretchDialog.h"
@@ -293,14 +294,14 @@ void MainWindow::retranslateUi()
         removeToolBar(m_toolBar);
     setupToolBar();
     if (m_current)
-        setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(m_current->sourcePath()).fileName()));
+        updateWindowTitle();
 }
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , m_view(new ImageView)
 {
-    setWindowTitle(QStringLiteral("skyview"));
+    updateWindowTitle();
 
     // AG2 (Phase 3): Bildanzeige in QScrollArea — bei nicht passendem Bild
     // zentriert (Qt::AlignCenter) und Scrollbalken nur an den Überstands-Achsen.
@@ -368,6 +369,7 @@ MainWindow::MainWindow(QWidget *parent)
                                     int(Debayer::algorithms().size()) - 1);
         m_debayerActive = m_debayerEnabled; // Phase 15 AG4: Startwert aus persistierter Menü-Einstellung
         m_debayerAsk = settings.value(QStringLiteral("debayer/ask"), false).toBool(); // Phase 15: Rückfrage-Checkbox, Default aus
+        m_mcpServerEnabled = settings.value(QStringLiteral("mcp/serverEnabled"), false).toBool(); // Phase 16 AG2, Default aus
     }
 
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts im Splitter (in X änderbar).
@@ -473,6 +475,7 @@ MainWindow::~MainWindow()
 {
     // 2026-12-29: Sicherheit — falls der Lade-Busy-Cursor noch aktiv ist, Stack balancieren.
     stopLoadBusyCursor();
+    stopMcpServer(); // Phase 16 AG2
 }
 
 // 2026-12-29: Lade-Busy-Cursor. Start nach der Debayer-Rückfrage (diese bleibt mit
@@ -904,6 +907,26 @@ void MainWindow::setupMenuBar()
     overlayMenu->addAction(starsRowAction);
     connect(starsRowAction, &QAction::triggered, this, [this] { setStarsVisible(!m_starsVisible); });
     connect(m_starsVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setStarsVisible(on); });
+
+    // Phase 16 AG2: Einstellungen → MCP → Sektion „MCP Server“ (persistierte
+    // Checkbox an/aus, Default aus; der MCP-Server selbst ändert nie QSettings).
+    settingsMenu->addSeparator();
+    QMenu *mcpMenu = settingsMenu->addMenu(tr("MCP"));
+    menuHeading(mcpMenu, tr("MCP Server"));
+    auto *mcpRow = new QWidget(mcpMenu);
+    auto *mcpLayout = new QVBoxLayout(mcpRow);
+    mcpLayout->setContentsMargins(6, 4, 6, 4);
+    m_mcpServerCheck = new QCheckBox(tr("an/aus"), mcpRow);
+    m_mcpServerCheck->setObjectName(QStringLiteral("mcpServerCheck"));
+    m_mcpServerCheck->setChecked(m_mcpServerEnabled); // Default aus
+    mcpLayout->addWidget(m_mcpServerCheck);
+    auto *mcpAction = new QWidgetAction(mcpMenu);
+    mcpAction->setDefaultWidget(mcpRow);
+    mcpAction->setStatusTip(tr("MCP-Server (stdio) mit skyview starten/stoppen — an/aus"));
+    setRowHint(mcpRow, mcpAction->statusTip());
+    mcpMenu->addAction(mcpAction);
+    connect(m_mcpServerCheck, &QCheckBox::toggled, this,
+            [this](bool on) { setMcpServerEnabled(on, /*persist=*/true); });
 
     // Hilfe (AG6): „Über skyview" mit Programminformation und Versionsnummer.
     QMenu *helpMenu = menuBar()->addMenu(tr("Hilfe"));
@@ -1724,7 +1747,7 @@ bool MainWindow::loadFileUnchecked(const QString &path)
     m_view->setDocument(m_current.get());
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
     updateDebayerButtonState(); // Phase 15 AG4: Debayer-Button ausgrauen, wenn nicht möglich
-    setWindowTitle(QStringLiteral("skyview — %1").arg(QFileInfo(path).fileName()));
+    updateWindowTitle();
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel des Arbeitsverzeichnisses
     // werden alle Markierungen in der Bilddateiliste demarkiert.
@@ -2098,6 +2121,90 @@ void MainWindow::openStretchDialog()
     dialog->show();
     m_view->replaceDocument(m_Process.get()); // Phase 11 AG4: Vorschau (m_Process) im Bild-Fenster
     dialog->setPreviewImage(m_Process->image()); // Phase 5: initiales Histogramm
+}
+
+// Phase 16 AG2: MCP-Server (stdio, src/mcp/). Start idempotent; die Checkbox
+// unter Einstellungen → MCP persistiert mcp/serverEnabled (Default aus).
+void MainWindow::startMcpServer()
+{
+    if (!m_mcpServer)
+        m_mcpServer = new McpServer(this);
+    m_mcpServer->start(this);
+    updateWindowTitle(); // Instanzname skyview-<n> im Titel einblenden
+}
+
+void MainWindow::stopMcpServer()
+{
+    if (m_mcpServer)
+        m_mcpServer->stop();
+    updateWindowTitle(); // Instanzname wieder aus dem Titel entfernen
+}
+
+// Fenstertitel: "skyview — <n> : <datei>" (Instanznummer nur bei laufendem
+// MCP-Server — Registry-Name skyview-<n> ohne Präfix, damit „skyview" nicht
+// doppelt im Titel steht; Datei nur wenn ein Bild geladen ist).
+void MainWindow::updateWindowTitle()
+{
+    QString title = QStringLiteral("skyview");
+    const bool hasInstance = m_mcpServer && !m_mcpServer->instanceName().isEmpty();
+    if (hasInstance) {
+        const QString num = m_mcpServer->instanceName().mid(QStringLiteral("skyview-").size());
+        title += QStringLiteral(" — %1").arg(num);
+    }
+    if (m_current && !m_current->sourcePath().isEmpty())
+        title += (hasInstance ? QStringLiteral(" : %1") : QStringLiteral(" — %1"))
+                     .arg(QFileInfo(m_current->sourcePath()).fileName());
+    setWindowTitle(title);
+}
+
+bool MainWindow::mcpServerRunning() const
+{
+    return m_mcpServer && m_mcpServer->isRunning();
+}
+
+void MainWindow::setMcpServerEnabled(bool on, bool persist)
+{
+    m_mcpServerEnabled = on;
+    if (persist) {
+        QSettings settings;
+        settings.setValue(QStringLiteral("mcp/serverEnabled"), on);
+    }
+    if (on)
+        startMcpServer();
+    else
+        stopMcpServer();
+    if (m_mcpServerCheck && m_mcpServerCheck->isChecked() != on) {
+        const QSignalBlocker b(m_mcpServerCheck);
+        m_mcpServerCheck->setChecked(on);
+    }
+}
+
+// Phase 16 AG3: Kanalwahl über MCP (nicht-persistierend, wie Strg+1–4).
+void MainWindow::setViewChannelMcp(const QString &channel)
+{
+    if (!m_view)
+        return;
+    if (channel == QStringLiteral("r"))
+        m_view->setChannel(ImageView::Channel::R);
+    else if (channel == QStringLiteral("g"))
+        m_view->setChannel(ImageView::Channel::G);
+    else if (channel == QStringLiteral("b"))
+        m_view->setChannel(ImageView::Channel::B);
+    else
+        m_view->setChannel(ImageView::Channel::RGB);
+}
+
+QString MainWindow::viewChannelMcp() const
+{
+    if (!m_view)
+        return QStringLiteral("rgb");
+    switch (m_view->channel()) {
+    case ImageView::Channel::R: return QStringLiteral("r");
+    case ImageView::Channel::G: return QStringLiteral("g");
+    case ImageView::Channel::B: return QStringLiteral("b");
+    case ImageView::Channel::RGB: break;
+    }
+    return QStringLiteral("rgb");
 }
 
 void MainWindow::openHistoryDialog()

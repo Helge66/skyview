@@ -1,6 +1,8 @@
 build/
+build-mcp/
 build-debug/
 build-release/
+external/
 out/
 dist/
 .SynologyWorkingDirectory/

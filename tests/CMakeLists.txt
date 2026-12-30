@@ -13,10 +13,13 @@ set(SKYVIEW_TESTS
   tst_filepanel
   tst_debayerinfo
   tst_debayer
+  tst_mcpserver
 )
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)
   target_link_libraries(${T} PRIVATE skyview_core Qt6::Test)
+  # Testdaten-Pfad für MCP-Tests (AG4/AG5 öffnen testdata/linear-rgb.fit)
+  target_compile_definitions(${T} PRIVATE SKYVIEW_TESTDATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../testdata")
   add_test(NAME ${T} COMMAND ${T})
   # Jeder Test bekommt ein eigenes XDG_CONFIG_HOME: Die GUI-Tests teilen sich
   # sonst eine QSettings-Datei (org/app "skyview-test") — bei parallelem

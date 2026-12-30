@@ -193,6 +193,36 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    Histogramm, Clipping, Star Detection, DateinamenMenü** — alle Toggle-Buttons
    in derselben Größe.
 
+13. **MCP-Server-Schnittstelle (User-Entscheid 2026-12-30, Details in roadmap.md
+    Phase 16 und `konzepte/MCP-Server.md`):** skyview kann als **MCP-Server**
+    (stdio-Transport plus — bei aktivem MCP — HTTP auf 127.0.0.1 (Loopback);
+    JSON-RPC 2.0, C++-SDK Neumann-Labs/mcp-cpp;
+    User-Entscheid 2026-12-30) von einer KI angesteuert werden. Der MCP-Client
+    startet skyview als Subprozess (stdio) oder hängt sich per HTTP-Loopback an
+    eine **laufende Instanz**; skyview steuert **nur die laufende Instanz**. Start-Schalter: persistierte Checkbox
+    **Einstellungen → MCP → Sektion „MCP Server"** (An/Aus, Default aus).
+    **Erlaubte MCP-Tools:** Toggle-Buttons **Autostretch, Debayer, Clipping**
+    bedienen (nicht-persistente Toolbar-Toggles); Bildinhalt **`m_current`,
+    `m_Process`, `m_original` lesen** (inkl. Metadaten und Manipulationshistorie
+    bei `m_original`); **Kanalwahl RGB/R/G/B** umschalten; **Einlesen und
+    „Speichern unter“** von Bilddateien (nur relative Pfade innerhalb/unterhalb
+    des Arbeitsverzeichnisses, nie Quelldatei überschreiben, nie Arbeitsverzeichnis
+    wählen). Der gesamte
+    MCP-Sourcecode liegt in **`src/mcp/`**. **Arbeitsverzeichnis-Regel:** Der
+    MCP-Server darf **nur innerhalb und unterhalb des Arbeitsverzeichnisses**
+    arbeiten und **nie das Arbeitsverzeichnis selbst wählen** — die Wahl des
+    Arbeitsverzeichnisses obliegt ausschließlich dem User (GUI). Die Funktion ist
+    in `manual.md` dokumentiert (inkl. Bedienbeispiel). **Absolute Sperre:**
+    Der MCP-Server darf **niemals persistierte Einstellungen (QSettings) ändern** —
+    ausschließlich nicht-persistierende Zustände und Lesezugriffe (technisch
+    abgesichert und per Unit-Test verifiziert). **Transparenz:** Die Schnittstelle
+    ist für den Entwickler (Mensch) lesbar (selbsterklärende Tool-Namen/-Beschreibungen,
+    Doku in `konzepte/MCP-Server.md`, `CLASS-DIAGRAM.md` aktuell). **Mitpflege:**
+    MCP-Server und Schnittstelle werden in **jeder Entwicklungsphase mitgepflegt** —
+    jede Änderung der Schnittstelle bedarf eines User-Entscheids und wird
+    automatisch in den MCP-Server eingepflegt. **Plattformen:** Linux, Windows,
+    macOS (stdio ist plattformneutral; Build/Tests/CI auf allen drei Plattformen).
+
 ## Erfolg sieht so aus
 
 Der User öffnet ein Astronomiebild, bearbeitet es temporär mit den
