@@ -25,11 +25,20 @@ include(FetchContent)
 set(MCP_CPP_BUILD_EXAMPLES OFF CACHE BOOL "mcp-cpp examples" FORCE)
 set(MCP_CPP_BUILD_TESTS  OFF CACHE BOOL "mcp-cpp tests"  FORCE)
 set(MCP_ENABLE_HTTP ON CACHE BOOL "mcp-cpp HTTP transport (loopback only, AG9)" FORCE)
-set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
-    CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
-FetchContent_Declare(mcp
-  SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
-)
+# Lokale Quelle bevorzugen, wenn vorhanden (external/mcp-cpp, nicht committet);
+# sonst (z. B. CI-Runner) von GitHub mit gepinntem Tag laden.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp/CMakeLists.txt")
+  set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
+      CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
+  FetchContent_Declare(mcp
+    SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
+  )
+else()
+  FetchContent_Declare(mcp
+    GIT_REPOSITORY https://github.com/Neumann-Labs/mcp-cpp.git
+    GIT_TAG v0.1.0
+  )
+endif()
 FetchContent_MakeAvailable(mcp)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
