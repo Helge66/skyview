@@ -1,7 +1,8 @@
 #pragma once
 
 // Phase 16 AG2/AG9: McpServer — MCP-Server-Lebenszyklus in src/mcp/.
-// Transporte: stdio (QThread) + bei aktivem MCP HTTP auf 127.0.0.1
+// Transporte: stdio (QThread, per SKYVIEW_MCP_STDIO abschaltbar — Default OFF auf
+// Windows, da stdio_transport.cpp des SDK POSIX-only ist) + HTTP auf 127.0.0.1
 // (mcp::HttpServerHost, Loopback, pro Instanz OS-assigned Port; AG9),
 // damit externe MCP-Clients (URL-basiert) eine laufende Instanz steuern können.
 // Jede Instanz trägt sich mit Namen skyview-<n> in die Endpoint-Registry

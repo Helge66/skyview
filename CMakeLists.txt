@@ -39,6 +39,32 @@ else()
     GIT_TAG v0.1.0
   )
 endif()
+# MCP stdio-Transport als Option: unter Windows (MSVC) ist stdio_transport.cpp
+# des SDK (v0.1.0) POSIX-only (<poll.h>, <unistd.h>, <fcntl.h>) und kompiliert nicht
+# (C1083) — Default dort OFF. Auf anderen Plattformen per -DSKYVIEW_MCP_STDIO=OFF
+# ebenfalls abschaltbar (z. B. HTTP-only-Builds/Tests).
+# WICHTIG: Muss VOR FetchContent_MakeAvailable(mcp) ausgewertet werden, weil der
+# Hook CMAKE_PROJECT_mcp-cpp_INCLUDE beim project(mcp-cpp)-Aufruf des SDK greift.
+if(WIN32)
+  set(SKYVIEW_MCP_STDIO_DEFAULT OFF)
+else()
+  set(SKYVIEW_MCP_STDIO_DEFAULT ON)
+endif()
+option(SKYVIEW_MCP_STDIO "MCP stdio-Transport bauen (SDK-Code POSIX-only, daher Default OFF auf Windows)"
+  ${SKYVIEW_MCP_STDIO_DEFAULT})
+if(WIN32 AND SKYVIEW_MCP_STDIO)
+  message(FATAL_ERROR
+    "SKYVIEW_MCP_STDIO=ON ist unter Windows nicht möglich: stdio_transport.cpp "
+    "des MCP-SDK benötigt POSIX-Header (poll.h). Bitte -DSKYVIEW_MCP_STDIO=OFF lassen.")
+endif()
+if(NOT SKYVIEW_MCP_STDIO)
+  # stdio_transport.cpp im Scope des SDK aus der Kompilierung nehmen
+  # (CMAKE_PROJECT_mcp-cpp_INCLUDE läuft im Verzeichnis-Scope des SDK —
+  # set_source_files_properties wirkt nicht über Verzeichnisgrenzen).
+  set(CMAKE_PROJECT_mcp-cpp_INCLUDE
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mcp_disable_stdio.cmake"
+      CACHE FILEPATH "Hook im Scope des mcp-SDK: stdio_transport.cpp nicht kompilieren" FORCE)
+endif()
 FetchContent_MakeAvailable(mcp)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
@@ -138,6 +164,11 @@ target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
 # SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview
 target_compile_definitions(skyview_core PRIVATE SKYVIEW_VERSION="${PROJECT_VERSION}")
+# stdio-Transport an/aus (Default: an, außer Windows — siehe Option oben). Wirkt in
+# src/mcp/McpServer.cpp; skyview_core PRIVATE genügt, nur McpServer.cpp liest das Makro.
+if(SKYVIEW_MCP_STDIO)
+  target_compile_definitions(skyview_core PRIVATE SKYVIEW_MCP_STDIO=1)
+endif()
 
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)
