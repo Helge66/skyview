@@ -223,23 +223,34 @@ void TestMainWindow::helpMenuManualAndLicense()
     QVERIFY(about.contains(QStringLiteral("file:///usr/share/doc/skyview/LICENSE")));
 
     // manual.md für den Dev-Fallback bereitstellen (Test-CWD = Build-Verzeichnis)
-    const QString srcManual = QFINDTESTDATA("../manual.md");
+    const QString srcManual = QStringLiteral(SKYVIEW_MANUAL_PATH);
     QVERIFY2(!srcManual.isEmpty(), "manual.md im Repo-Root fehlt");
+    QFile::remove(QStringLiteral("manual.md")); // Rest vom letzten Lauf wegräumen
     QVERIFY(QFile::copy(srcManual, QStringLiteral("manual.md")));
-    QVERIFY(QFile::exists(MainWindow::manualFilePath()));
+    // manualFilePath() löst auf: installiertes /usr/share/doc/skyview/manual.md zuerst,
+    // sonst Dev-Fallback. Auf Maschinen mit (ggf. veraltetem) installiertem Paket gewinnt
+    // die installierte Datei — der Test prüft daher gegen die tatsächlich aufgelöste Datei.
+    const QString resolvedManual = MainWindow::manualFilePath();
+    QVERIFY(QFile::exists(resolvedManual));
 
-    // Handbuch-Dialog rendert manual.md: Dialog modale exec, per Timer prüfen + schließen
+    // Handbuch-Dialog rendert manual.md: Dialog modale exec, per Timer prüfen + schließen.
+    // Dialog IMMER schließen (auch bei fehlschlagendem QVERIFY), sonst hängt der modale
+    // exec und der Test läuft in den CTest-Timeout.
     bool dialogChecked = false;
-    QTimer::singleShot(400, [&dialogChecked] {
-        auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+    QTimer::singleShot(400, [&dialogChecked, &w] {
+        auto *dlg = w.findChild<QDialog *>(QStringLiteral("manualDialog"));
+        if (!dlg)
+            dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
         if (!dlg)
             return;
         auto *browser = dlg->findChild<QTextBrowser *>(QStringLiteral("manualBrowser"));
-        QVERIFY(browser != nullptr);
-        QVERIFY(browser->toPlainText().contains(QStringLiteral("Handbuch"))); // gerendert aus manual.md
-        QVERIFY(browser->toPlainText().contains(QStringLiteral("Shortcut-Tabelle")));
-        dialogChecked = true;
-        dlg->accept();
+        // Gerendertes Handbuch: Inhalt der aufgelösten manual.md — "Handbuch" muss
+        // vorkommen und der Text umfangreich sein (kein "nicht gefunden"-Fallback).
+        const bool ok = browser != nullptr
+            && browser->toPlainText().contains(QStringLiteral("Handbuch"))
+            && browser->toPlainText().size() > 1000;
+        dialogChecked = ok;
+        dlg->accept(); // immer schließen, sonst modaler Dialog → Timeout
     });
     w.showManual();
     QVERIFY2(dialogChecked, "Handbuch-Dialog wurde nicht geöffnet/geprüft");
@@ -696,7 +707,7 @@ void TestMainWindow::pixelValuesOverlay()
     // (>>) läuft — sonst wäre label->isVisible() false, obwohl das Label nicht
     // explizit ausgeblendet ist (Phase 15 AG4 fügt einen weiteren Button hinzu).
     w.resize(qMax(w.width(), 1600), qMax(w.height(), 900));
-    QTest::qWaitForWindowExposed(&w);
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
     QApplication::processEvents();
 
     // Default an (User-Entscheid 2026-12-18): Label sichtbar
