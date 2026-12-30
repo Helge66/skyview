@@ -99,6 +99,7 @@ public:
     void setStarsVisible(bool on); // Phase 8 AG2: Sterne-Detection Toggle (UI only, keine Funktion bis Phase 10)
     bool starsVisible() const { return m_starsVisible; } // Phase 8 AG2: für Tests
     QStringList imageFilesInWorkingDir() const; // Phase 8 AG3: lesbare Bilder im Arbeitsverzeichnis (sortiert)
+    QStringList dirNamesInWorkingDir() const;   // Unterverzeichnisse des Arbeitsverzeichnisses (sortiert) — Anzeige im Bilddateifenster
     void loadAdjacentImage(int direction);      // Phase 8 AG3: Bildwechsel < / > mit Wrap-Around
     void setHqMode(bool on, bool persist = true); // Phase 10 AG1: HQ Mode (Einstellungen → Allgemein)
     bool hqMode() const { return m_hqMode; }    // Phase 10: für Tests

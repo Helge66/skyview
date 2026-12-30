@@ -72,7 +72,7 @@ FilePanelWidget::FilePanelWidget(QWidget *parent)
     // Klick auf einen Eintrag -> Datei laden (Voller Dateiname in UserRole).
     // Phase 12 AG3: Strg + linke Maustaste toggelt nur die Markierung (lädt nicht).
     connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item, int) {
-        if (!item)
+        if (!item || isDirEntry(item)) // Verzeichnisse weder laden noch markieren
             return;
         const QString name = item->data(0, Qt::UserRole).toString();
         if (QGuiApplication::keyboardModifiers() & Qt::ControlModifier) {
@@ -92,6 +92,11 @@ FilePanelWidget::FilePanelWidget(QWidget *parent)
     m_tree->viewport()->installEventFilter(this);
 }
 
+bool FilePanelWidget::isDirEntry(const QTreeWidgetItem *item)
+{
+    return item && item->data(0, IsDirRole).toBool();
+}
+
 bool FilePanelWidget::eventFilter(QObject *watched, QEvent *event)
 {
     // Ergänzung 2026-12-29: Strg + linke Maustaste + Mauszeiger über Dateinamen
@@ -106,7 +111,8 @@ bool FilePanelWidget::eventFilter(QObject *watched, QEvent *event)
         m_ctrlDragPressFile.clear();
         if (m_ctrlDragging) {
             if (QTreeWidgetItem *item = m_tree->itemAt(me->pos()))
-                m_ctrlDragPressFile = item->data(0, Qt::UserRole).toString();
+                if (!isDirEntry(item))
+                    m_ctrlDragPressFile = item->data(0, Qt::UserRole).toString();
             // Press selbst markiert NICHT — sonst würde ein reiner Strg+Klick
             // (Press + Release-Toggle) die Markierung sofort wieder aufheben.
         }
@@ -120,12 +126,14 @@ bool FilePanelWidget::eventFilter(QObject *watched, QEvent *event)
                     m_selectedFiles.insert(m_ctrlDragPressFile);
                     for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
                         QTreeWidgetItem *it = m_tree->topLevelItem(i);
-                        if (it && it->data(0, Qt::UserRole).toString() == m_ctrlDragPressFile)
+                        if (it && !isDirEntry(it) && it->data(0, Qt::UserRole).toString() == m_ctrlDragPressFile)
                             applySelectionLook(it);
                     }
                 }
             }
             if (QTreeWidgetItem *item = m_tree->itemAt(me->pos())) {
+                if (isDirEntry(item))
+                    return QWidget::eventFilter(watched, event); // Verzeichnisse nicht markieren
                 const QString name = item->data(0, Qt::UserRole).toString();
                 if (!name.isEmpty() && !m_selectedFiles.contains(name)) {
                     m_selectedFiles.insert(name);
@@ -181,7 +189,8 @@ void FilePanelWidget::showContextMenu(const QPoint &pos)
     menu->deleteLater();
 }
 
-void FilePanelWidget::refresh(const QStringList &fileNames, const QString &currentFileName)
+void FilePanelWidget::refresh(const QStringList &fileNames, const QString &currentFileName,
+                              const QStringList &dirNames)
 {
     // Markierung und Signale beim Neuaufbau unterdrücken
     const QSignalBlocker blocker(m_tree);
@@ -192,11 +201,20 @@ void FilePanelWidget::refresh(const QStringList &fileNames, const QString &curre
         const QString suffix = QFileInfo(name).suffix().toUpper();
         auto *item = new QTreeWidgetItem({ name, suffix });
         item->setData(0, Qt::UserRole, name);
+        item->setData(0, IsDirRole, false);
         item->setToolTip(0, name);
         applySelectionLook(item); // Phase 12 AG1: Markierung über Bildwechsel erhalten
         m_tree->addTopLevelItem(item);
         if (name == currentFileName)
             currentItem = item;
+    }
+    for (const QString &name : dirNames) {
+        auto *item = new QTreeWidgetItem({ name, tr("Ordner") });
+        item->setData(0, Qt::UserRole, name);
+        item->setData(0, IsDirRole, true);
+        item->setIcon(0, style()->standardIcon(QStyle::SP_DirIcon));
+        item->setToolTip(0, name);
+        m_tree->addTopLevelItem(item);
     }
     m_tree->sortItems(0, Qt::AscendingOrder);
     if (currentItem) {
@@ -209,8 +227,14 @@ void FilePanelWidget::refresh(const QStringList &fileNames, const QString &curre
 void FilePanelWidget::toggleFileSelected(const QString &fileName)
 {
     // Phase 12 AG3: Toggle — Eintrag in m_selectedFiles hinzufügen/entfernen.
+    // Verzeichnisse (IsDirRole) sind nicht markierbar.
     if (fileName.isEmpty())
         return;
+    for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
+        QTreeWidgetItem *item = m_tree->topLevelItem(i);
+        if (item && item->data(0, Qt::UserRole).toString() == fileName && isDirEntry(item))
+            return;
+    }
     if (m_selectedFiles.contains(fileName))
         m_selectedFiles.remove(fileName);
     else
@@ -262,10 +286,10 @@ void FilePanelWidget::clearSelection()
 
 void FilePanelWidget::selectAllFiles()
 {
-    // Ergänzung 2026-12-29 (Kontextmenü „Alle markieren"): alle Dateinamen der Liste markieren.
+    // Ergänzung 2026-12-29 (Kontextmenü „Alle markieren"): alle Dateinamen der Liste markieren — Verzeichnisse ausgenommen (nicht markierbar).
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {
         QTreeWidgetItem *item = m_tree->topLevelItem(i);
-        if (item)
+        if (item && !isDirEntry(item))
             m_selectedFiles.insert(item->data(0, Qt::UserRole).toString());
     }
     for (int i = 0; i < m_tree->topLevelItemCount(); ++i) {

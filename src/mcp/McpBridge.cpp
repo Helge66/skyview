@@ -197,6 +197,7 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 p["path"] = rel.toStdString();
                 p["saved"] = true;
                 ok(p);
+                m_window->refreshFilePanel(); // neue Datei im Bilddateifenster anzeigen
             }
         }
     } else if (toolName == QStringLiteral("skyview_mtf_get")) {
@@ -390,6 +391,7 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
             r["path"] = rel.toStdString();
             r["created"] = true;
             ok(r);
+            m_window->refreshFilePanel(); // neues Verzeichnis im Bilddateifenster anzeigen
         }
     } else if (toolName == QStringLiteral("skyview_fs_rmdir")) {
         // Phase 17 AG3: Verzeichnis löschen — nur wenn leer (kein rekursives Löschen).
@@ -411,6 +413,7 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
             r["path"] = rel.toStdString();
             r["removed"] = true;
             ok(r);
+            m_window->refreshFilePanel(); // entferntes Verzeichnis aus dem Bilddateifenster entfernen
         }
     } else if (toolName == QStringLiteral("skyview_fs_move") || toolName == QStringLiteral("skyview_fs_copy")
                || toolName == QStringLiteral("skyview_fs_delete") || toolName == QStringLiteral("skyview_fs_symlink")) {
@@ -485,6 +488,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 if (!failed.empty())
                     r["failed"] = failed;
                 ok(r);
+                if (!done.empty())
+                    m_window->refreshFilePanel(); // Bilddateifenster nach Dateioperationen aktualisieren
             } else {
                 err(QStringLiteral("Alle Dateien fehlgeschlagen: %1")
                         .arg(QString::fromStdString(failed.dump())));
@@ -542,6 +547,7 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 r["path"] = rel.toStdString();
                 r["done"] = true;
                 ok(r);
+                m_window->refreshFilePanel(); // Bilddateifenster nach Einzeldatei-Operation aktualisieren
             }
         }
     } else {

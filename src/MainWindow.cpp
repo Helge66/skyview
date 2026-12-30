@@ -1773,6 +1773,14 @@ QStringList MainWindow::imageFilesInWorkingDir() const
     return dir.entryList(filters, QDir::Files, QDir::Name);
 }
 
+QStringList MainWindow::dirNamesInWorkingDir() const
+{
+    // Unterverzeichnisse des Arbeitsverzeichnisses für die Anzeige im Bilddateifenster
+    // (Verzeichnisse werden dort aufgelistet, sind aber nicht ladbar/markierbar).
+    QDir dir(m_workingDir);
+    return dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+}
+
 void MainWindow::loadAdjacentImage(int direction)
 {
     // Phase 8 AG3: Bildwechsel < / > im Arbeitsverzeichnis mit Wrap-Around
@@ -1833,12 +1841,13 @@ void MainWindow::setFilePanelWidth(int px, bool persist)
 
 void MainWindow::refreshFilePanel()
 {
-    // Phase 12 AG6: Liste = Bilddateien im Arbeitsverzeichnis; Markierung =
-    // aktuell angezeigtes Bild (synchron zu < / > über openFile).
+    // Phase 12 AG6: Liste = Bilddateien + Unterverzeichnisse im Arbeitsverzeichnis;
+    // Markierung = aktuell angezeigtes Bild (synchron zu < / > über openFile).
     if (!m_filePanel)
         return;
     const QString current = m_current ? QFileInfo(m_current->sourcePath()).fileName() : QString();
-    m_filePanel->refresh(imageFilesInWorkingDir(), current);
+    // Dateien + Unterverzeichnisse des Arbeitsverzeichnisses anzeigen
+    m_filePanel->refresh(imageFilesInWorkingDir(), current, dirNamesInWorkingDir());
 }
 
 void MainWindow::chooseWorkingDirectory()

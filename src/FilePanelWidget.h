@@ -25,7 +25,14 @@ public:
     // Liste neu aufbauen (Dateinamen relativ zum Arbeitsverzeichnis) und den
     // aktuell angezeigten Eintrag markieren (leer = keine Markierung).
     // Die Markierung markierter Dateien (m_selectedFiles) bleibt erhalten.
-    void refresh(const QStringList &fileNames, const QString &currentFileName);
+    // dirNames: Unterverzeichnisse des Arbeitsverzeichnisses — werden als Einträge
+    // mit Typ „Ordner“ angezeigt, sind aber weder klickbar (laden nicht) noch
+    // markierbar/löschbar/verschiebbar (IsDirRole = true).
+    void refresh(const QStringList &fileNames, const QString &currentFileName,
+                 const QStringList &dirNames = QStringList());
+
+    static constexpr int IsDirRole = Qt::UserRole + 1; // Item-Daten-Rolle: Eintrag ist ein Verzeichnis
+    static bool isDirEntry(const QTreeWidgetItem *item); // true, wenn Verzeichnis-Eintrag
 
     QTreeWidget *tree() const { return m_tree; }     // für Tests
     QToolBar *toolBar() const { return m_toolBar; }     // für Tests (Menüleiste des Panels)
