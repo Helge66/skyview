@@ -1,6 +1,6 @@
 # skyview — Klassen-/Strukturdiagramm
 
-Stand: Phase 15 (Grundsatzentscheidung 2026-12-29: Debayer beim Einlesen auf m_original, keine History; Branch `feature/2026-12-29-phase15-debayering`).
+Stand: Phase 16 (MCP Server integration, Branch `feature/2026-12-30-phase16-mcp-server`; davor Phase 15: Debayer beim Einlesen auf m_original, keine History).
 Quelle: `src/`, Schnittstellen gemäß `specs/tech-stack.md` § Architektur.
 
 Gerendertes Bild: ![Klassendiagramm](class-diagram.svg)
@@ -198,6 +198,24 @@ classDiagram
     class HeifLoader / HeifWriter
     class ArwLoader / ArwWriter
     class XisfLoader / XisfWriter
+    class McpServer {
+        <<Phase 16 AG2/AG9, src/mcp/>>
+        +start(window) / +stop() (stdio-QThread + lokaler HTTP-Socket 127.0.0.1, Endpoint-Datei $XDG_RUNTIME_DIR/skyview-mcp.json)
+        +isRunning() / +localPort() / +endpointFilePath()
+        +createServer(bridge) unique_ptr~mcp::Server~
+    }
+    class McpBridge {
+        <<Phase 16 AG3-AG5, src/mcp/, QObject im GUI-Thread>>
+        +handleToolJson(name,argsJson) QString (Q_INVOKABLE, queued aus MCP-Thread)
+    }
+    class McpTools {
+        <<Phase 16 AG2, src/mcp/>>
+        +toolDefinitions() / +toolDefinitionsJson(german)
+    }
+    class McpPathGuard {
+        <<Phase 16 AG5, src/mcp/>>
+        +resolveWithin(workingDir,relPath,absOut) bool (nur relativ, innerhalb Arbeitsverzeichnis)
+    }
 
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
@@ -208,6 +226,10 @@ classDiagram
     MainWindow ..> ImageIO : openFile/saveTo
     ImageView --> ImageDocument : zeigt Bild (const)
     ImageIO ..> IImageLoader : Dispatch per Format
+    MainWindow --> McpServer : startMcpServer/stopMcpServer (Phase 16 AG2; Checkbox Einstellungen→MCP / CLI --mcp)
+    McpServer --> McpBridge : Tool-Aufrufe per BlockingQueuedConnection in den GUI-Thread
+    McpBridge --> MainWindow : nur nicht-persistierende Setter + Lesezugriffe (nie QSettings schreiben, Kernprinzip 13)
+    McpBridge --> McpPathGuard : Pfad-Validierung open/save_as (nur innerhalb Arbeitsverzeichnis)
     ImageIO ..> IImageWriter : Dispatch per Format
     FitsLoader ..|> IImageLoader
     QtImageLoader ..|> IImageLoader

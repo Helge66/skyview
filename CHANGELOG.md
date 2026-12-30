@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-30 (Phase 16 abgeschlossen: MCP Server integration, Branch `feature/2026-12-30-phase16-mcp-server`)
+
+- **MCP-Server (Kernprinzip 13):** skyview ist selbst MCP-Server (SDK
+  Neumann-Labs/mcp-cpp v0.1.0, C++20). Transporte: **stdio** (Client startet
+  skyview als Subprozess) **+ lokaler Socket** (Streamable HTTP auf 127.0.0.1,
+  OS-Port, Endpoint-Datei `$XDG_RUNTIME_DIR/skyview-mcp.json`) — externe Clients
+  können so eine **laufende** Instanz steuern (User-Entscheid 2026-12-30).
+- **Start:** Checkbox Einstellungen → MCP → Sektion „MCP Server“ (persistiert
+  `mcp/serverEnabled`, Default aus) und CLI-Flag `--mcp`. Source in `src/mcp/`.
+- **Tools (7):** `skyview_toggle_autostretch` / `_debayer` / `_clipping`
+  (Toggle: ohne „on“ wird gewechselt, mit „on“ gezielt gesetzt; nicht-persistierend),
+  `skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (m_current/m_Process/
+  m_original inkl. Metadaten, Historie, PNG-Preview + raw verlustfrei),
+  `skyview_open_image` / `skyview_save_image_as` (nur relative Pfade innerhalb
+  des Arbeitsverzeichnisses via `McpPathGuard`; nie überschreiben).
+- **Harte Regeln:** nie QSettings/persistierte Einstellungen ändern, nie
+  Arbeitsverzeichnis wählen, nie Quelldatei überschreiben — per Unit-Test
+  (Settings-Snapshot über alle Tools) verifiziert. CTest 13/13.
+
 ## 2026-12-29 (Phase 15 abgeschlossen: Debayering, Branch `feature/2026-12-29-phase15-debayering`)
 
 - **Debayering (Kernprinzip 12):** Beim Einlesen wird anhand Dateityp +

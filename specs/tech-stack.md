@@ -89,6 +89,16 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 - **Klassendiagramm:** `CLASS-DIAGRAM.md` im Projekt-Root dokumentiert die
   Klassen und Strukturen (inkl. der Schnittstellen aus § Architektur) mit
   Kurzbeschreibung und wird bei jeder Änderung aktuell gehalten.
+- **MCP-Schnittstelle (Phase 16):** skyview ist selbst MCP-Server (stdio **und**
+  bei aktivem MCP lokaler Socket: Unix-Domain-Socket/Named Pipe, optional TCP
+  127.0.0.1 — User-Entscheid 2026-12-30; SDK Neumann-Labs/mcp-cpp, Source in
+  `src/mcp/`) und definiert dafür eine
+  eigene, menschenlesbare Schnittstelle (MCP-Tools: Toggles Autostretch/Debayer/
+  Clipping, Lesen `m_current`/`m_Process`/`m_original` inkl. Historie/Metadaten,
+  Kanalwahl RGB/R/G/B; nie persistierte Einstellungen ändern; dateibezogene
+  Zugriffe nur innerhalb/unterhalb des Arbeitsverzeichnisses, nie Arbeitsverzeichnis
+  wählen) — Konzept `konzepte/MCP-Server.md`, Spec roadmap.md Phase 16,
+  mission.md Kernprinzip 13.
 - **Histogramm:** eigenes wiederverwendbares Widget `HistogramWidget`
   (256 Bins, 16-Bit-Werte per >>8 aggregiert, Darstellung als Liniengraph,
   Kanalwahl über Farb-Checkboxen RGB (Linien in Kanal-Farbe; abgewählte Kanäle
@@ -135,17 +145,18 @@ werden vor Umsetzung dem User zur Zustimmung vorgelegt.
 | Histogramm-Transformation (manuell + Autostretch) als MTF (Midtone Transfer Function), siehe `konzepte/MTF-Transformation.md` — Konzeptänderungen (mathematisch) werden dort gepflegt. Manueller Stretch: Funktionsfenster unter Funktionen → Transformation → Histogrammtransformation mit Parametern Schwarzpunkt/Mitteltöne/Weißpunkt (s/m/h), Live-Anwendung auf das aktuelle Bild, OK übernimmt / Abbrechen verwirft die Änderung | manipuliert `ImageDocument`, setzt Dirty-Flag (Autostretch nicht) | 4 |
 | HQ Mode (High Quality Mode, >16-Bit-Quellen als Float) | liest/speichert `ImageDocument` verlustfrei als `Format_RGBX32FPx4` | 10 |
 | Debayering (Bayer-Rohbilder entmosaikieren; fundamentaler Eingriff auf die Bilddaten — Umsetzung beim Einlesen auf `m_original`, kein History-Eintrag, kein Dirty-Flag, analog Autostretch; Toggle lädt Datei neu) | manipuliert `m_original` beim Einlesen, Erkennung über Dateityp/Metadaten | 15 |
-| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 18 |
-| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 20 |
-| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 21 |
-| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 22 |
+| Sättigung | manipuliert `ImageDocument`, setzt Dirty-Flag | 19 |
+| Curves Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 21 |
+| Generalised Hyperbolic Stretch (GHS) | manipuliert `ImageDocument`, setzt Dirty-Flag | 22 |
+| Arc-Sinus-Transformation | manipuliert `ImageDocument`, setzt Dirty-Flag | 23 |
 | Manipulationshistorie (OriginalDocument + History, deterministisches Replay, Menü Funktionen → Historie) | `m_original` ( abgeleitet von `ImageDocument`) + `m_current`/`m_Process`; setzt Dirty-Flag bei Manipulationen | 11 |
 | Bilddateifenster: Markieren, Löschen, Verschieben | Dateiliste im Bilddatei-Fenster (Kernprinzip 9/10) | 12 |
 | Histogramm-/MTF-Verbesserungen (Kammfilter, MTF-Details, Sprachauswahl-Dropdown) | Anzeige/Dialog-Verbesserungen; Kammfilter nur Anzeige | 13 |
-| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 16 |
-| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 16) | 17 |
-| Platesolve | Analyse-Overlay auf `ImageDocument` | 23 |
-| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 19 |
+| Sternenerkennung (Peak-Detection, FWHM/HFR/Elongation) | Analyse auf `ImageDocument` (angezeigtes Bild) | 17 |
+| Tilt | Analyse-Overlay auf `ImageDocument` (nutzt Sternenerkennung Phase 17) | 18 |
+| Platesolve | Analyse-Overlay auf `ImageDocument` | 24 |
+| Synchronbetrieb (ViewSync/ProcSync) | mehrere Instanzen | 20 |
+| MCP Server integration (skyview als MCP-Server, stdio, SDK Neumann-Labs/mcp-cpp; Konzept `konzepte/MCP-Server.md`, roadmap.md Phase 16) | MCP-Server-Modul in skyview (geplant im Unterverzeichnis `src/mcp/`): liest `m_original`/`m_current`/`m_Process` inkl. Historie/Metadaten, bedient nicht-persistierende Toggles (Autostretch/Debayer/Clipping) und Kanalwahl, Einlesen/„Speichern unter“ von Bilddateien; **nie** QSettings ändern; dateibezogene Zugriffe nur relative Pfade innerhalb/unterhalb des Arbeitsverzeichnisses, nie Quelldatei überschreiben, nie Arbeitsverzeichnis wählen | 16 |
 
 ## Datenformate und Persistenz
 

@@ -1,0 +1,216 @@
+# MCP-Server — Konzeptvorschlag (Phase 16)
+
+**Status:** Konzept (User-Entscheid 2026-12-30) — **umgesetzt in Phase 16** (AG1–AG9, Branch `feature/2026-12-30-phase16-mcp-server`; Ist-Stand siehe `specs/2026-12-30-phase16-mcp-server/plan.md`).
+**Bezug:** roadmap.md Phase 16, mission.md Kernprinzip 13, tech-stack.md Architektur.
+**Ziel:** Eine KI (MCP-Client) soll das laufende skyview bedienen und seinen
+Bildzustand lesen können — ohne jemals persistierte Einstellungen zu verändern.
+
+---
+
+## 1. Architektur
+
+```
+MCP-Client (KI, z. B. Claude Desktop / Agent)
+        │  stdio (JSON-RPC 2.0, MCP-Protokoll)
+        ▼
+┌──────────────────────────────┐
+│ skyview (einzige Instanz)    │  ← MCP-Server, eingebettet via SDK
+│  ┌────────────────────────┐  │
+│  │ MCP-Server (src/mcp/)   │  │  übersetzt MCP-Tools → MainWindow-Aufrufe
+│  └──────────┬─────────────┘  │
+│             ▼                │
+│  MainWindow / ImageView /    │
+│  m_original · m_current ·     │
+│  m_Process                   │
+└──────────────────────────────┘
+```
+
+- **Transport: stdio und lokaler Socket (User-Entscheid 2026-12-30).**
+  - **stdio:** Der MCP-Client startet skyview als Subprozess und kommuniziert
+    über stdin/stdout (MCP-Standardtransport, plattformneutral auf Linux,
+    Windows und macOS).
+  - **Lokaler Socket zusätzlich:** Sobald MCP aktiv ist, hört skyview außerdem
+    auf einem **lokalen Socket** — Unix-Domain-Socket (Linux/macOS) bzw. Named
+    Pipe (Windows); optional TCP 127.0.0.1. Darüber können externe MCP-Clients
+    sich mit einer **laufenden** Instanz verbinden (z. B. gestartet via GUI,
+    Debugger/launch.json oder Dateizuordnung). Kein externer Netzwerkzugriff —
+    nur localhost/eigene Pipe. Socket-Pfad/-Name plattformüblich unter
+    Temp/Run-Dir (z. B. `$XDG_RUNTIME_DIR/skyview-mcp.sock`, Windows-Named-Pipe
+    `\\.\pipe\skyview-mcp`); bei Namenskollision (zweite Instanz) eindeutiger
+    Suffix (PID).
+  - Beide Transporte bedienen dieselben Tools; die harten Regeln gelten
+    unverändert.
+- **SDK: Neumann-Labs/mcp-cpp** (C++20, MCP-Protokollrevision 2025-11-25,
+  JSON-RPC 2.0, stdio-Transport). Einbindung als Abhängigkeit im CMake-Projekt;
+  Build und Unit-Tests (Qt Test/CTest) laufen wie gehabt auf allen drei
+  Plattformen in der CI.
+- **Lebenszyklus: nur die laufende Instanz.** Der MCP-Server steuert ausschließlich
+  die skyview-Instanz, in der er läuft. Er startet keine weiteren Prozesse und
+  beendet skyview nicht.
+- **Start-Schalter:** Menü **Einstellungen → MCP → Sektion „MCP Server"** mit
+  persistierter Checkbox **„An/Aus"** (QSettings, Default **aus**). Bei „an"
+  startet der MCP-Server zusammen mit skyview; die stdio-Schleife läuft parallel
+  zur GUI (GUI bleibt sichtbar — der Mensch sieht, was die KI tut; auf headless-
+  Systemen ist die Qt-Offscreen-Plattform möglich). Bei „aus" verhält sich
+  skyview wie bisher.
+- **Nebenläufigkeit:** MCP-Aufrufe treffen asynchron zur GUI ein und werden auf den
+  Qt-Hauptthread (queued) an `MainWindow` delegiert, damit GUI und MCP-Server nie
+  gleichzeitig auf den Bildzustand zugreifen.
+
+## 2. MCP-Tools (die Werkzeuge der KI)
+
+Alle Tool-Namen und -Beschreibungen sind **selbsterklärend und menschenlesbar**
+(de/en analog der UI-Sprache), inklusive JSON-Schema für Ein-/Ausgabe.
+
+| Tool | Wirkung | Interner Aufruf (nicht-persistierend) |
+|---|---|---|
+| `skyview_toggle_autostretch { on: bool }` | Toolbar-Toggle **Autostretch** an/aus | `MainWindow::setAutoStretch(on, /*persist=*/false)` |
+| `skyview_toggle_debayer { on: bool }` | Toolbar-Toggle **Debayer** an/aus (lädt die Datei mit neuer Debayer-Vorgabe neu, inkl. üblicher Rückfrage bei ungespeicherten Änderungen) | `MainWindow::setDebayerActive(on)` |
+| `skyview_toggle_clipping { on: bool }` | Toolbar-Toggle **Clipping** an/aus | `MainWindow::setClippingVisible(on, /*persist=*/false)` |
+| `skyview_get_image { state: "current" \| "process" \| "original", include: ["metadata","history","pixels"] }` | Liest **Bildinhalt** `m_current` / `m_Process` / `m_original` | Lesezugriff auf die `ImageDocument`-Objekte |
+| `skyview_set_channel { channel: "rgb" \| "r" \| "g" \| "b" }` | Kanalwahl der Anzeige **RGB / R / G / B** umschalten | `MainWindow`-Kanal-Actions (Strg+1–4) |
+| `skyview_open_image { path: string }` | Bilddatei **einlesen** — nur relativer Pfad innerhalb/unterhalb des Arbeitsverzeichnisses; nur von skyview lesbare Formate | `MainWindow::openFile()` nach Pfad-Validierung; übliche Dirty-Rückfrage bleibt GUI-seitig |
+| `skyview_save_image_as { path: string, format?: string, pixelFormat?: string }` | **„Speichern unter“** — nur relativer Pfad innerhalb/unterhalb des Arbeitsverzeichnisses; **nie die Quelldatei überschreiben** (bei existierender Zieldatei Fehler, das Überschreiben bleibt der GUI-Rückfrage vorbehalten) | `MainWindow::saveTo()` nach Pfad-Validierung |
+
+### 2.1 `skyview_get_image` — Aufbau der Antwort
+
+- `metadata`: alle Metadaten des Dokuments (`QMap<QString,QString>`), plus
+  Quellpfad, Formatkennung, Quell-Bittiefe/Datentyp, Auflösung, Dirty-Flag,
+  Debayer-Info.
+- `history` (nur bei `state="original"`): chronologische Liste der
+  Manipulationen (Typ, Parameter s/m/h, Kanalmaske, Autostretch-Parameter) —
+  1:1 die Einträge aus `OriginalDocument::history()`, menschenlesbar aufbereitet
+  (z. B. „MTF-Streckung (s=…, m=…, h=…, Kanäle RGB)" wie im Historie-Dialog).
+- `pixels`: Bilddaten als base64-kodiertes PNG (Preview, plattformneutral) und auf
+  Wunsch als Rohdaten (internes QImage-Format bzw. FITS-Rohwerte), damit auch
+  HQ-Float-Bilder (`Format_RGBX32FPx4`) verlustfrei gelesen werden können.
+  Preview vs. Rohdaten ist Schalter im Tool (`pixels: "preview" | "raw" | "none"`).
+
+### 2.2 Rückgabewerte / Fehler
+
+Jedes Tool antwortet mit strukturiertem JSON: Erfolg mit dem neuen Zustand
+(z. B. aktueller Toggle-State, Kanal, Bild-Metadaten) oder einem Klartext-Fehler
+mit Angabe der fehlerliefernden Funktion (analog `SkyviewError`-Konvention).
+
+## 3. Arbeitsverzeichnis-Regel (grundsätzliche Vorgabe)
+
+Der MCP-Server darf **nur innerhalb und unterhalb des Arbeitsverzeichnisses**
+arbeiten:
+
+- Jeder dateibezogene MCP-Zugriff (Lesen/Schreiben von Dateien) ist auf Pfade
+  **unterhalb des aktuellen Arbeitsverzeichnisses** beschränkt. Konkret betrifft
+  das die Tools `skyview_open_image` und `skyview_save_image_as`: Sie akzeptieren
+  **nur relative Pfade**, aufgelöst gegen das Arbeitsverzeichnis; absolute Pfade
+  und `..`-Escapes werden abgelehnt. Technische Absicherung: Pfade werden vor
+  Ausführung per `QDir::cleanPath` + Realpath-Auflösung gegen das
+  Arbeitsverzeichnis geprüft; alles außerhalb wird abgelehnt (Tool-Ergebnis:
+  Fehler „Pfad liegt außerhalb des Arbeitsverzeichnisses").
+- Der MCP-Server darf **nie das Arbeitsverzeichnis selbst wählen oder ändern** —
+  `setWorkingDirectory()` ist ausschließlich dem User in der GUI vorbehalten.
+- **„Speichern“ auf die Quelldatei ist über MCP nicht erreichbar** (kein
+  Tool-Pfad zu `MainWindow::save()`); `skyview_save_image_as` verweigert bei
+  existierender Zieldatei mit Fehler — ein Überschreiben ist nur über die
+  GUI-Rückfrage durch den User möglich (Kernprinzip 3).
+- Reine In-Memory-Operationen (Toggles, Kanalwahl, Lesen der geladenen
+  Bilddokumente `m_current`/`m_Process`/`m_original` inkl. Historie/Metadaten)
+  berühren keine Dateien und sind von der Regel nicht betroffen.
+
+## 4. Absolute Sperre: keine persistierten Einstellungen ändern
+
+Der MCP-Server darf **niemals** QSettings/persistierte Einstellungen verändern.
+
+- **Erlaubt:** nicht-persistierende Zustände — Toolbar-Toggles (Autostretch,
+  Debayer, Clipping) mit `persist=false` bzw. `setDebayerActive()`, Kanalwahl,
+  sowie alle Lesezugriffe.
+- **Verboten:** jeglicher Schreibzugriff auf QSettings (alle Menü-Einstellungen,
+  inkl. des MCP-An/Aus-Schalters selbst, Sprache, Overlay-Parameter, Debayer-
+  Pattern/Algorithmus, HQ Mode, Werkzeugleisten-Sichtbarkeit …).
+- **Technische Absicherung:** Das MCP-Layer ruft ausschließlich die explizit als
+  nicht-persistierend gekennzeichneten Pfade; es gibt im MCP-Code keinen Pfad zu
+  `QSettings::setValue`. **Unit-Test:** nach einer Folge von MCP-Aufrufen wird
+  verifiziert, dass die QSettings unverändert sind.
+
+## 5. Transparenz für den Entwickler (Mensch)
+
+- Dieses Dokument beschreibt Architektur und Tools menschenlesbar.
+- Tool-Namen/-Beschreibungen sind selbsterklärend (de/en), das JSON-Schema ist
+  in der MCP-Antwort (`tools/list`) einsehbar.
+- `CLASS-DIAGRAM.md` führt das MCP-Modul (`src/mcp/`) und seine Schnittstelle zu
+  `MainWindow` mit (Pflicht bei jeder Strukturänderung, Querschnitt roadmap.md).
+- Die KI sieht im GUI-Fenster dasselbe Bild wie der Mensch — keine versteckten
+  Zustände.
+- **Bedienungsanleitung:** Die MCP-Funktion ist in `manual.md` dokumentiert
+  (Funktion + Bedienbeispiel, z. B. skyview aus der VS-Code-AI-Console bedienen).
+
+### 5.1 Bedienbeispiel: skyview aus der VS-Code-AI-Console (Copilot Chat)
+
+Voraussetzung: In skyview ist **Einstellungen → MCP → Sektion „MCP Server"**
+auf **An** gestellt. VS Code konfiguriert skyview als MCP-Server, z. B. in
+`.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "skyview": {
+      "command": "skyview",
+      "args": []
+    }
+  }
+}
+```
+
+Im Copilot-Chat (VS Code AI Console) kann der User dann z. B. schreiben:
+
+> „Schalte in skyview den Autostretch an, zeige den Rot-Kanal und lies mir
+> das Originalbild inklusive Historie und Metadaten."
+
+Die KI ruft daraufhin die MCP-Tools auf:
+
+```
+skyview_toggle_autostretch { "on": true }
+skyview_set_channel        { "channel": "r" }
+skyview_get_image          { "state": "original",
+                             "include": ["metadata", "history", "pixels"] }
+```
+
+und erhält die strukturierten Antworten (neuer Toggle-State, Kanal, Metadaten,
+History-Einträge, Bild als base64-PNG/Rohdaten) und kann sie im Chat
+zusammenfassen. Das Arbeitsverzeichnis wählt weiterhin nur der User in der
+GUI — die KI arbeitet ausschließlich innerhalb desselben.
+
+Die KI kann außerdem **Bilder einlesen und „speichern unter“**, z. B.:
+
+```
+skyview_open_image      { "path": "sub/m42.fit" }
+skyview_save_image_as   { "path": "sub/m42-bearbeitet.fit" }
+```
+
+— immer nur mit relativem Pfad innerhalb/unterhalb des Arbeitsverzeichnisses;
+die Quelldatei wird nie überschrieben, das Arbeitsverzeichnis nie gewechselt.
+
+## 6. Plattformen
+
+stdio ist plattformneutral; Neumann-Labs/mcp-cpp baut auf Linux, Windows und
+macOS. Build, Unit-Tests und CI (GitHub Actions) laufen auf allen drei
+Plattformen wie bisher (tech-stack.md „Test und Validierung"). Der MCP-Sourcecode
+liegt vollständig in `src/mcp/`.
+
+## 7. Mitpflege in jeder Entwicklungsphase
+
+- MCP-Server und Schnittstelle sind **Bestandteil jeder Phase**: Jede neue
+  Funktion, die für die KI relevant ist, wird per **User-Entscheid** (Rückfrage-Regel,
+  Datum im betroffenen Spec) in die Schnittstelle aufgenommen und **automatisch
+  im MCP-Server eingepflegt** — die Phase ist erst abgeschlossen, wenn Doku
+  (`konzepte/MCP-Server.md`), `CLASS-DIAGRAM.md`, Unit-Tests und MCP-Tools
+  konsistent sind.
+- Änderungen an bestehenden Tools sind versioniert und abwärtskompatibel oder
+  werden mit User-Entscheid umgestellt.
+
+## 8. Offene Punkte (zur Freigabe in der Implementierungsphase)
+
+- Exakte JSON-Schema-Versionierung der Tools (MCP-Protokollrevision festhalten).
+- Umgang mit modalen Rückfragen (z. B. Debayer-Neuladen bei Dirty-Flag): die KI
+  bekommt den Rückfrage-Text als Tool-Ergebnis und kann nicht selbst bestätigen —
+  Vorschlag: Tool antwortet „Rückfrage offen, User muss bestätigen" (GUI bleibt
+  maßgeblich, Kernprinzip 3).
+- Umfang von `pixels: "raw"` (Größe großer Bilder, ggf. chunked).

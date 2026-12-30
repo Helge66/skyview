@@ -1,7 +1,9 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.15.0 LANGUAGES CXX)
+project(skyview VERSION 0.16.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+# Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
+# deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_AUTOMOC ON)
@@ -11,8 +13,25 @@ set(CMAKE_AUTORCC ON)
 # GUI: Qt6 (Systeminstallation, siehe README); Qt6::Test für Unit-Tests.
 # LinguistTools ist optional: wo installiert, liefert es das Target Qt6::lrelease;
 # sonst wird lrelease per find_program gesucht (Fallback, siehe i18n-Block).
-find_package(Qt6 REQUIRED COMPONENTS Widgets Test)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Test Network) # Network: Phase 16 AG9 QLocalServer/QLocalSocket (MCP-Socket)
 find_package(Qt6 COMPONENTS LinguistTools QUIET)
+
+# Phase 16 AG1/AG9: MCP-SDK Neumann-Labs/mcp-cpp — stdio (mcp::mcp); der lokale
+# Socket (AG9) läuft über Qt QLocalServer (Unix-Socket/Named Pipe), nicht über
+# HTTP — daher MCP_ENABLE_HTTP aus (schlanker: kein cpp-httplib/OpenSSL).
+# Erstellungsort/Quelle des SDK: external/mcp-cpp (Tag v0.1.0; wird nicht committet,
+# siehe .gitignore) — lokale Quelle statt Download.
+# Das SDK löst seine Abhängigkeit nlohmann/json selbst (FetchContent).
+include(FetchContent)
+set(MCP_CPP_BUILD_EXAMPLES OFF CACHE BOOL "mcp-cpp examples" FORCE)
+set(MCP_CPP_BUILD_TESTS  OFF CACHE BOOL "mcp-cpp tests"  FORCE)
+set(MCP_ENABLE_HTTP OFF CACHE BOOL "mcp-cpp HTTP transport (nicht benötigt)" FORCE)
+set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
+    CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
+FetchContent_Declare(mcp
+  SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
+)
+FetchContent_MakeAvailable(mcp)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
 find_library(CFITSIO_LIBRARY NAMES cfitsio)
@@ -95,9 +114,20 @@ add_library(skyview_core STATIC
   src/Debayer.cpp
   src/Debayer.h
   src/SkyviewError.h
+  src/mcp/McpServer.cpp
+  src/mcp/McpServer.h
+  src/mcp/McpBridge.cpp
+  src/mcp/McpBridge.h
+  src/mcp/McpTools.cpp
+  src/mcp/McpTools.h
+  src/mcp/McpPathGuard.cpp
+  src/mcp/McpPathGuard.h
+  src/mcp/LocalSocketTransport.cpp
+  src/mcp/LocalSocketTransport.h
 )
 target_link_libraries(skyview_core PUBLIC
-  Qt6::Widgets ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY})
+  Qt6::Widgets Qt6::Network ${CFITSIO_LIBRARY} ${TIFF_LIBRARY} ${HEIF_LIBRARY} ${RAW_LIBRARY}
+  mcp::mcp)
 target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
 # SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview

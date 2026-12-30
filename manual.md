@@ -1,8 +1,7 @@
 # Handbuch — skyview
 
-Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.14.0**
-(Version = abgeschlossene Phase, siehe `specs/tech-stack.md` „Versionierung";
- beim Abschluss einer jeden Phase wird diese Versionsnummer hier angepasst).
+Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.16.0**
+(Version siehe `specs/tech-stack.md` „Versionierung").
 Änderungen an Funktionen und Bedienung werden mit der Programmversionsnummer
 im `CHANGELOG.md` dokumentiert (nicht in diesem Dokument).
 
@@ -25,7 +24,8 @@ plattformübergreifend für **Linux, Windows und macOS**.
 ## Oberfläche
 
 - **Menüleiste oben:** Datei (Öffnen, Speichern, Speichern unter, Beenden),
-  Funktionen (Transformation, Historie), Einstellungen (Allgemein, Overlay),
+  Funktionen (Transformation, Historie), Einstellungen (Allgemein, Stretch,
+  Overlay, MCP),
   Hilfe (**Handbuch**, Über skyview).
 - **Bildanzeige zentral:** schwarzer Bildbereich; Letterbox/Pillarbox-Ränder
   in Systemfarbe.
@@ -68,6 +68,16 @@ plattformübergreifend für **Linux, Windows und macOS**.
   Löschen… / Verschieben…).
 - **Historie:** Funktionen → Historie zeigt die Manipulationshistorie des
   Bildes.
+- **MCP-Server (ab 0.16.0):** skyview kann als MCP-Server von einer
+  KI (MCP-Client) angesteuert werden — über **stdio** und einen **lokalen
+  Socket** (siehe Einstellungen → MCP und das Bedienbeispiel am Ende dieses
+  Handbuchs). **Tools:** `skyview_toggle_autostretch` / `_debayer` /
+  `_clipping` (ohne „on“ toggeln, mit „on“ gezielt setzen),
+  `skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (m_current/m_Process/
+  m_original inkl. Metadaten, Historie und Bilddaten als PNG-Preview oder raw),
+  `skyview_open_image` und `skyview_save_image_as` (nur relative Pfade innerhalb
+  des Arbeitsverzeichnisses; nie überschreiben). **Der MCP-Server ändert nie
+  persistierte Einstellungen.**
 - **Hilfe:** Handbuch (dieses Dokument, gerendert) und Über skyview (Version,
   Lizenz).
 
@@ -83,6 +93,15 @@ plattformübergreifend für **Linux, Windows und macOS**.
 - **Overlay:** Histogramm (sichtbar Strg+H, log, 16Bit, Kammfilter,
   Helligkeitsstufen, Höhe), Clipping (sichtbar Strg+C, Schwarz-/Weißpunkt),
   Messen/Pixelanzeige (Strg+P), Sternanalyse (Strg+Shift+S).
+- **MCP (ab 0.16.0):** Sektion **„MCP Server"** — Checkbox
+  **An/Aus** (persistiert, Default aus). Bei „An" startet skyview den
+  MCP-Server mit und kann von einer KI (MCP-Client) bedient werden:
+  **stdio**-Transport (der Client startet skyview als Subprozess, z. B. mit
+  `--mcp`) **und** ein **lokaler Socket** (QLocalServer: Unix-Domain-Socket unter
+  Linux/macOS, Named Pipe unter Windows; Name/Pfad steht in
+  `$XDG_RUNTIME_DIR/skyview-mcp.json`) — darüber kann ein externer Client eine
+  **laufende** skyview-Instanz steuern. Kein Netzwerkzugriff von außen.
+  CLI-Flag: `skyview --mcp` startet den MCP-Server unabhängig von der Checkbox.
 
 ## Shortcut-Tabelle
 
@@ -113,7 +132,7 @@ Zentrale Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Markierte Bilddateien verschieben | Strg+V |
 | Debayer an/aus (Bayer-Rohbild entmosaikieren) | Strg+B |
 
-**Debayer (Phase 15):** Beim Einlesen wird anhand Dateityp und Metadaten
+**Debayer:** Beim Einlesen wird anhand Dateityp und Metadaten
 erkannt, ob ein Bild debayer-fähig ist (Mono-Rohdaten mit Bayer-Muster, z. B.
 FITS/XISF mit `BAYERPAT`, TIFF mit CFA). Debayering ist ein **fundamentaler
 Eingriff auf die Bilddaten** und erfolgt beim **Einlesen auf das Original
@@ -131,3 +150,36 @@ Detection, DateinamenMenü (alle gleiche Größe).
 Unter **Einstellungen** tragen nur die Sektions-Zeilen einen Shortcut — als
 grauer Hinweis inline rechts direkt hinter der Funktions-Checkbox sichtbar.
 Shortcutkeys sind fest im Programm vorgegeben.
+
+## Beispiel: skyview aus der VS-Code-AI-Console bedienen (MCP, ab 0.16.0)
+
+Voraussetzung: In skyview ist **Einstellungen → MCP → Sektion „MCP Server"**
+auf **An** gestellt. VS Code konfiguriert skyview als MCP-Server, z. B. in
+`.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "skyview": {
+      "command": "skyview",
+      "args": []
+    }
+  }
+}
+```
+
+Im Copilot-Chat (VS Code AI Console) kann der User dann z. B. schreiben:
+
+> „Schalte in skyview den Autostretch an, zeige den Rot-Kanal und lies mir
+> das Originalbild inklusive Historie und Metadaten."
+
+Die KI ruft die MCP-Tools `skyview_toggle_autostretch { "on": true }` (ohne „on“
+wird getoggelt), `skyview_set_channel { "channel": "r" }` und
+`skyview_get_image { "state": "original", "include": ["metadata", "history", "pixels"] }`
+auf und fasst die Antworten im Chat zusammen. Erlaubt sind außerdem die
+Toggles Debayer und Clipping sowie das **Einlesen** (`skyview_open_image`) und
+**„Speichern unter“** (`skyview_save_image_as`) von Bilddateien, z. B.
+`skyview_open_image { "path": "sub/m42.fit" }`. Der MCP-Server arbeitet **nur
+innerhalb und unterhalb des Arbeitsverzeichnisses** (nur relative Pfade, nie die
+Quelldatei überschreiben) und wählt das Arbeitsverzeichnis nie selbst;
+**persistierte Einstellungen kann er nicht ändern**.
