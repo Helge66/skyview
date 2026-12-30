@@ -77,7 +77,7 @@ std::unique_ptr<mcp::Server> McpServer::createServer(McpBridge *bridge)
 {
     auto server = std::make_unique<mcp::Server>(mcp::Implementation{
         .name = "skyview",
-        .version = "0.16.0",
+        .version = "0.17.0",
     });
     server->set_instructions(
         "skyview MCP-Server. Tools bedienen die laufende skyview-Instanz: "
@@ -228,7 +228,7 @@ void McpServer::start(MainWindow *window)
     //    freier OS-assigned Port (port = 0). Der Host verwaltet Sessions selbst
     //    (je Session frischer mcp::Server).
     m_host = std::make_unique<mcp::HttpServerHost>(
-        mcp::Implementation{.name = "skyview", .version = "0.16.0"},
+        mcp::Implementation{.name = "skyview", .version = "0.17.0"},
         mcp::HttpServerHost::Options{.host = "127.0.0.1", .port = 0, .path = "/mcp"},
         [bridge](mcp::Server &s) { registerTools(s, bridge); });
     m_host->start();

@@ -1,6 +1,6 @@
 # Handbuch — skyview
 
-Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.16.0**
+Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.17.0**
 (Version siehe `specs/tech-stack.md` „Versionierung").
 Änderungen an Funktionen und Bedienung werden mit der Programmversionsnummer
 im `CHANGELOG.md` dokumentiert (nicht in diesem Dokument).
@@ -76,8 +76,22 @@ plattformübergreifend für **Linux, Windows und macOS**.
   `skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (m_current/m_Process/
   m_original inkl. Metadaten, Historie und Bilddaten als PNG-Preview oder raw),
   `skyview_open_image` und `skyview_save_image_as` (nur relative Pfade innerhalb
-  des Arbeitsverzeichnisses; nie überschreiben). **Der MCP-Server ändert nie
-  persistierte Einstellungen.**
+  des Arbeitsverzeichnisses; nie überschreiben).
+  **Ab 0.17.0 erweitert:** `skyview_mtf_get` / `skyview_mtf_set` (MTF-
+  Histogrammtransformation lesen/setzen; bei ungespeicherten Änderungen
+  Fehler, keine GUI-Rückfrage) sowie `skyview_mtf_apply` / `skyview_mtf_ok` /
+  `skyview_mtf_cancel` (MTF-Session wie im MTF-Fenster: „Anwenden" kumulativ
+  auf m_Process, „OK" überträgt nach m_current, „Abbrechen" verwirft),
+  `skyview_fs_list` / `skyview_fs_tree` /
+  `skyview_fs_mark` (Bilddateiliste und Verzeichnisbaum auslesen, Markierung
+  setzen/lesen), `skyview_fs_mkdir` / `skyview_fs_rmdir` (Verzeichnis anlegen,
+  nur leer löschen), `skyview_fs_move` / `_copy` / `_delete` / `_symlink`
+  (Dateiliste) sowie `skyview_file_move` / `_delete` / `_symlink`
+  (Einzeldatei) — alle Dateioperationen nur innerhalb des
+  Arbeitsverzeichnisses, nie überschreiben, Löschen ohne GUI-Rückfrage.
+  Softlinks (Symlinks) müssen innerhalb des Arbeitsverzeichnisses zeigen;
+  unter **Windows** werden dafür **Admin-Rechte oder der Entwicklermodus**
+  benötigt. **Der MCP-Server ändert nie persistierte Einstellungen.**
 - **Hilfe:** Handbuch (dieses Dokument, gerendert) und Über skyview (Version,
   Lizenz).
 
@@ -184,11 +198,17 @@ Instanz als `skyview — 1 : <datei>`) und verbindet sich mit dessen `url`.
 Jede Instanz hat ihren eigenen freien Port. Tote Instanzen (PID nicht mehr
 lebendig) werden beim nächsten Start automatisch aus der Registry entfernt.
 
-**Tools (7):** `skyview_toggle_autostretch`, `skyview_toggle_debayer`,
+**Tools (24):** `skyview_toggle_autostretch`, `skyview_toggle_debayer`,
 `skyview_toggle_clipping` (ohne „on“ toggeln, mit „on“ gezielt setzen),
 `skyview_set_channel` (rgb/r/g/b), `skyview_get_image` (state
 current/process/original; include metadata/history/pixels; pixels als
-PNG-Preview oder raw), `skyview_open_image`, `skyview_save_image_as`.
+PNG-Preview oder raw), `skyview_open_image`, `skyview_save_image_as`,
+`skyview_mtf_get` / `skyview_mtf_set`, `skyview_mtf_apply` / `skyview_mtf_ok` / `skyview_mtf_cancel` (MTF-Session: „Anwenden" kumulativ auf m_Process, dann OK nach m_current bzw. Abbrechen), `skyview_fs_list` / `skyview_fs_tree` /
+`skyview_fs_mark`, `skyview_fs_mkdir` / `skyview_fs_rmdir`,
+`skyview_fs_move` / `_copy` / `_delete` / `_symlink`,
+`skyview_file_move` / `_delete` / `_symlink` (alle Dateioperationen nur
+innerhalb des Arbeitsverzeichnisses; nie überschreiben; Symlinks nur innerhalb;
+Windows: Admin/Entwicklermodus für Symlinks).
 
 **Harte Regeln (immer):** nur relative Pfade innerhalb bzw. unterhalb des
 Arbeitsverzeichnisses; nie eine bestehende Datei überschreiben; das

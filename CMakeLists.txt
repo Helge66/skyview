@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.16.0 LANGUAGES CXX)
+project(skyview VERSION 0.17.0 LANGUAGES CXX)
 
 # Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
 # deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).

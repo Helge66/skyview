@@ -9,7 +9,7 @@ Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfl
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 20** (nur Spec-Reihenfolge, keine
+Synchronbetrieb inzwischen **Phase 21** (nur Spec-Reihenfolge, keine
 Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
 Phase 10, seit User-Entscheid 2026-12-27 Manipulationshistorie als neue
 Phase 11, seit User-Entscheid 2026-12-27 (2.) Histogramm-/MTF-Verbesserungen
@@ -21,7 +21,9 @@ alle Phasen ab Phase 14 rücken dadurch um 1 nach hinten; seit User-Entscheid
 2026-12-29 (Debayering) „Debayering" als neue Phase 15 eingeschoben — alle
 Phasen ab Phase 15 rücken dadurch nochmals um 1 nach hinten; seit User-Entscheid
 2026-12-30 (MCP Server integration) „MCP Server integration" als neue Phase 16
-eingeschoben — alle Phasen ab Phase 16 rücken dadurch um 1 nach hinten).
+eingeschoben — alle Phasen ab Phase 16 rücken dadurch um 1 nach hinten; seit
+User-Entscheid 2026-12-30 (2.) „MCP Server erweitert" als neue Phase 17
+eingeschoben — alle Phasen ab Phase 17 rücken dadurch um 1 nach hinten).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -287,8 +289,8 @@ Endprüfung): `testdata/linear-rgb.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 19), Curves Transformation (Phase 21), Generalised Hyperbolic
-Stretch (GHS, Phase 22), Arc-Sinus-Transformation (Phase 23).
+Sättigung (Phase 20), Curves Transformation (Phase 22), Generalised Hyperbolic
+Stretch (GHS, Phase 23), Arc-Sinus-Transformation (Phase 24).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -372,8 +374,8 @@ Stretch (GHS, Phase 22), Arc-Sinus-Transformation (Phase 23).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 18 Tilt,
-  Phase 24 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 19 Tilt,
+  Phase 25 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -416,7 +418,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 17 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 18 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -429,7 +431,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 17 (Sternenerkennung))
+    Peak-Detection folgt in Phase 18 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -666,8 +668,9 @@ Phase 14 um 1 nach hinten geschoben (Sternenerkennung 15, Tilt 16, Sättigung 17
 Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21, Platesolve 22 — nach
 User-Entscheid 2026-12-29 (Debayering als neue Phase 15) und 2026-12-30 (MCP
 Server integration als neue Phase 16) aktuell: Sternenerkennung
-17, Tilt 18, Sättigung 19, Synchronbetrieb 20, Curves 21, GHS 22, Arc-Sinus 23,
-Platesolve 24).
+18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22, GHS 23, Arc-Sinus 24,
+Platesolve 25 — nach User-Entscheid 2026-12-30 (2.) „MCP Server erweitert" als
+neue Phase 17 rücken alle Phasen ab Phase 17 um 1 nach hinten).
 Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 
 - **Dokument `manual.md`** (Repo-Root, Auslieferung über die Installationsskripte,
@@ -699,8 +702,10 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 ab Phase 15 rücken um 1 nach hinten (Sternenerkennung 16, Tilt 17, Sättigung 18,
 Synchronbetrieb 19, Curves 20, GHS 21, Arc-Sinus 22, Platesolve 23 — nach
 User-Entscheid 2026-12-30 (MCP Server integration als neue Phase 16) aktuell:
-Sternenerkennung 17, Tilt 18, Sättigung 19, Synchronbetrieb 20, Curves 21,
-GHS 22, Arc-Sinus 23, Platesolve 24).
+Sternenerkennung 18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22,
+GHS 23, Arc-Sinus 24, Platesolve 25 — nach User-Entscheid 2026-12-30 (2.)
+„MCP Server erweitert" als neue Phase 17 rücken alle Phasen ab Phase 17
+um 1 nach hinten).
 Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.** Constitution:
 Kernprinzip 12 in `mission.md`.
 
@@ -755,13 +760,22 @@ Kernprinzip 12 in `mission.md`.
   `./testdata/linear-ndb-16i.fits` (non-debayered) plus synthetisierte Bilder
   (Konsoleneingabe User 2026-12-29).
 
-## Phase 16 (Release 0.16.0) — MCP Server integration
+## Phase 16 (Release 0.16.0) — MCP Server integration ✅ abgeschlossen 2026-12-30
+
+Umgesetzt auf Branch `feature/2026-12-30-phase16-mcp-server`
+(`src/mcp/`: McpServer/McpBridge/McpTools/McpPathGuard, stdio + HTTP-Loopback
+mit Endpoint-Registry und Instanznamen im Fenstertitel; 7 Tools; Build
+`build-mcp` grün, CTest 13/13 inkl. AG9-HTTP-Test; live per MCP-Client gegen
+laufende Instanz geprüft). Manuelle Endprüfung AG8 (VS-Code-Copilot-Chat) siehe
+`specs/2026-12-30-phase16-mcp-server/validation.md`.
 
 **User-Entscheid 2026-12-30:** Neue Phase 16 „MCP Server integration"; alle
-bisherigen Phasen ab Phase 16 rücken um 1 nach hinten (Sternenerkennung 17,
-Tilt 18, Sättigung 19, Synchronbetrieb 20, Curves 21, GHS 22, Arc-Sinus 23,
-Platesolve 24). Konzept: `konzepte/MCP-Server.md`; Kernprinzip 13 in
-`mission.md`. Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
+bisherigen Phasen ab Phase 16 rücken um 1 nach hinten (nach User-Entscheid
+2026-12-30 (2.) „MCP Server erweitert" als neue Phase 17 aktuell:
+Sternenerkennung 18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22,
+GHS 23, Arc-Sinus 24, Platesolve 25). Konzept: `konzepte/MCP-Server.md`;
+Kernprinzip 13 in `mission.md`. Reiner Spec-Eintrag — **keine Implementierung
+ohne Freigabe.**
 
 - **Anbindung/Transport:** skyview selbst ist der **MCP-Server** — **stdio**
   (JSON-RPC 2.0 über stdin/stdout) **und** bei aktivem MCP zusätzlich ein
@@ -812,13 +826,76 @@ Platesolve 24). Konzept: `konzepte/MCP-Server.md`; Kernprinzip 13 in
   User-Entscheids (Rückfrage-Regel, Datum im Spec) und wird automatisch in den
   MCP-Server eingepflegt (jede neue Phase liefert ihre MCP-Tools gleich mit).
 
-## Phase 17 — Sternenerkennung (Star Detection)
+## Phase 17 (Release 0.17.0) — MCP Server erweitert
+
+**User-Entscheid 2026-12-30 (2.):** Neue Phase 17 „MCP Server erweitert"; alle
+bisherigen Phasen ab Phase 17 rücken um 1 nach hinten (Sternenerkennung 18,
+Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22, GHS 23, Arc-Sinus 24,
+Platesolve 25). Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
+
+Erweiterung der MCP-Schnittstelle (`src/mcp/`, Phase 16) um folgende
+Funktionen. Es gelten dieselben harten Regeln wie in Phase 16: nur relative
+Pfade innerhalb/unterhalb des Arbeitsverzeichnisses (`McpPathGuard`,
+Symlink-Ziele müssen ebenfalls innerhalb auflösen), nie überschreiben, nie
+persistierte Einstellungen ändern, nie das Arbeitsverzeichnis wählen;
+Aufrufe asynchron auf den GUI-Thread delegiert.
+
+- **Histogrammtransformation (MTF):** MTF-Parameter (Schwarzpunkt/Mitteltöne/
+  Weißpunkt) lesen und setzen — analog „Anwenden"/OK im MTF-Fenster
+  (Manipulation, Dirty-Flag wie GUI; keine Persistenz über MCP).
+- **Bilddateiliste auslesen:** Liste der Bilddateien des Arbeitsverzeichnisses
+  (Dateiname, ggf. Markierungszustand, Größe/Format) an die KI liefern —
+  Nur-Lesezugriff, analog Bilddatei-Fenster (Phase 12).
+- **Verzeichnisbaum auslesen:** Baum/Listing des Arbeitsverzeichnisses
+  (Verzeichnisse + Bilddateien, rekursiv oder Ebene für Ebene) als
+  Nur-Lesezugriff, damit die KI innerhalb des Arbeitsverzeichnisbaums
+  navigieren kann.
+- **Markierung setzen/lesen:** Markierungsmenge der Bilddateiliste per MCP
+  setzen, aufheben und auslesen (analog Strg+Klick/Strg+M in der GUI) —
+  Voraussetzung für alle Operationen auf der Markierungsmenge. Alternative
+  (im Detail-Spec zu entscheiden): Operationen nehmen eine explizite
+  Dateiliste als Argument statt der GUI-Markierung.
+- **Bilddateiliste — Unterverzeichnis im Arbeitsverzeichnis anlegen.**
+- **Bilddateiliste — markierte Bilddateien verschieben, kopieren, löschen und
+  Softlink (Symlink) anlegen** (analog GUI: Verschieben Strg+V, Löschen Entf;
+  Kopieren und Softlink als neue MCP-Operationen auf der Markierungsmenge).
+- **Verzeichnisbaum innerhalb des Arbeitsverzeichnisses:** Verzeichnis anlegen
+  und löschen (**rmdir nur bei leerem Verzeichnis** — rekursives Löschen von
+  Verzeichnissen ist nicht vorgesehen; im Detail-Spec zu bestätigen).
+- **Symlink (Softlink) innerhalb des Arbeitsverzeichnisbaums erstellen** — Ziel
+  und Linkziel müssen innerhalb des Arbeitsverzeichnisses liegen.
+  *Plattform-Hinweis:* Softlinks benötigen unter Windows das Privileg
+  `SeCreateSymbolicLinkPrivilege` — ohne **Admin** nur mit aktiviertem
+  **Entwicklermodus** (sonst `ERROR_PRIVILEGE_NOT_HELD`); Fehlerfall
+  entsprechend spezifizieren.
+  **Hinweis für `manual.md` (bei Umsetzung von Phase 17 aufzunehmen):** Die
+  MCP-Symlink-Funktion und die Windows-Rechtevoraussetzung (Admin bzw.
+  Entwicklermodus) sind im Handbuch zu dokumentieren.
+- **Einzeldatei innerhalb des Arbeitsverzeichnisbaums:** verschieben,
+  löschen, Softlink erstellen.
+- **Kollisionsregel:** „nie überschreiben" gilt auch für Verschieben/Kopieren/
+  Symlink auf ein existierendes Ziel → Fehler (isError), nie GUI-Rückfrage aus
+  MCP heraus. Gleiches gilt für MTF bei Dirty-Flag: MCP löst keine
+  GUI-Rückfrage aus; bei Dirty → Fehler oder definiertes Verhalten laut
+  Detail-Spec.
+- **MTF-Semantik:** `skyview_mtf_get` / `skyview_mtf_set` analog „Anwenden"
+  (setzt Parameter, Dirty-Flag wie GUI); „OK"/„Abbrechen" des MTF-Fensters
+  bleibt GUI vorbehalten — MCP persistiert nichts.
+- Tool-NamenVorschlag: `skyview_mtf_get` / `skyview_mtf_set`,
+  `skyview_fs_list` / `skyview_fs_tree`, `skyview_fs_mark`,
+  `skyview_fs_mkdir`, `skyview_fs_rmdir`, `skyview_fs_move` / `_copy` /
+  `_delete` / `_symlink` (Markierungsmenge), `skyview_file_move` / `_delete` /
+  `_symlink` (Einzeldatei). Detail-Spec (Parameter, Fehlerfälle, GUI-Rückfragen bei
+  Dirty/Löschen) vor Umsetzung anlegen.
+
+## Phase 18 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
-weiteren Phasen +1. *(Verschoben auf Phase 17 durch User-Entscheide
-2026-12-27/2026-12-28/2026-12-29, 2026-12-29 (Debayering als neue Phase 15) und
-2026-12-30 (MCP Server integration als neue Phase 16), siehe Phasen 11–16.)*
+weiteren Phasen +1. *(Verschoben auf Phase 18 durch User-Entscheide
+2026-12-27/2026-12-28/2026-12-29, 2026-12-29 (Debayering als neue Phase 15),
+2026-12-30 (MCP Server integration als neue Phase 16) und 2026-12-30 (2.)
+(MCP Server erweitert als neue Phase 17), siehe Phasen 11–17.)*
 
 - **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
   aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
@@ -832,18 +909,18 @@ weiteren Phasen +1. *(Verschoben auf Phase 17 durch User-Entscheide
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 18 — Tilt
+## Phase 19 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 17) und als Rechteck-Overlay anzeigen.
+  aus Phase 18) und als Rechteck-Overlay anzeigen.
 
-## Phase 19 — Sättigung
+## Phase 20 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 20 — Synchronbetrieb mehrerer Instanzen
+## Phase 21 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -854,22 +931,22 @@ weiteren Phasen +1. *(Verschoben auf Phase 17 durch User-Entscheide
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 21 — Curves Transformation
+## Phase 22 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 22 — Generalised Hyperbolic Stretch (GHS)
+## Phase 23 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK" und „Abbrechen"; das Funktionsfenster
   schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 23 — Arc-Sinus-Transformation
+## Phase 24 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK" und „Abbrechen";
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 24 — Platesolve
+## Phase 25 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -906,17 +983,17 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 17): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 18): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 18): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 17 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 20 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 19): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 18 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 21 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 19/20–22 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 24) ist
+- **Detail-Specs für Phase 20/21–23 anlegen** (Sättigung, Curves, GHS,
+  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 25) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
 - **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
   - *(„Anwenden"-Button direkt links neben OK — umgesetzt 2026-12-27 in Phase 13;

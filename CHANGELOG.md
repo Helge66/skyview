@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-30 (Phase 17: MCP Server erweitert, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`, Release 0.17.0)
+
+- **17 neue MCP-Tools (gesamt 24):** `skyview_mtf_get`/`skyview_mtf_set`
+  (direkt/OK-Semantik) **und** `skyview_mtf_apply`/`skyview_mtf_ok`/`skyview_mtf_cancel`
+  (User-Entscheid 2026-12-30 (4.): MTF-Session wie GUI-Dialog — „Anwenden"
+  kumulativ auf `m_Process` ohne Dirty, erst „OK" spielt per Replay nach
+  `m_current`; „Abbrechen" setzt die History zurück),
+  (MTF-Histogrammtransformation lesen/setzen; Manipulation mit Dirty-Flag wie
+  GUI-OK; bei Dirty-Flag oder laufender MTF-Sitzung Fehler — keine
+  GUI-Rückfrage aus MCP), `skyview_fs_list`/`skyview_fs_tree`/`skyview_fs_mark`
+  (Bilddateiliste/Verzeichnisbaum auslesen, Markierung setzen/lesen — nur
+  Sitzung), `skyview_fs_mkdir`/`skyview_fs_rmdir` (Verzeichnis anlegen; löschen
+  nur bei leer), `skyview_fs_move`/`_copy`/`_delete`/`_symlink` (explizite
+  Dateiliste als Argument) und `skyview_file_move`/`_delete`/`_symlink`
+  (Einzeldatei).
+- **Harte Regeln unverändert (Kernprinzip 13):** nur relative Pfade
+  innerhalb/unterhalb des Arbeitsverzeichnisses (McpPathGuard, Symlink-Ziele
+  müssen innerhalb auflösen), nie überschreiben (Kollision → isError), nie
+  QSettings ändern, nie Arbeitsverzeichnis wählen; Löschen ohne GUI-Rückfrage.
+  Windows: Symlinks benötigen Admin-Rechte oder Entwicklermodus
+  (`ERROR_PRIVILEGE_NOT_HELD`), Fehlermeldung entsprechend; in `manual.md`
+  dokumentiert.
+- **Tests:** tst_mcpserver erweitert (AG17: MTF get/set + Dirty→Fehler,
+  fs_list/tree/mark, mkdir/rmdir, fs_-Ops inkl. Kollisionen + Symlink,
+  file_-Ops, Settings-Snapshot über alle neuen Tools). CTest grün.
+
 ## 2026-12-30 (Phase 16 abgeschlossen: MCP Server integration, Branch `feature/2026-12-30-phase16-mcp-server`)
 
 - **MCP-Server (Kernprinzip 13):** skyview ist selbst MCP-Server (SDK

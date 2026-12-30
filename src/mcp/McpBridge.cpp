@@ -9,11 +9,16 @@
 #include "OriginalDocument.h"
 
 #include <QBuffer>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QStringList>
 #include <algorithm>
+#include <functional>
 
 #include "IImageWriter.h" // PixelFormat
+#include "ImageIO.h"       // Phase 17 AG2: supportedExtensions für fs_list/fs_tree
 
 #include <nlohmann/json.hpp>
 
@@ -192,6 +197,351 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 p["path"] = rel.toStdString();
                 p["saved"] = true;
                 ok(p);
+            }
+        }
+    } else if (toolName == QStringLiteral("skyview_mtf_get")) {
+        // Phase 17 AG1: zuletzt angewendete MTF lesen (History), sonst Identität.
+        bool applied = false;
+        const MtfStretch::Parameters p = m_window->mtfParametersMcp(&applied);
+        nlohmann::json r;
+        r["tool"] = "skyview_mtf_get";
+        r["applied"] = applied;
+        r["s"] = p.s;
+        r["m"] = p.m;
+        r["h"] = p.h;
+        r["channelMask"] = m_window->mtfChannelMaskMcp();
+        r["dirty"] = m_window->document() && m_window->document()->isDirty();
+        ok(r);
+    } else if (toolName == QStringLiteral("skyview_mtf_set")) {
+        // Phase 17 AG1: MTF anwenden (Manipulation, Dirty-Flag wie OK).
+        // User-Entscheid 2026-12-30 (3.): Dirty → Fehler, keine GUI-Rückfrage.
+        const double s = args.value("s", 0.0);
+        const double m = args.value("m", 0.5);
+        const double h = args.value("h", 1.0);
+        const QString channel = QString::fromStdString(args.value("channel", std::string("rgb")));
+        if (!m_window->document()) {
+            err(QStringLiteral("Kein Bild geladen — MTF nicht anwendbar."));
+        } else if (m_window->document()->isDirty()) {
+            err(QStringLiteral("Ungespeicherte Änderungen vorhanden (Dirty) — MTF per MCP abgelehnt."));
+        } else if (!m_window->applyMtfMcp(s, m, h, channel)) {
+            err(QStringLiteral("MTF abgelehnt: ungültige Parameter/Kanal oder laufende MTF-Sitzung."));
+        } else {
+            nlohmann::json r;
+            r["tool"] = "skyview_mtf_set";
+            r["applied"] = true;
+            r["s"] = s;
+            r["m"] = m;
+            r["h"] = h;
+            r["channel"] = channel.toStdString();
+            r["dirty"] = m_window->document()->isDirty();
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_mtf_apply")) {
+        // Phase 17 AG1 (User-Entscheid 2026-12-30 (4.)): „Anwenden" auf m_Process (kumulativ).
+        const double s = args.value("s", 0.0);
+        const double m = args.value("m", 0.5);
+        const double h = args.value("h", 1.0);
+        const QString channel = QString::fromStdString(args.value("channel", std::string("rgb")));
+        if (!m_window->document()) {
+            err(QStringLiteral("Kein Bild geladen — MTF nicht anwendbar."));
+        } else if (!m_window->applyMtfSessionMcp(s, m, h, channel)) {
+            err(QStringLiteral("MTF-Anwenden abgelehnt: Dirty, laufende Sitzung oder ungültige Parameter."));
+        } else {
+            nlohmann::json r;
+            r["tool"] = "skyview_mtf_apply";
+            r["applied"] = true;
+            r["s"] = s;
+            r["m"] = m;
+            r["h"] = h;
+            r["channel"] = channel.toStdString();
+            r["sessionActive"] = m_window->mtfSessionActiveMcp();
+            r["dirty"] = m_window->document()->isDirty(); // bleibt false bis OK
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_mtf_ok")) {
+        if (!m_window->mtfSessionOkMcp()) {
+            err(QStringLiteral("Keine aktive MTF-Session — OK nicht möglich."));
+        } else {
+            nlohmann::json r;
+            r["tool"] = "skyview_mtf_ok";
+            r["committed"] = true;
+            r["sessionActive"] = false;
+            r["dirty"] = m_window->document() && m_window->document()->isDirty();
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_mtf_cancel")) {
+        if (!m_window->mtfSessionCancelMcp()) {
+            err(QStringLiteral("Keine aktive MTF-Session — Abbrechen nicht möglich."));
+        } else {
+            nlohmann::json r;
+            r["tool"] = "skyview_mtf_cancel";
+            r["cancelled"] = true;
+            r["sessionActive"] = false;
+            r["dirty"] = m_window->document() && m_window->document()->isDirty();
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_list")) {
+        // Phase 17 AG2: Bilddateiliste des Arbeitsverzeichnisses (Nur-Lesezugriff).
+        const QString wd = m_window->workingDirectory();
+        if (wd.isEmpty()) {
+            err(QStringLiteral("Kein Arbeitsverzeichnis gesetzt."));
+        } else {
+            const QStringList selected = m_window->filePanelSelectedMcp();
+            nlohmann::json files = nlohmann::json::array();
+            QStringList filters;
+            for (const QString &ext : ImageIO::supportedExtensions())
+                filters << QStringLiteral("*.") + ext;
+            const QDir dir(wd);
+            for (const QFileInfo &fi : dir.entryInfoList(filters, QDir::Files, QDir::Name)) {
+                nlohmann::json f;
+                f["name"] = fi.fileName().toStdString();
+                f["selected"] = selected.contains(fi.fileName());
+                f["size"] = fi.size();
+                files.push_back(f);
+            }
+            nlohmann::json r;
+            r["tool"] = "skyview_fs_list";
+            r["files"] = files;
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_tree")) {
+        // Phase 17 AG2: Verzeichnisbaum unterhalb eines relativen Pfads (Nur-Lesezugriff).
+        const QString wd = m_window->workingDirectory();
+        const QString rel = QString::fromStdString(args.value("path", std::string(".")));
+        const bool recursive = args.value("recursive", false);
+        QString abs;
+        if (wd.isEmpty())
+            err(QStringLiteral("Kein Arbeitsverzeichnis gesetzt."));
+        else if (!mcppathguard::resolveWithin(wd, rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        else if (!QFileInfo::exists(abs) || !QDir(abs).exists())
+            err(QStringLiteral("Verzeichnis nicht gefunden: %1").arg(rel));
+        else {
+            QStringList filters;
+            for (const QString &ext : ImageIO::supportedExtensions())
+                filters << QStringLiteral("*.") + ext;
+            nlohmann::json entries = nlohmann::json::array();
+            std::function<void(const QString &, const QString &)> walk =
+                [&](const QString &absDir, const QString &relDir) {
+                    const QDir d(absDir);
+                    for (const QFileInfo &fi : d.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+                        nlohmann::json e;
+                        e["name"] = fi.fileName().toStdString();
+                        e["type"] = "dir";
+                        e["path"] = (relDir.isEmpty() ? fi.fileName()
+                                                       : relDir + QLatin1Char('/') + fi.fileName()).toStdString();
+                        entries.push_back(e);
+                        if (recursive)
+                            walk(fi.absoluteFilePath(), relDir.isEmpty() ? fi.fileName()
+                                                                         : relDir + QLatin1Char('/') + fi.fileName());
+                    }
+                    for (const QFileInfo &fi : d.entryInfoList(filters, QDir::Files, QDir::Name)) {
+                        nlohmann::json e;
+                        e["name"] = fi.fileName().toStdString();
+                        e["type"] = "file";
+                        e["size"] = fi.size();
+                        e["path"] = (relDir.isEmpty() ? fi.fileName()
+                                                       : relDir + QLatin1Char('/') + fi.fileName()).toStdString();
+                        entries.push_back(e);
+                    }
+                };
+            walk(abs, rel == QStringLiteral(".") ? QString() : rel);
+            nlohmann::json r;
+            r["tool"] = "skyview_fs_tree";
+            r["path"] = rel.toStdString();
+            r["recursive"] = recursive;
+            r["entries"] = entries;
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_mark")) {
+        // Phase 17 AG2: Markierung der Bilddateiliste setzen/aufheben (nur Sitzung).
+        const auto &files = args.value("files", nlohmann::json::array());
+        const bool on = args.value("on", true);
+        QStringList list;
+        for (const auto &f : files)
+            if (f.is_string())
+                list << QString::fromStdString(f.get<std::string>());
+        if (list.isEmpty()) {
+            err(QStringLiteral("„files“ fehlt oder ist leer."));
+        } else {
+            m_window->setFilePanelSelectionMcp(list, on);
+            nlohmann::json r;
+            r["tool"] = "skyview_fs_mark";
+            r["on"] = on;
+            nlohmann::json sel = nlohmann::json::array();
+            for (const QString &s : m_window->filePanelSelectedMcp())
+                sel.push_back(s.toStdString());
+            r["selected"] = sel;
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_mkdir")) {
+        // Phase 17 AG3: Unterverzeichnis anlegen (existiert bereits → Fehler).
+        const QString rel = QString::fromStdString(args.value("path", std::string()));
+        QString abs;
+        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        else if (QFileInfo::exists(abs))
+            err(QStringLiteral("Existiert bereits — Überschreiben/Anlegen über existentem Pfad nicht erlaubt: %1").arg(rel));
+        else if (!QDir().mkpath(abs))
+            err(QStringLiteral("Anlegen fehlgeschlagen: %1").arg(rel));
+        else {
+            nlohmann::json r;
+            r["tool"] = "skyview_fs_mkdir";
+            r["path"] = rel.toStdString();
+            r["created"] = true;
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_rmdir")) {
+        // Phase 17 AG3: Verzeichnis löschen — nur wenn leer (kein rekursives Löschen).
+        const QString rel = QString::fromStdString(args.value("path", std::string()));
+        QString abs;
+        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        else if (abs == QDir(m_window->workingDirectory()).canonicalPath())
+            err(QStringLiteral("Das Arbeitsverzeichnis selbst darf nicht gelöscht werden."));
+        else if (!QDir(abs).exists())
+            err(QStringLiteral("Verzeichnis nicht gefunden: %1").arg(rel));
+        else if (!QDir(abs).isEmpty())
+            err(QStringLiteral("Verzeichnis ist nicht leer — rekursives Löschen ist nicht vorgesehen: %1").arg(rel));
+        else if (!QDir().rmdir(abs))
+            err(QStringLiteral("Löschen fehlgeschlagen: %1").arg(rel));
+        else {
+            nlohmann::json r;
+            r["tool"] = "skyview_fs_rmdir";
+            r["path"] = rel.toStdString();
+            r["removed"] = true;
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_fs_move") || toolName == QStringLiteral("skyview_fs_copy")
+               || toolName == QStringLiteral("skyview_fs_delete") || toolName == QStringLiteral("skyview_fs_symlink")) {
+        // Phase 17 AG4: Dateioperationen auf einer expliziten Dateiliste
+        // (User-Entscheid 2026-12-30 (3.)); dest nur bei move/copy/symlink.
+        const QString wd = m_window->workingDirectory();
+        const auto &filesJson = args.value("files", nlohmann::json::array());
+        const bool needDest = toolName != QStringLiteral("skyview_fs_delete");
+        const QString destRel = QString::fromStdString(args.value("dest", std::string()));
+        QString destAbs;
+        if (filesJson.empty()) {
+            err(QStringLiteral("„files“ fehlt oder ist leer."));
+        } else if (needDest && !mcppathguard::resolveWithin(wd, destRel, &destAbs)) {
+            err(QStringLiteral("Abgelehnt: Ziel liegt außerhalb des Arbeitsverzeichnisses: %1").arg(destRel));
+        } else if (needDest && !QDir(destAbs).exists()) {
+            err(QStringLiteral("Zielverzeichnis nicht gefunden: %1").arg(destRel));
+        } else {
+            nlohmann::json done = nlohmann::json::array();
+            nlohmann::json failed = nlohmann::json::array();
+            for (const auto &fj : filesJson) {
+                if (!fj.is_string()) {
+                    failed.push_back({{"path", "?"}, {"error", "kein String"}});
+                    continue;
+                }
+                const QString rel = QString::fromStdString(fj.get<std::string>());
+                QString abs;
+                if (!mcppathguard::resolveWithin(wd, rel, &abs)) {
+                    failed.push_back({{"path", rel.toStdString()}, {"error", "außerhalb des Arbeitsverzeichnisses"}});
+                    continue;
+                }
+                if (!QFileInfo::exists(abs)) {
+                    failed.push_back({{"path", rel.toStdString()}, {"error", "nicht gefunden"}});
+                    continue;
+                }
+                const QString base = QFileInfo(abs).fileName();
+                QString targetAbs;
+                if (needDest)
+                    targetAbs = destAbs + QLatin1Char('/') + base;
+                bool okOp = false;
+                QString errMsg;
+                if (toolName == QStringLiteral("skyview_fs_delete")) {
+                    okOp = QFile::remove(abs);
+                    if (!okOp) errMsg = QStringLiteral("Löschen fehlgeschlagen");
+                } else {
+                    if (QFileInfo::exists(targetAbs)) {
+                        errMsg = QStringLiteral("Ziel existiert bereits — nie überschreiben");
+                    } else if (toolName == QStringLiteral("skyview_fs_move")) {
+                        okOp = QFile::rename(abs, targetAbs);
+                        if (!okOp) errMsg = QStringLiteral("Verschieben fehlgeschlagen");
+                    } else if (toolName == QStringLiteral("skyview_fs_copy")) {
+                        okOp = QFile::copy(abs, targetAbs);
+                        if (!okOp) errMsg = QStringLiteral("Kopieren fehlgeschlagen");
+                    } else { // fs_symlink: Ziel muss innerhalb auflösen (McpPathGuard auf die Quelldatei)
+                        okOp = QFile::link(abs, targetAbs);
+                        if (!okOp)
+#ifdef Q_OS_WIN
+                            errMsg = QStringLiteral("Symlink fehlgeschlagen (Windows: Admin oder Entwicklermodus nötig)");
+#else
+                            errMsg = QStringLiteral("Symlink fehlgeschlagen");
+#endif
+                    }
+                }
+                if (okOp)
+                    done.push_back(rel.toStdString());
+                else
+                    failed.push_back({{"path", rel.toStdString()}, {"error", errMsg.toStdString()}});
+            }
+            if (!done.empty() || failed.empty()) {
+                nlohmann::json r;
+                r["tool"] = toolName.toStdString();
+                r["done"] = done;
+                if (!failed.empty())
+                    r["failed"] = failed;
+                ok(r);
+            } else {
+                err(QStringLiteral("Alle Dateien fehlgeschlagen: %1")
+                        .arg(QString::fromStdString(failed.dump())));
+            }
+        }
+    } else if (toolName == QStringLiteral("skyview_file_move") || toolName == QStringLiteral("skyview_file_delete")
+               || toolName == QStringLiteral("skyview_file_symlink")) {
+        // Phase 17 AG5: Einzeldatei-Operationen innerhalb des Arbeitsverzeichnisses.
+        const QString wd = m_window->workingDirectory();
+        const QString rel = QString::fromStdString(args.value("path", std::string()));
+        const bool isDelete = toolName == QStringLiteral("skyview_file_delete");
+        const QString destRel = QString::fromStdString(args.value("dest", std::string()));
+        const QString linkRel = QString::fromStdString(args.value("link", std::string()));
+        QString abs, destAbs, linkAbs;
+        if (!mcppathguard::resolveWithin(wd, rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        else if (!QFileInfo::exists(abs))
+            err(QStringLiteral("Datei nicht gefunden: %1").arg(rel));
+        else if (toolName == QStringLiteral("skyview_file_move")
+                 && (!mcppathguard::resolveWithin(wd, destRel, &destAbs) || !QDir(destAbs).exists()))
+            err(QStringLiteral("Ungültiges Zielverzeichnis: %1").arg(destRel));
+        else if (toolName == QStringLiteral("skyview_file_symlink")
+                 && !mcppathguard::resolveWithin(wd, linkRel, &linkAbs))
+            err(QStringLiteral("Abgelehnt: Link-Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(linkRel));
+        else {
+            bool okOp = false;
+            QString errMsg;
+            if (isDelete) {
+                okOp = QFile::remove(abs);
+                if (!okOp) errMsg = QStringLiteral("Löschen fehlgeschlagen");
+            } else {
+                const QString targetAbs = toolName == QStringLiteral("skyview_file_move")
+                                              ? destAbs + QLatin1Char('/') + QFileInfo(abs).fileName()
+                                              : linkAbs;
+                if (QFileInfo::exists(targetAbs))
+                    errMsg = QStringLiteral("Ziel existiert bereits — nie überschreiben");
+                else if (toolName == QStringLiteral("skyview_file_move")) {
+                    okOp = QFile::rename(abs, targetAbs);
+                    if (!okOp) errMsg = QStringLiteral("Verschieben fehlgeschlagen");
+                } else {
+                    okOp = QFile::link(abs, targetAbs);
+                    if (!okOp)
+#ifdef Q_OS_WIN
+                        errMsg = QStringLiteral("Symlink fehlgeschlagen (Windows: Admin oder Entwicklermodus nötig)");
+#else
+                        errMsg = QStringLiteral("Symlink fehlgeschlagen");
+#endif
+                }
+            }
+            if (!okOp) {
+                err(QStringLiteral("%1: %2").arg(toolName, errMsg));
+            } else {
+                nlohmann::json r;
+                r["tool"] = toolName.toStdString();
+                r["path"] = rel.toStdString();
+                r["done"] = true;
+                ok(r);
             }
         }
     } else {

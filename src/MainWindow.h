@@ -165,6 +165,23 @@ public:
     // Phase 16 AG4: Lesezugriff auf die Bilddokumente für skyview_get_image.
     const OriginalDocument *originalDocumentMcp() const { return m_original.get(); }
     const ImageDocument *processDocumentMcp() const { return m_Process.get(); }
+    // Phase 17 AG1: MTF (Histogrammtransformation) über MCP — nicht-persistierend.
+    // applyMtfMcp: false bei keinem Bild, Dirty-Flag (User-Entscheid 2026-12-30 (3.):
+    // Dirty → Fehler, keine GUI-Rückfrage), laufender MTF-Sitzung oder ungültigen
+    // Parametern; sonst Manipulation auf m_current + History-Eintrag + Dirty-Flag (wie OK).
+    bool applyMtfMcp(double s, double m, double h, const QString &channel = QStringLiteral("rgb"));
+    MtfStretch::Parameters mtfParametersMcp(bool *applied) const; // letzter MtfStretch-History-Eintrag, sonst Identität
+    int mtfChannelMaskMcp() const;
+    // Phase 17 AG1 (User-Entscheid 2026-12-30 (4.)): MTF-Session wie GUI-Dialog —
+    // „Anwenden" kumulativ auf m_Process (m_mtfBase), erst OK überträgt per Replay
+    // nach m_current (Dirty-Flag); Abbrechen verwirft die Sitzung.
+    bool mtfSessionActiveMcp() const { return m_mtfSessionActive; }
+    bool applyMtfSessionMcp(double s, double m, double h, const QString &channel = QStringLiteral("rgb")); // „Anwenden"
+    bool mtfSessionOkMcp();     // „OK": Replay nach m_current, Dirty-Flag
+    bool mtfSessionCancelMcp(); // „Abbrechen": History zurücksetzen, Sitzung verwerfen
+    // Phase 17 AG2: Markierung der Bilddateiliste über MCP (nur Sitzung, nicht persistiert).
+    QStringList filePanelSelectedMcp() const;
+    void setFilePanelSelectionMcp(const QStringList &files, bool on);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -213,6 +230,7 @@ private:
     bool m_hqMode = false;                       // Phase 10: HQ Mode (Einstellungen → Allgemein, persistiert)
     QCheckBox *m_hqModeCheck = nullptr;          // Phase 10: Checkbox Einstellungen → Allgemein → HQ Mode
     bool m_iterativeApplied = false;             // Phase 4: mindestens eine „Anwenden"-Runde
+    bool m_mtfSessionActive = false;            // Phase 17 AG1: MCP-MTF-Session (m_Process) aktiv
     bool m_autoStretch = false;                  // Phase 4: Autostretch aktiv
     QCheckBox *m_autoStretchCheck = nullptr;      // Phase 6 AG1: Checkbox Einstellungen → Autostretch (Sync mit Strg+A)
     bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet

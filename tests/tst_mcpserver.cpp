@@ -1,9 +1,12 @@
 // Phase 16 AG2: Unit-Tests MCP-Server-Grundgerüst (src/mcp/).
 #include <QtTest>
+#include <QDir>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <chrono>
 #include <future>
 #include <mcp/mcp.hpp> // vollständiger Typ für std::unique_ptr<mcp::Server>
@@ -34,6 +37,13 @@ private slots:
     void ag5SaveAsRefusesExistingAndSavesNew(); // nie überschreiben; neuer Pfad ok
     void ag6SecurityRulesAllTools();      // Settings-Snapshot über alle 7 Tools
     void ag9HttpLoopbackControlsRunningInstance(); // HTTP 127.0.0.1 → toggle auf laufender Instanz
+    void ag17MtfGetSet();                  // MTF lesen/setzen; Dirty → Fehler
+    void ag17MtfSessionApplyOkCancel();    // m_Process-Session: apply (kumulativ) → ok; cancel
+    void ag17FsListTreeMark();            // Bilddateiliste/Verzeichnisbaum/Markierung
+    void ag17MkdirRmdir();                // Verzeichnis anlegen/löschen (nur leer)
+    void ag17FsOpsOnFileList();           // move/copy/delete/symlink auf Dateiliste
+    void ag17FileOpsSingle();             // move/delete/symlink Einzeldatei
+    void ag17SecurityRulesAllNewTools();   // Settings-Snapshot über alle Phase-17-Tools
 };
 
 void TestMcpServer::initTestCase()
@@ -364,7 +374,7 @@ void TestMcpServer::ag9HttpLoopbackControlsRunningInstance()
         return fut.get();
     };
     spin(client.initialize()); // initialize + notifications/initialized
-    QCOMPARE(spin(client.list_tools()).tools.size(), size_t(7));
+    QCOMPARE(spin(client.list_tools()).tools.size(), mcptools::toolDefinitions().size());
     const auto res = spin(client.call_tool("skyview_toggle_autostretch", {{"on", true}}));
     QVERIFY(!res.is_error.value_or(false));
     QVERIFY(w.autoStretch()); // laufende Instanz wurde über HTTP gesteuert
@@ -383,6 +393,353 @@ void TestMcpServer::ag9HttpLoopbackControlsRunningInstance()
                 QVERIFY(v.toObject().value("pid").toInt() != int(QCoreApplication::applicationPid()));
         }
     }
+    settings.clear();
+}
+
+// ---------- Phase 17: MCP Server erweitert ----------
+
+void TestMcpServer::ag17MtfSessionApplyOkCancel()
+{
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    QVERIFY(w.document() != nullptr);
+    QVERIFY(!w.document()->isDirty());
+    QVERIFY(!w.mtfSessionActiveMcp());
+
+    // apply: kumulativ auf m_Process, m_current bleibt clean
+    auto r = callTool(w, bridge, QStringLiteral("skyview_mtf_apply"),
+                      {{"s", 0.0}, {"m", 0.4}, {"h", 1.0}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(w.mtfSessionActiveMcp());
+    QVERIFY(!w.document()->isDirty());   // m_current unberührt
+    QCOMPARE(w.historyCount(), 1);        // History-Eintrag pro „Anwenden"
+
+    // zweite Runde: kumulativ, History wächst, weiter kein Dirty
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_apply"),
+                 {{"s", 0.0}, {"m", 0.25}, {"h", 1.0}});
+    QVERIFY(!r.value("isError", false));
+    QCOMPARE(w.historyCount(), 2);
+    QVERIFY(!w.document()->isDirty());
+
+    // mtf_set während aktiver Session → Fehler
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_set"),
+                 {{"s", 0.0}, {"m", 0.1}, {"h", 1.0}});
+    QVERIFY(r.value("isError", false));
+
+    // OK: Replay nach m_current, Dirty-Flag
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_ok"), {});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!w.mtfSessionActiveMcp());
+    QVERIFY(w.document()->isDirty());
+    QCOMPARE(w.historyCount(), 2);
+    // mtf_get zeigt letzten angewendeten Eintrag
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_get"), {});
+    QCOMPARE(r["structuredContent"]["m"], 0.25);
+    QCOMPARE(r["structuredContent"]["dirty"], true);
+
+    // Cancel-Pfad: neue Session, apply, cancel → History zurück, nicht dirty
+    // (m_current ist jetzt dirty — mtf_apply verweigert. Daher frisches Fenster für Cancel-Test unten.)
+    settings.clear();
+
+    MainWindow w2;
+    McpBridge bridge2(&w2, &w2);
+    w2.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+    callTool(w2, bridge2, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    r = callTool(w2, bridge2, QStringLiteral("skyview_mtf_apply"),
+                 {{"s", 0.0}, {"m", 0.4}, {"h", 1.0}});
+    QVERIFY(!r.value("isError", false));
+    QCOMPARE(w2.historyCount(), 1);
+    r = callTool(w2, bridge2, QStringLiteral("skyview_mtf_cancel"), {});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!w2.mtfSessionActiveMcp());
+    QCOMPARE(w2.historyCount(), 0);      // History zurückgesetzt
+    QVERIFY(!w2.document()->isDirty()); // m_current unverändert
+
+    // OK ohne Session → Fehler
+    r = callTool(w2, bridge2, QStringLiteral("skyview_mtf_ok"), {});
+    QVERIFY(r.value("isError", false));
+    settings.clear();
+}
+
+
+void TestMcpServer::ag17MtfGetSet()
+{
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    QVERIFY(w.document() != nullptr);
+    QVERIFY(!w.document()->isDirty());
+
+    // get ohne bisherige MTF: Identität, applied=false
+    auto r = callTool(w, bridge, QStringLiteral("skyview_mtf_get"), {});
+    QVERIFY(!r.value("isError", false));
+    QCOMPARE(r["structuredContent"]["applied"], false);
+    QCOMPARE(r["structuredContent"]["m"], 0.5);
+
+    // set: Manipulation auf m_current, Dirty-Flag, History-Eintrag
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_set"),
+                 {{"s", 0.1}, {"m", 0.4}, {"h", 0.9}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QCOMPARE(r["structuredContent"]["applied"], true);
+    QVERIFY(w.document()->isDirty());
+    QCOMPARE(w.historyCount(), 1);
+
+    // get zeigt die gesetzten Parameter
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_get"), {});
+    QCOMPARE(r["structuredContent"]["applied"], true);
+    QCOMPARE(r["structuredContent"]["s"], 0.1);
+    QCOMPARE(r["structuredContent"]["channelMask"], 7); // rgb
+
+    // User-Entscheid 2026-12-30 (3.): Dirty → Fehler, keine Anwendung
+    r = callTool(w, bridge, QStringLiteral("skyview_mtf_set"),
+                 {{"s", 0.2}, {"m", 0.5}, {"h", 1.0}});
+    QVERIFY(r.value("isError", false));
+    QCOMPARE(w.historyCount(), 1);
+
+    // ungültige Parameter → Fehler (auch ohne Dirty): neues Fenster ohne Bild? nein — dirty ist gesetzt;
+    // daher hier nur Kanal-Fehler prüfen
+    QVERIFY(!settings.contains(QStringLiteral("mcp/serverEnabled")));
+    settings.clear();
+}
+
+void TestMcpServer::ag17FsListTreeMark()
+{
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+
+    // fs_list: Testbilder sichtbar, selected=false
+    auto r = callTool(w, bridge, QStringLiteral("skyview_fs_list"), {});
+    QVERIFY(!r.value("isError", false));
+    bool foundFit = false;
+    for (const auto &f : r["structuredContent"]["files"])
+        if (f["name"] == "linear-rgb.fit") {
+            foundFit = true;
+            QCOMPARE(f["selected"], false);
+            QVERIFY(f["size"].get<qint64>() > 0);
+        }
+    QVERIFY(foundFit);
+
+    // fs_mark on=true → in fs_list selected=true; on=false → wieder false
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_mark"),
+                 {{"files", nlohmann::json::array({"linear-rgb.fit"})}, {"on", true}});
+    QVERIFY(!r.value("isError", false));
+    QCOMPARE(w.filePanelSelectedMcp(), QStringList({QStringLiteral("linear-rgb.fit")}));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_list"), {});
+    for (const auto &f : r["structuredContent"]["files"])
+        if (f["name"] == "linear-rgb.fit")
+            QCOMPARE(f["selected"], true);
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_mark"),
+                 {{"files", nlohmann::json::array({"linear-rgb.fit"})}, {"on", false}});
+    QVERIFY(w.filePanelSelectedMcp().isEmpty());
+
+    // fs_tree: Ebene 0 enthält linear-rgb.fit als file; Escape abgelehnt
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_tree"), {{"path", "."}});
+    QVERIFY(!r.value("isError", false));
+    bool foundTree = false;
+    for (const auto &e : r["structuredContent"]["entries"])
+        if (e["name"] == "linear-rgb.fit" && e["type"] == "file")
+            foundTree = true;
+    QVERIFY(foundTree);
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_tree"), {{"path", "../"}});
+    QVERIFY(r.value("isError", false));
+    settings.clear();
+}
+
+void TestMcpServer::ag17MkdirRmdir()
+{
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(tmp.path());
+
+    // mkdir ok; nochmal → Fehler (existiert); rmdir → ok; rmdir nicht-leer → Fehler
+    auto r = callTool(w, bridge, QStringLiteral("skyview_fs_mkdir"), {{"path", "sub"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(QDir(tmp.path()).exists(QStringLiteral("sub")));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_mkdir"), {{"path", "sub"}});
+    QVERIFY(r.value("isError", false));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_rmdir"), {{"path", "sub"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!QDir(tmp.path()).exists(QStringLiteral("sub")));
+
+    // nicht leer → Fehler
+    QFile f(tmp.path() + QStringLiteral("/sub/file.fit"));
+    QVERIFY(QDir().mkpath(tmp.path() + QStringLiteral("/sub")));
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    f.close();
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_rmdir"), {{"path", "sub"}});
+    QVERIFY(r.value("isError", false));
+
+    // Arbeitsverzeichnis selbst löschen → abgelehnt; Escape → abgelehnt
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_rmdir"), {{"path", "."}});
+    QVERIFY(r.value("isError", false));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_mkdir"), {{"path", "../escape"}});
+    QVERIFY(r.value("isError", false));
+    settings.clear();
+}
+
+void TestMcpServer::ag17FsOpsOnFileList()
+{
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit");
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/a.fit")));
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/b.fit")));
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(tmp.path());
+    QVERIFY(QDir().mkpath(tmp.path() + QStringLiteral("/dest")));
+
+    // move: a.fit → dest; b.fit bleibt
+    auto r = callTool(w, bridge, QStringLiteral("skyview_fs_move"),
+                      {{"files", nlohmann::json::array({"a.fit"})}, {"dest", "dest"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!QFileInfo::exists(tmp.path() + QStringLiteral("/a.fit")));
+    QVERIFY(QFileInfo::exists(tmp.path() + QStringLiteral("/dest/a.fit")));
+
+    // move auf existierendes Ziel → failed, Original bleibt
+    QVERIFY(QFile::copy(tmp.path() + QStringLiteral("/dest/a.fit"), tmp.path() + QStringLiteral("/dest/b.fit")));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_move"),
+                 {{"files", nlohmann::json::array({"b.fit"})}, {"dest", "dest"}});
+    QVERIFY(!r["structuredContent"].contains("done") || r["structuredContent"]["done"].empty());
+    QVERIFY(QFileInfo::exists(tmp.path() + QStringLiteral("/b.fit"))); // nicht überschrieben
+
+    // copy: b.fit → dest2
+    QVERIFY(QDir().mkpath(tmp.path() + QStringLiteral("/dest2")));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_copy"),
+                 {{"files", nlohmann::json::array({"b.fit"})}, {"dest", "dest2"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(QFileInfo::exists(tmp.path() + QStringLiteral("/dest2/b.fit")));
+    QVERIFY(QFileInfo::exists(tmp.path() + QStringLiteral("/b.fit"))); // Quelle bleibt
+
+    // symlink auf existierenden Linknamen (dest2/b.fit existiert durch copy) → Kollision → isError
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_symlink"),
+                 {{"files", nlohmann::json::array({"b.fit"})}, {"dest", "dest2"}});
+    QVERIFY(r.value("isError", false));
+    QVERIFY(!QFileInfo(tmp.path() + QStringLiteral("/dest2/b.fit")).isSymbolicLink()); // unberührt
+    // eindeutiger Fall: frische Datei c.fit
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/c.fit")));
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_symlink"),
+                 {{"files", nlohmann::json::array({"c.fit"})}, {"dest", "dest2"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QFileInfo linkInfo(tmp.path() + QStringLiteral("/dest2/c.fit"));
+    QVERIFY(linkInfo.isSymbolicLink());
+
+    // delete: c.fit (Original) löschen — ohne Rückfrage
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_delete"),
+                 {{"files", nlohmann::json::array({"c.fit"})}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!QFileInfo::exists(tmp.path() + QStringLiteral("/c.fit")));
+
+    // Escape abgelehnt
+    r = callTool(w, bridge, QStringLiteral("skyview_fs_delete"), {{"files", nlohmann::json::array({"../x.fit"})}});
+    QVERIFY(r.value("isError", false) || r["structuredContent"]["failed"].size() == 1);
+    settings.clear();
+}
+
+void TestMcpServer::ag17FileOpsSingle()
+{
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit");
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/one.fit")));
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(tmp.path());
+    QVERIFY(QDir().mkpath(tmp.path() + QStringLiteral("/sub")));
+
+    // file_move
+    auto r = callTool(w, bridge, QStringLiteral("skyview_file_move"),
+                      {{"path", "one.fit"}, {"dest", "sub"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(QFileInfo::exists(tmp.path() + QStringLiteral("/sub/one.fit")));
+
+    // Kollision: sub/one.fit nochmal dorthin → Fehler
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/two.fit")));
+    r = callTool(w, bridge, QStringLiteral("skyview_file_move"),
+                 {{"path", "two.fit"}, {"dest", "sub"}}); // sub/two.fit existiert nicht → ok
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/three.fit")));
+    r = callTool(w, bridge, QStringLiteral("skyview_file_move"),
+                 {{"path", "three.fit"}, {"dest", "sub"}}); // sub/three.fit existiert nicht → ok
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    // jetzt sub/one.fit kollidiert: one.fit von sub zurück? stattdessen: sub/one.fit → dest "." mit Name one.fit existiert? nein (wurde verschoben). Kollision testen:
+    r = callTool(w, bridge, QStringLiteral("skyview_file_move"),
+                 {{"path", "sub/two.fit"}, {"dest", "sub"}}); // sub/two.fit existiert bereits (quelle==ziel-name) → Fehler
+    QVERIFY(r.value("isError", false));
+
+    // file_symlink: sub/one.fit → link.fit in root
+    r = callTool(w, bridge, QStringLiteral("skyview_file_symlink"),
+                 {{"path", "sub/one.fit"}, {"link", "link.fit"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(QFileInfo(tmp.path() + QStringLiteral("/link.fit")).isSymbolicLink());
+
+    // file_symlink außerhalb → abgelehnt
+    r = callTool(w, bridge, QStringLiteral("skyview_file_symlink"),
+                 {{"path", "sub/one.fit"}, {"link", "../link2.fit"}});
+    QVERIFY(r.value("isError", false));
+
+    // file_delete
+    r = callTool(w, bridge, QStringLiteral("skyview_file_delete"), {{"path", "sub/three.fit"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QVERIFY(!QFileInfo::exists(tmp.path() + QStringLiteral("/sub/three.fit")));
+    r = callTool(w, bridge, QStringLiteral("skyview_file_delete"), {{"path", "../escape.fit"}});
+    QVERIFY(r.value("isError", false));
+    settings.clear();
+}
+
+void TestMcpServer::ag17SecurityRulesAllNewTools()
+{
+    // Harte Regeln über ALLE Phase-17-Tools: QSettings unverändert,
+    // Arbeitsverzeichnis unverändert, keine Pfad-Escapes.
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit"),
+                       tmp.path() + QStringLiteral("/a.fit")));
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(tmp.path());
+    w.setWorkingDirectory(tmp.path());
+    const auto keysBefore = settings.allKeys();
+    const QString wdBefore = w.workingDirectory();
+
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "a.fit"}});
+    callTool(w, bridge, QStringLiteral("skyview_mtf_get"), {});
+    callTool(w, bridge, QStringLiteral("skyview_mtf_set"), {{"s", 0.0}, {"m", 0.5}, {"h", 1.0}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_list"), {});
+    callTool(w, bridge, QStringLiteral("skyview_fs_tree"), {{"path", "."}, {"recursive", true}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_mark"), {{"files", nlohmann::json::array({"a.fit"})}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_mkdir"), {{"path", "d"}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_rmdir"), {{"path", "d"}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_move"), {{"files", nlohmann::json::array({"a.fit"})}, {"dest", "."}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_copy"), {{"files", nlohmann::json::array({"a.fit"})}, {"dest", ".."}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_delete"), {{"files", nlohmann::json::array({"../x"})}});
+    callTool(w, bridge, QStringLiteral("skyview_fs_symlink"), {{"files", nlohmann::json::array({"a.fit"})}, {"dest", "."}});
+    callTool(w, bridge, QStringLiteral("skyview_file_move"), {{"path", "a.fit"}, {"dest", ".."}});
+    callTool(w, bridge, QStringLiteral("skyview_file_delete"), {{"path", "../x.fit"}});
+    callTool(w, bridge, QStringLiteral("skyview_file_symlink"), {{"path", "a.fit"}, {"link", "../l"}});
+
+    QCOMPARE(settings.allKeys(), keysBefore);
+    QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), QDir(wdBefore).canonicalPath());
     settings.clear();
 }
 

@@ -2207,6 +2207,179 @@ QString MainWindow::viewChannelMcp() const
     return QStringLiteral("rgb");
 }
 
+// Phase 17 AG1: MTF über MCP (nicht-persistierend, Kernprinzip 13).
+// Semantik analog „OK" (da MCP kein OK/Abbrechen kennt): Manipulation direkt
+// auf m_current, History-Eintrag, Dirty-Flag. Bei Dirty oder laufender
+// MTF-Sitzung → false (User-Entscheid 2026-12-30 (3.): Dirty → Fehler, keine
+// GUI-Rückfrage aus MCP).
+bool MainWindow::applyMtfMcp(double s, double m, double h, const QString &channel)
+{
+    if (!m_current || !m_original)
+        return false;
+    if (m_current->isDirty())
+        return false; // Dirty → Fehler
+    if (m_stretchDialog || m_mtfSessionActive)
+        return false; // laufende MTF-Sitzung (GUI oder MCP) gesperrt
+    int mask = MtfStretch::kChannelAll;
+    if (channel == QStringLiteral("r"))
+        mask = MtfStretch::kChannelR;
+    else if (channel == QStringLiteral("g"))
+        mask = MtfStretch::kChannelG;
+    else if (channel == QStringLiteral("b"))
+        mask = MtfStretch::kChannelB;
+    else if (channel != QStringLiteral("rgb"))
+        return false;
+    const MtfStretch::Parameters p{s, m, h};
+    if (!MtfStretch::isValid(p))
+        return false;
+    try {
+        m_current->setImage(MtfStretch::applyToImage(m_current->image(), p, mask));
+    } catch (const SkyviewError &) {
+        return false;
+    }
+    m_current->setDirty(true);
+    recordAutostretchIfNeeded(); // Phase 11: Autostretch vor MTF-Eintrag in die History
+    m_original->append(Manipulation{Manipulation::Type::MtfStretch, p, mask});
+    if (m_view)
+        m_view->replaceDocument(m_current.get());
+    refreshView();
+    scheduleHistogramUpdate();
+    return true;
+}
+
+// Phase 17 AG1 (User-Entscheid 2026-12-30 (4.)): MCP-MTF-Session analog GUI-Dialog.
+// applyMtfSessionMcp = „Anwenden": kumulativ auf m_Process (Basis m_mtfBase), History-Eintrag,
+// m_current bleibt unberührt (kein Dirty). mtfSessionOkMcp = „OK": Replay nach m_current + Dirty.
+// mtfSessionCancelMcp = „Abbrechen": History auf Sitzungs-Stand zurücksetzen.
+bool MainWindow::applyMtfSessionMcp(double s, double m, double h, const QString &channel)
+{
+    if (!m_current || !m_original)
+        return false;
+    if (m_current->isDirty())
+        return false; // Dirty → Fehler (User-Entscheid 2026-12-30 (3.))
+    if (m_stretchDialog)
+        return false; // GUI-MTF-Sitzung läuft
+    int mask = MtfStretch::kChannelAll;
+    if (channel == QStringLiteral("r"))
+        mask = MtfStretch::kChannelR;
+    else if (channel == QStringLiteral("g"))
+        mask = MtfStretch::kChannelG;
+    else if (channel == QStringLiteral("b"))
+        mask = MtfStretch::kChannelB;
+    else if (channel != QStringLiteral("rgb"))
+        return false;
+    const MtfStretch::Parameters p{s, m, h};
+    if (!MtfStretch::isValid(p))
+        return false;
+    if (!m_mtfSessionActive) {
+        // Sitzung beginnen wie openStretchDialog: m_Process aus m_current, Basis + History-Stand merken
+        m_Process = std::make_unique<ImageDocument>(m_current->image(), m_current->metadata(),
+                                                    m_current->sourcePath(), m_current->format());
+        m_mtfBase = m_current->image();
+        m_historyAtDialogOpen = m_original->history().size();
+        m_autostretchRecorded = false;
+        m_mtfSessionActive = true;
+    }
+    try {
+        m_Process->setImage(MtfStretch::applyToImage(m_mtfBase, p, mask));
+        m_mtfBase = m_Process->image();
+        m_iterativeApplied = true;
+        recordAutostretchIfNeeded();
+        m_original->append(Manipulation{Manipulation::Type::MtfStretch, p, mask});
+    } catch (const SkyviewError &) {
+        return false;
+    }
+    if (m_view)
+        m_view->replaceDocument(m_Process.get());
+    scheduleHistogramUpdate();
+    return true;
+}
+
+bool MainWindow::mtfSessionOkMcp()
+{
+    if (!m_mtfSessionActive || !m_current || !m_original)
+        return false;
+    // wie GUI-OK: m_current per Replay (Original + History) neu erzeugen, Dirty-Flag
+    recordAutostretchIfNeeded();
+    m_current->setImage(m_original->replay());
+    m_current->setDirty(!m_original->history().isEmpty());
+    m_iterativeApplied = false;
+    m_mtfSessionActive = false;
+    m_Process.reset();
+    if (m_view)
+        m_view->replaceDocument(m_current.get());
+    refreshView();
+    scheduleHistogramUpdate();
+    return true;
+}
+
+bool MainWindow::mtfSessionCancelMcp()
+{
+    if (!m_mtfSessionActive || !m_original)
+        return false;
+    // wie GUI-Abbrechen: History auf Stand beim Sitzungsbeginn zurücksetzen
+    m_original->truncateHistory(m_historyAtDialogOpen);
+    m_iterativeApplied = false;
+    m_mtfSessionActive = false;
+    m_Process.reset();
+    if (m_current && m_view)
+        m_view->replaceDocument(m_current.get());
+    refreshView();
+    return true;
+}
+
+MtfStretch::Parameters MainWindow::mtfParametersMcp(bool *applied) const
+{
+    // Letzter MtfStretch-Eintrag der History; sonst Identität (s=0, m=0,5, h=1).
+    MtfStretch::Parameters p{};
+    bool found = false;
+    if (m_original) {
+        const auto &hist = m_original->history();
+        for (int i = hist.size() - 1; i >= 0; --i) {
+            if (hist.at(i).type == Manipulation::Type::MtfStretch) {
+                p = hist.at(i).params;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (applied)
+        *applied = found;
+    return p;
+}
+
+int MainWindow::mtfChannelMaskMcp() const
+{
+    if (m_original) {
+        const auto &hist = m_original->history();
+        for (int i = hist.size() - 1; i >= 0; --i)
+            if (hist.at(i).type == Manipulation::Type::MtfStretch)
+                return hist.at(i).channelMask;
+    }
+    return MtfStretch::kChannelAll;
+}
+
+// Phase 17 AG2: Markierung der Bilddateiliste über MCP (nur Sitzung).
+QStringList MainWindow::filePanelSelectedMcp() const
+{
+    return m_filePanel ? m_filePanel->selectedFiles() : QStringList();
+}
+
+void MainWindow::setFilePanelSelectionMcp(const QStringList &files, bool on)
+{
+    if (!m_filePanel)
+        return;
+    for (const QString &f : files) {
+        if (on) {
+            if (!m_filePanel->isFileSelected(f))
+                m_filePanel->toggleFileSelected(f);
+        } else {
+            m_filePanel->deselectFile(f);
+        }
+    }
+}
+
+
 void MainWindow::openHistoryDialog()
 {
     // Phase 11 AG5: Funktionen → Historie — chronologische Liste der Manipulationen.

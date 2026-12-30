@@ -205,11 +205,11 @@ classDiagram
         +createServer(bridge) unique_ptr~mcp::Server~
     }
     class McpBridge {
-        <<Phase 16 AG3-AG5, src/mcp/, QObject im GUI-Thread>>
-        +handleToolJson(name,argsJson) QString (Q_INVOKABLE, queued aus MCP-Thread)
+        <<Phase 16 AG3-AG5 + Phase 17 AG1-AG5, src/mcp/, QObject im GUI-Thread>>
+        +handleToolJson(name,argsJson) QString (Q_INVOKABLE, queued aus MCP-Thread; 21 Tools)
     }
     class McpTools {
-        <<Phase 16 AG2, src/mcp/>>
+        <<Phase 16 AG2 + Phase 17, src/mcp/>>
         +toolDefinitions() / +toolDefinitionsJson(german)
     }
     class McpPathGuard {
@@ -228,8 +228,8 @@ classDiagram
     ImageIO ..> IImageLoader : Dispatch per Format
     MainWindow --> McpServer : startMcpServer/stopMcpServer (Phase 16 AG2; Checkbox Einstellungen→MCP / CLI --mcp)
     McpServer --> McpBridge : Tool-Aufrufe per BlockingQueuedConnection in den GUI-Thread
-    McpBridge --> MainWindow : nur nicht-persistierende Setter + Lesezugriffe (nie QSettings schreiben, Kernprinzip 13)
-    McpBridge --> McpPathGuard : Pfad-Validierung open/save_as (nur innerhalb Arbeitsverzeichnis)
+    McpBridge --> MainWindow : nur nicht-persistierende Setter + Lesezugriffe (nie QSettings schreiben, Kernprinzip 13); Phase 17: applyMtfMcp/mtfParametersMcp, filePanelSelectedMcp/setFilePanelSelectionMcp
+    McpBridge --> McpPathGuard : Pfad-Validierung aller dateibezogenen Tools (nur innerhalb Arbeitsverzeichnis, Symlink-Ziele inkl.)
     ImageIO ..> IImageWriter : Dispatch per Format
     FitsLoader ..|> IImageLoader
     QtImageLoader ..|> IImageLoader

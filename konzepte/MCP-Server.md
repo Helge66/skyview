@@ -1,6 +1,6 @@
 # MCP-Server — Konzeptvorschlag (Phase 16)
 
-**Status:** Konzept (User-Entscheid 2026-12-30) — **umgesetzt in Phase 16** (AG1–AG9, Branch `feature/2026-12-30-phase16-mcp-server`; Ist-Stand siehe `specs/2026-12-30-phase16-mcp-server/plan.md`).
+**Status:** Konzept (User-Entscheid 2026-12-30) — **umgesetzt in Phase 16** (AG1–AG9, Branch `feature/2026-12-30-phase16-mcp-server`) **und Phase 17** (14 weitere Tools, Release 0.17.0, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`; Ist-Stand siehe `specs/2026-12-30-phase16-mcp-server/plan.md` und `specs/2026-12-30-phase17-mcp-server-erweitert/plan.md`).
 **Bezug:** roadmap.md Phase 16, mission.md Kernprinzip 13, tech-stack.md Architektur.
 **Ziel:** Eine KI (MCP-Client) soll das laufende skyview bedienen und seinen
 Bildzustand lesen können — ohne jemals persistierte Einstellungen zu verändern.
@@ -72,6 +72,17 @@ Alle Tool-Namen und -Beschreibungen sind **selbsterklärend und menschenlesbar**
 | `skyview_set_channel { channel: "rgb" \| "r" \| "g" \| "b" }` | Kanalwahl der Anzeige **RGB / R / G / B** umschalten | `MainWindow`-Kanal-Actions (Strg+1–4) |
 | `skyview_open_image { path: string }` | Bilddatei **einlesen** — nur relativer Pfad innerhalb/unterhalb des Arbeitsverzeichnisses; nur von skyview lesbare Formate | `MainWindow::openFile()` nach Pfad-Validierung; übliche Dirty-Rückfrage bleibt GUI-seitig |
 | `skyview_save_image_as { path: string, format?: string, pixelFormat?: string }` | **„Speichern unter“** — nur relativer Pfad innerhalb/unterhalb des Arbeitsverzeichnisses; **nie die Quelldatei überschreiben** (bei existierender Zieldatei Fehler, das Überschreiben bleibt der GUI-Rückfrage vorbehalten) | `MainWindow::saveTo()` nach Pfad-Validierung |
+| `skyview_mtf_get {}` / `skyview_mtf_set { s, m, h, channel? }` (ab 0.17.0) | MTF-Histogrammtransformation lesen/setzen (direkt/OK-Semantik: Manipulation auf m_current, Dirty-Flag; bei Dirty oder laufender MTF-Sitzung **Fehler**, keine GUI-Rückfrage aus MCP) | `MainWindow::mtfParametersMcp()` / `applyMtfMcp()` |
+| `skyview_mtf_apply { s, m, h, channel? }` / `skyview_mtf_ok {}` / `skyview_mtf_cancel {}` (ab 0.17.0, User-Entscheid 2026-12-30 (4.)) | MTF-Session wie GUI-MTF-Dialog: „Anwenden" kumulativ auf `m_Process` (m_current bleibt unberührt, kein Dirty), „OK" spielt per Replay nach `m_current` (Dirty-Flag), „Abbrechen" setzt die History zurück | `MainWindow::applyMtfSessionMcp()` / `mtfSessionOkMcp()` / `mtfSessionCancelMcp()` |
+| `skyview_fs_list {}` / `skyview_fs_tree { path?, recursive? }` (ab 0.17.0) | Bilddateiliste / Verzeichnisbaum des Arbeitsverzeichnisses auslesen (Nur-Lesezugriff) | `MainWindow::imageFilesInWorkingDir()`, `filePanelSelectedMcp()` |
+| `skyview_fs_mark { files: string[], on?: bool }` (ab 0.17.0) | Markierung der Bilddateiliste setzen/aufheben (nur Sitzung) | `MainWindow::setFilePanelSelectionMcp()` |
+| `skyview_fs_mkdir { path }` / `skyview_fs_rmdir { path }` (ab 0.17.0) | Verzeichnis anlegen / löschen (nur leer; nie das Arbeitsverzeichnis selbst) | `QDir::mkpath` / `rmdir` nach Pfad-Validierung |
+| `skyview_fs_move { files, dest }` / `_copy` / `_delete { files }` / `_symlink { files, dest }` (ab 0.17.0) | Dateioperationen auf expliziter Dateiliste innerhalb des Arbeitsverzeichnisses; Kollision → Fehler (nie überschreiben); Löschen ohne GUI-Rückfrage | `QFile::rename/copy/remove/link` nach Pfad-Validierung |
+| `skyview_file_move { path, dest }` / `_delete { path }` / `_symlink { path, link }` (ab 0.17.0) | Einzeldatei-Operationen innerhalb des Arbeitsverzeichnisses (gleiche Regeln) | wie oben |
+
+*Plattform-Hinweis (ab 0.17.0):* Symlinks benötigen unter Windows das Privileg
+`SeCreateSymbolicLinkPrivilege` (Admin oder Entwicklermodus, sonst
+`ERROR_PRIVILEGE_NOT_HELD`); in `manual.md` dokumentiert.
 
 ### 2.1 `skyview_get_image` — Aufbau der Antwort
 
@@ -98,9 +109,11 @@ mit Angabe der fehlerliefernden Funktion (analog `SkyviewError`-Konvention).
 Der MCP-Server darf **nur innerhalb und unterhalb des Arbeitsverzeichnisses**
 arbeiten:
 
-- Jeder dateibezogene MCP-Zugriff (Lesen/Schreiben von Dateien) ist auf Pfade
-  **unterhalb des aktuellen Arbeitsverzeichnisses** beschränkt. Konkret betrifft
-  das die Tools `skyview_open_image` und `skyview_save_image_as`: Sie akzeptieren
+- Jeder dateibezogene MCP-Zugriff (Lesen/Schreiben/Löschen/Verchieben/Verknüpfen
+  von Dateien und Verzeichnissen) ist auf Pfade **unterhalb des aktuellen
+  Arbeitsverzeichnisses** beschränkt — seit 0.17.0 betrifft das neben
+  `skyview_open_image`/`skyview_save_image_as` alle `skyview_fs_*`/`skyview_file_*`-Tools
+  (inkl. Symlink-Zielen). Sie akzeptieren
   **nur relative Pfade**, aufgelöst gegen das Arbeitsverzeichnis; absolute Pfade
   und `..`-Escapes werden abgelehnt. Technische Absicherung: Pfade werden vor
   Ausführung per `QDir::cleanPath` + Realpath-Auflösung gegen das
