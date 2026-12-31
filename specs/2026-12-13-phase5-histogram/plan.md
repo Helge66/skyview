@@ -55,7 +55,7 @@ Phase 4 ist abgeschlossen (Release 0.4.0, Branch
 - Unit-Tests `tests/tst_histogram.*`: Binning (256 Bins, >>8-Aggregation),
   Kanalmodi (RGB/R/G/B, Mono nur bei Graustufen), log10-Skalierung,
   Hover-Tooltip, MTF-Kurvenpunkte gegen `MtfStretch::apply`.
-  Mit Realdaten: mono `testdata/linear-r.fit` (computeAll: r==g==b==mono);
+  Mit Realdaten: mono `testdata/linear-r-32f.fit` (computeAll: r==g==b==mono);
   Kreuzcheck Kanalmaske gegen `linear-{r,g,b}.fit` (siehe validation.md).
 - `CLASS-DIAGRAM.md` aktualisieren (neue Klasse `HistogramWidget` +
   Histogramm-Modul), `README.md` Kurzanleitung, `CHANGELOG.md`.

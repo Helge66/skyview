@@ -26,7 +26,7 @@ Standardbibliotheken, plattformübergreifend, leicht zu starten und zu bauen.
   automatisiert testbar geprüft; die manuelle Endprüfung pro Phase bleibt
   über die jeweilige `validation.md` dokumentiert.
 - Reales Testbild für die Stretch-Phase 4 (manuelle Endprüfung und große
-  Stretch-Tests): `testdata/linear-rgb.fit`.
+  Stretch-Tests): `testdata/linear-rgb-32f.fit`.
 
 ## Grafische Oberfläche
 

@@ -18,7 +18,7 @@ set(SKYVIEW_TESTS
 foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)
   target_link_libraries(${T} PRIVATE skyview_core Qt6::Test)
-  # Testdaten-Pfad für MCP-Tests (AG4/AG5 öffnen testdata/linear-rgb.fit)
+  # Testdaten-Pfad für MCP-Tests (AG4/AG5 öffnen testdata/linear-rgb-32f.fit)
   target_compile_definitions(${T} PRIVATE SKYVIEW_TESTDATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../testdata\")
   # Absoluter Pfad zu manual.md (QFINDTESTDATA sucht nur im CWD, nicht im Source-Tree)
   target_compile_definitions(${T} PRIVATE SKYVIEW_MANUAL_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/../manual.md\")

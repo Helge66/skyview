@@ -14,4 +14,4 @@ Datum: 2026-12-18
    (User-Entscheid 2026-12-18; zuvor Strg+M, Einpassen dafür auf Strg+L);
    reine Anzeige (kein Dirty-Flag).
 6. **Unit-Tests** siehe plan.md AG4; CTest grün; manuelle Endprüfung mit
-   `testdata/linear-rgb.fit`.
+   `testdata/linear-rgb-32f.fit`.

@@ -59,7 +59,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   Historie bei `state=original` (`OriginalDocument::history()`, menschenlesbar aufbereitet),
   Bilddaten als base64-PNG (Preview) **und raw** (verlustfrei auch für HQ-Float;
   beides in Phase 16, User-Entscheid 2026-12-30).
-- **Prüfung:** Unit-Test mit Testbild (`testdata/linear-rgb.fit`) — Metadaten,
+- **Prüfung:** Unit-Test mit Testbild (`testdata/linear-rgb-32f.fit`) — Metadaten,
   History-Einträge und PNG-Roundtrip korrekt; `m_Process` während laufender MTF-Sitzung.
   **Ist-Stand 2026-12-30:** umgesetzt — McpBridge liest `document()`/
   `processDocumentMcp()`/`originalDocumentMcp()`; metadata (inkl. sourcePath,

@@ -28,5 +28,5 @@ Verzeichnis.
 6. **Pixelanzeige:** Unverändert aus Phase 7 (rechtes Label, 3 Zeilen RGB,
    8 pt).
 7. **Sprache:** Alle neuen Texte/Tooltips de/en via QTranslator.
-8. **Manuelle Endprüfung** mit `testdata/linear-rgb.fit` + Verzeichnis mit
+8. **Manuelle Endprüfung** mit `testdata/linear-rgb-32f.fit` + Verzeichnis mit
    mehreren Bildern.

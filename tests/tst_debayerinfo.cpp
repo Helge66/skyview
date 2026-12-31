@@ -50,7 +50,7 @@ void TestDebayerInfo::defaultFormatsNotDebayerable()
     // JPG/TIFF (RGB, ohne CFA): Default = bereits debayered (RGB).
     // PNG/BMP existieren nicht als Testdaten — werden über QtImageLoader
     // ohnehin als RGB erkannt (Default false, siehe detectDebayerInfo).
-    for (const char *name : {"linear-rgb.jpg", "linear-rgb-16i.tiff"}) {
+    for (const char *name : {"linear-rgb-8i.jpg", "linear-rgb-16i.tiff"}) {
         auto doc = ImageIO::load(testData(QString::fromLatin1(name)));
         QVERIFY2(doc != nullptr, name);
         QVERIFY2(!doc->debayerInfo().possible, name);

@@ -44,8 +44,8 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
    änderbar; setzt **kein** Dirty-Flag, wird nicht mitgespeichert, löst keine
    Rückfrage aus (mission.md Kernprinzip 2) — per Unit-Test.
    **Realdaten-Check ungerkettet (konzept §5):** Autostretch auf
-   `testdata/linear-rgb.fit` muss kanalweise dem Einzel-Stretch auf
-   `testdata/linear-r.fit` / `-g.fit` / `-b.fit` (mono) entsprechen —
+   `testdata/linear-rgb-32f.fit` muss kanalweise dem Einzel-Stretch auf
+   `testdata/linear-r-32f.fit` / `-g.fit` / `-b.fit` (mono) entsprechen —
    eigene sigma-/zielhelligkeits-basierte Parameter pro Kanal (konzept §6).
 6. **Rückfrage ungespeicherte Manipulationen:** nach einer übernommenen
    Manipulation (Dirty-Flag) erscheint vor dem Laden eines neuen Bildes die
@@ -53,7 +53,7 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
 7. **Speichern:** Manipulationen werden vor dem Speichern destruktiv
    angewendet, außer Autostretch; gespeicherte Datei ist wieder einlesbar.
 8. **Testbild:** Stretch-Tests und manuelle Endprüfung mit dem realen
-   Testbild `testdata/linear-rgb.fit` (`../roadmap.md` Phase 4).
+   Testbild `testdata/linear-rgb-32f.fit` (`../roadmap.md` Phase 4).
 9. **Fehlerbehandlung/Sprache:** Fehler (z. B. ungültige MTF-Parameter)
     erscheinen als bestätigungspflichtiger Klartext-Fehlerdialog mit
     Funktionsangabe in der gewählten UI-Sprache (Querschnitt).
@@ -64,6 +64,6 @@ Referenzen: `../mission.md`, `../roadmap.md` (Phase 4 + Querschnitt),
 
 - Build fehlerfrei; CTest 6/6 grün (tst_fitsloader, tst_mainwindow,
   tst_errordialog, tst_imageio, tst_imageview, tst_mtfstretch).
-- Manuelle Endprüfung mit `testdata/linear-rgb.fit`: bestanden
+- Manuelle Endprüfung mit `testdata/linear-rgb-32f.fit`: bestanden
   (Product Owner, 2026-12-13).
 - Phase 4 abgeschlossen — Release 0.4.0.

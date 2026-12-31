@@ -218,7 +218,7 @@ Konzeptänderungen (mathematisch) werden in diesem Dokument gepflegt.
 Phase 4 umfasst die Histogramm-Transformation, unterteilt in:
 
 **Testbild:** Reales Testbild für Phase 4 (Stretch-Tests, manuelle
-Endprüfung): `testdata/linear-rgb.fit`.
+Endprüfung): `testdata/linear-rgb-32f.fit`.
 
 - **Manueller Stretch:** Histogramm-Transformation im Funktionsfenster
   über das Menü **Funktionen → Transformation → Histogrammtransformation**.

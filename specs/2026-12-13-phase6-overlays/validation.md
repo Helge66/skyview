@@ -25,7 +25,7 @@ Verzeichnis.
    (Debounce + Busy-Cursor gemäß Querschnitt). Menü **Einstellungen → Overlay →
    Sektion „Histogramm“**: Histogramm an/aus (Default aus), linear/log10 (Default
    linear), Höhe 40–480 px (Default 120 px), QSettings-persistiert. Per Unit-Test
-   + manuelle Prüfung mit `testdata/linear-rgb.fit`.
+   + manuelle Prüfung mit `testdata/linear-rgb-32f.fit`.
 3. **Overlays sind reine Anzeige:** kein Dirty-Flag, keine Manipulation
    (mission.md Kernprinzip 1) — per Unit-Test.
 4. **Pan/Zoom-Anzeige/Clipping (2026-12-13, Pan geändert 2026-12-16):** Pan per

@@ -140,7 +140,7 @@ bisherigen perzentil-basierten Ansatzes (1 %/99 %, $m=0{,}5$).
   **Korrektur 2026-12-17 (Siril-Abgleich, zweite Fassung):** weder
   „Peak − 2,8σ über alle Bins“ (doku-wörtlich) noch „σ nur der Bins ≤ Peak“
   (ursprüngliche Implementierung) treffen Sirils Code; maßgeblich ist
-  Median − 2,8·MADn. Verifiziert an `testdata/linear-rgb.fit` (Median R = 86):
+  Median − 2,8·MADn. Verifiziert an `testdata/linear-rgb-32f.fit` (Median R = 86):
   Siril-Referenz `siril-test-clipping-streched-rgb.fits` startet den Hügel bei
   ~3047 (s ≈ 44, keine Pixel ≤ s, da Daten-Minimum 54), skyview mit s = 0 bei
   ~11338; mit s ≈ 66 (alte σ-Schätzung nur über den Hintergrundfuß) wären
@@ -175,5 +175,5 @@ Streuung das robuste **MADn am Median**, nicht die Standardabweichung. Dadurch
 ist $s$ ausreißerresistent gegen den Stern-Ausläufer und der Rauschfuß wird nur
 geclippt, soweit er tatsächlich unter Median − 2,8·MADn liegt — nicht hart auf
 0 wie bei einer σ-Schätzung nur über den Hintergrundfuß (die ~1,9 Mio. Pixel
-< 33 im gestreckten `linear-rgb.fit` erzeugte und im Clipping-Overlay als
+< 33 im gestreckten `linear-rgb-32f.fit` erzeugte und im Clipping-Overlay als
 massenhaftes Schwarzpunkt-Clipping sichtbar war).

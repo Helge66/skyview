@@ -233,7 +233,7 @@ void TestMcpServer::ag4GetImageOriginal()
     const QString td = QStringLiteral(SKYVIEW_TESTDATA_DIR);
     w.setWorkingDirectory(td);
     auto r = callTool(w, bridge, QStringLiteral("skyview_open_image"),
-                      {{"path", "linear-rgb.fit"}});
+                      {{"path", "linear-rgb-32f.fit"}});
     QVERIFY(!r.value("isError", false));
     QCOMPARE(r["structuredContent"]["opened"].get<bool>(), true);
     QVERIFY(w.document() != nullptr);
@@ -287,11 +287,11 @@ void TestMcpServer::ag5SaveAsRefusesExistingAndSavesNew()
     McpBridge bridge(&w, &w);
     w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
     QVERIFY(callTool(w, bridge, QStringLiteral("skyview_open_image"),
-                     {{"path", "linear-rgb.fit"}})["structuredContent"]["opened"] == true);
+                     {{"path", "linear-rgb-32f.fit"}})["structuredContent"]["opened"] == true);
 
     // existierende Zieldatei → Fehler (nie überschreiben)
     auto r = callTool(w, bridge, QStringLiteral("skyview_save_image_as"),
-                     {{"path", "linear-rgb.fit"}});
+                     {{"path", "linear-rgb-32f.fit"}});
     QVERIFY(r.value("isError", false));
 
     // neuer relativer Pfad innerhalb des Arbeitsverzeichnisses → ok, Datei wird angelegt
@@ -321,7 +321,7 @@ void TestMcpServer::ag6SecurityRulesAllTools()
     const auto keysBefore = settings.allKeys();
     const QString wdBefore = w.workingDirectory();
 
-    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb-32f.fit"}});
     callTool(w, bridge, QStringLiteral("skyview_toggle_autostretch"), {{"on", true}});
     callTool(w, bridge, QStringLiteral("skyview_toggle_clipping"), {});
     callTool(w, bridge, QStringLiteral("skyview_toggle_debayer"), {});
@@ -408,7 +408,7 @@ void TestMcpServer::ag17MtfSessionApplyOkCancel()
     MainWindow w;
     McpBridge bridge(&w, &w);
     w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
-    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb-32f.fit"}});
     QVERIFY(w.document() != nullptr);
     QVERIFY(!w.document()->isDirty());
     QVERIFY(!w.mtfSessionActiveMcp());
@@ -451,7 +451,7 @@ void TestMcpServer::ag17MtfSessionApplyOkCancel()
     MainWindow w2;
     McpBridge bridge2(&w2, &w2);
     w2.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
-    callTool(w2, bridge2, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    callTool(w2, bridge2, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb-32f.fit"}});
     r = callTool(w2, bridge2, QStringLiteral("skyview_mtf_apply"),
                  {{"s", 0.0}, {"m", 0.4}, {"h", 1.0}});
     QVERIFY(!r.value("isError", false));
@@ -476,7 +476,7 @@ void TestMcpServer::ag17MtfGetSet()
     MainWindow w;
     McpBridge bridge(&w, &w);
     w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
-    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb.fit"}});
+    callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb-32f.fit"}});
     QVERIFY(w.document() != nullptr);
     QVERIFY(!w.document()->isDirty());
 
@@ -525,32 +525,32 @@ void TestMcpServer::ag17FsListTreeMark()
     QVERIFY(!r.value("isError", false));
     bool foundFit = false;
     for (const auto &f : r["structuredContent"]["files"])
-        if (f["name"] == "linear-rgb.fit") {
+        if (f["name"] == "linear-rgb-32f.fit") {
             foundFit = true;
-            QCOMPARE(f["selected"], false);
+            QCOMPARE(f["selected"].get<bool>(), false);
             QVERIFY(f["size"].get<qint64>() > 0);
         }
     QVERIFY(foundFit);
 
     // fs_mark on=true → in fs_list selected=true; on=false → wieder false
     r = callTool(w, bridge, QStringLiteral("skyview_fs_mark"),
-                 {{"files", nlohmann::json::array({"linear-rgb.fit"})}, {"on", true}});
+                 {{"files", nlohmann::json::array({"linear-rgb-32f.fit"})}, {"on", true}});
     QVERIFY(!r.value("isError", false));
-    QCOMPARE(w.filePanelSelectedMcp(), QStringList({QStringLiteral("linear-rgb.fit")}));
+    QCOMPARE(w.filePanelSelectedMcp(), QStringList({QStringLiteral("linear-rgb-32f.fit")}));
     r = callTool(w, bridge, QStringLiteral("skyview_fs_list"), {});
     for (const auto &f : r["structuredContent"]["files"])
-        if (f["name"] == "linear-rgb.fit")
-            QCOMPARE(f["selected"], true);
+        if (f["name"] == "linear-rgb-32f.fit")
+            QCOMPARE(f["selected"].get<bool>(), true);
     r = callTool(w, bridge, QStringLiteral("skyview_fs_mark"),
-                 {{"files", nlohmann::json::array({"linear-rgb.fit"})}, {"on", false}});
+                 {{"files", nlohmann::json::array({"linear-rgb-32f.fit"})}, {"on", false}});
     QVERIFY(w.filePanelSelectedMcp().isEmpty());
 
-    // fs_tree: Ebene 0 enthält linear-rgb.fit als file; Escape abgelehnt
+    // fs_tree: Ebene 0 enthält linear-rgb-32f.fit als file; Escape abgelehnt
     r = callTool(w, bridge, QStringLiteral("skyview_fs_tree"), {{"path", "."}});
     QVERIFY(!r.value("isError", false));
     bool foundTree = false;
     for (const auto &e : r["structuredContent"]["entries"])
-        if (e["name"] == "linear-rgb.fit" && e["type"] == "file")
+        if (e["name"] == "linear-rgb-32f.fit" && e["type"] == "file")
             foundTree = true;
     QVERIFY(foundTree);
     r = callTool(w, bridge, QStringLiteral("skyview_fs_tree"), {{"path", "../"}});
@@ -600,7 +600,7 @@ void TestMcpServer::ag17FsOpsOnFileList()
     settings.clear();
     QTemporaryDir tmp;
     QVERIFY(tmp.isValid());
-    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit");
+    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit");
     QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/a.fit")));
     QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/b.fit")));
     MainWindow w;
@@ -661,7 +661,7 @@ void TestMcpServer::ag17FileOpsSingle()
     settings.clear();
     QTemporaryDir tmp;
     QVERIFY(tmp.isValid());
-    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit");
+    const QString src = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit");
     QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/one.fit")));
     MainWindow w;
     McpBridge bridge(&w, &w);
@@ -716,7 +716,7 @@ void TestMcpServer::ag17SecurityRulesAllNewTools()
     settings.clear();
     QTemporaryDir tmp;
     QVERIFY(tmp.isValid());
-    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit"),
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
                        tmp.path() + QStringLiteral("/a.fit")));
     MainWindow w;
     McpBridge bridge(&w, &w);
@@ -755,14 +755,14 @@ void TestMcpServer::ag17Ag9RootWorkingDir()
     QVERIFY(tmp.isValid());
     const QString root = tmp.path();
     QVERIFY(QDir().mkpath(root + QStringLiteral("/sub/deep")));
-    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit"),
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
                        root + QStringLiteral("/a.fit")));
-    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit"),
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
                        root + QStringLiteral("/sub/b.fit")));
     // Datei außerhalb des Root anlegen (Escape-Ziel)
     QTemporaryDir outside;
     QVERIFY(outside.isValid());
-    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb.fit"),
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
                        outside.path() + QStringLiteral("/evil.fit")));
 
     MainWindow w;

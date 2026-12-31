@@ -43,6 +43,6 @@ Verzeichnis.
 7. **Sprache:** Alle neuen Texte/Tooltips/Menüpunkte de/en via QTranslator.
 8. **Shortcut-Regel:** Keine neuen Shortcutkeys ohne User-Zustimmung;
    Belegung in der Shortcut-Tabelle `README.md` gepflegt.
-9. **Manuelle Endprüfung** mit `testdata/linear-rgb.fit`: Menü-Hinweise
+9. **Manuelle Endprüfung** mit `testdata/linear-rgb-32f.fit`: Menü-Hinweise
    sichtbar, Datei-Menü-Shortcuts wirken, Sprachwechsel in Dialogen
    wirksam, Werkzeugleiste ein-/ausblendbar (falls entschieden).

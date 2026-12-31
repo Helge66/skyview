@@ -236,7 +236,7 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
 
 void TestHqMode::toolbarBadgeWithAutostretchStillShowsLoadedFileHq()
 {
-    // AG5 Regression: linear-rgb.fit ist Float32 (BITPIX -32). Mit HQ an UND
+    // AG5 Regression: linear-rgb-32f.fit ist Float32 (BITPIX -32). Mit HQ an UND
     // Autostretch an wird das Bild beim Laden gestreckt — Badge und Format-Label
     // müssen trotzdem den Status der GELADENEN Datei zeigen (Float = HQ aktiv),
     // nicht den des gestreckten Arbeitsbildes.
@@ -246,7 +246,7 @@ void TestHqMode::toolbarBadgeWithAutostretchStillShowsLoadedFileHq()
     MainWindow w;
     QVERIFY(w.hqMode());
     w.setAutoStretch(true, /*persist=*/false);
-    QVERIFY(w.openFile(testData(QStringLiteral("linear-rgb.fit"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("linear-rgb-32f.fit"))));
 
     // Dokument wird durch Autostretch ggf. auf 16 Bit konvertiert — die Anzeige
     // der geladenen Datei (HQ-Badge + Format-Label) aber nicht.

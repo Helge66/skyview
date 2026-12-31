@@ -6,7 +6,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build-debug/skyview",
-      "args": ["${workspaceFolder}/testdata/linear-rgb.fit"] ,
+      "args": ["${workspaceFolder}/testdata/linear-rgb-32f.fit"] ,
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [
@@ -73,7 +73,7 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build-release/skyview",
-      "args": ["${workspaceFolder}/testdata/linear-rgb.fit"],
+      "args": ["${workspaceFolder}/testdata/linear-rgb-32f.fit"],
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [
