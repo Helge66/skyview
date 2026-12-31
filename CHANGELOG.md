@@ -1,5 +1,59 @@
 # Changelog
 
+## 2026-12-30 (Phase 17 AG9: Root-Arbeitsverzeichnis, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`)
+
+- **Umgesetzt (User-Entscheid 2026-12-30):** Zweistufiges Verzeichnismodell
+  (Constitution mission.md Kernprinzip 13 + Phase-17-Specs AG9):
+  **Root-Arbeitsverzeichnis** (nur per GUI setzbar — Button „Root-Verzeichnis
+  wählen" im Bilddateifenster oder Datei → Öffnen) und **Arbeitsverzeichnis**
+  (gleich/unterhalb Root; wechselbar per User-Doppelklick/„.." und per neuem
+  MCP-Tool `skyview_set_working_dir`; „.." im Root nicht angezeigt). Alle
+  Datei-/Verzeichniszugriffe laufen über eine zentrale Prüffunktion
+  `DirGuard` mit Actor-Parameter (`User`/`Mcp`): MCP-Dateioperationen nur
+  innerhalb des Root-Baums, Root nie per MCP setzbar. Info-Tools
+  `skyview_get_working_dir` / `skyview_get_root_dir`. Persistiertes
+  Default-Feld unter Einstellungen → Allgemein → Bilddateien
+  (leer / `.` = letzte Session / direkter Pfad). **Zentrale Prüffunktion
+  `src/DirGuard.{h,cpp}`** mit Actor-Parameter (`User`/`Mcp`); alle Datei- und
+  Verzeichniszugriffe laufen darüber. **GUI:** Button „Root-Verzeichnis wählen"
+  (ersetzt Arbeitsverzeichnis-Dialog), Doppelklick/Enter auf Ordner/„.." wechselt
+  das Arbeitsverzeichnis innerhalb des Root, „.." im Root nicht angezeigt,
+  Datei → Öffnen setzt Root = Arbeitsverzeichnis = Dateiverzeichnis, User-
+  „Speichern unter" außerhalb Root abgelehnt. **MCP:** neue Tools
+  `skyview_set_working_dir` / `skyview_get_working_dir` / `skyview_get_root_dir`
+  (gesamt 24 Tools); alle dateibezogenen Tools auf den Root-Baum beschränkt;
+  MCP setzt Root nie und schreibt nie QSettings (`fromMcp`-Flag). Doku:
+  mission.md, konzepte/MCP-Server.md, manual.md, CLASS-DIAGRAM.md,
+  Phase-17-Specs (requirements/plan/validation AG9). **Tests:** CTest 13/13 grün
+  (tst_mcpserver 23/23 inkl. `ag17Ag9RootWorkingDir`, tst_filepanel inkl.
+  `ag9DirActivatedNavigates`).
+
+## 2026-12-30 (Phase 17: MCP Server erweitert, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`, Release 0.17.0)
+
+- **17 neue MCP-Tools (gesamt 24):** `skyview_mtf_get`/`skyview_mtf_set`
+  (direkt/OK-Semantik) **und** `skyview_mtf_apply`/`skyview_mtf_ok`/`skyview_mtf_cancel`
+  (User-Entscheid 2026-12-30 (4.): MTF-Session wie GUI-Dialog — „Anwenden"
+  kumulativ auf `m_Process` ohne Dirty, erst „OK" spielt per Replay nach
+  `m_current`; „Abbrechen" setzt die History zurück),
+  (MTF-Histogrammtransformation lesen/setzen; Manipulation mit Dirty-Flag wie
+  GUI-OK; bei Dirty-Flag oder laufender MTF-Sitzung Fehler — keine
+  GUI-Rückfrage aus MCP), `skyview_fs_list`/`skyview_fs_tree`/`skyview_fs_mark`
+  (Bilddateiliste/Verzeichnisbaum auslesen, Markierung setzen/lesen — nur
+  Sitzung), `skyview_fs_mkdir`/`skyview_fs_rmdir` (Verzeichnis anlegen; löschen
+  nur bei leer), `skyview_fs_move`/`_copy`/`_delete`/`_symlink` (explizite
+  Dateiliste als Argument) und `skyview_file_move`/`_delete`/`_symlink`
+  (Einzeldatei).
+- **Harte Regeln unverändert (Kernprinzip 13):** nur relative Pfade
+  innerhalb/unterhalb des Arbeitsverzeichnisses (McpPathGuard, Symlink-Ziele
+  müssen innerhalb auflösen), nie überschreiben (Kollision → isError), nie
+  QSettings ändern, nie Arbeitsverzeichnis wählen; Löschen ohne GUI-Rückfrage.
+  Windows: Symlinks benötigen Admin-Rechte oder Entwicklermodus
+  (`ERROR_PRIVILEGE_NOT_HELD`), Fehlermeldung entsprechend; in `manual.md`
+  dokumentiert.
+- **Tests:** tst_mcpserver erweitert (AG17: MTF get/set + Dirty→Fehler,
+  fs_list/tree/mark, mkdir/rmdir, fs_-Ops inkl. Kollisionen + Symlink,
+  file_-Ops, Settings-Snapshot über alle neuen Tools). CTest grün.
+
 ## 2026-12-30 (Phase 16 abgeschlossen: MCP Server integration, Branch `feature/2026-12-30-phase16-mcp-server`)
 
 - **MCP-Server (Kernprinzip 13):** skyview ist selbst MCP-Server (SDK

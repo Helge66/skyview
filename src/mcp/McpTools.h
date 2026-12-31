@@ -1,8 +1,8 @@
 #pragma once
 
-// Phase 16 AG2: Definition aller MCP-Tools — menschenlesbare Namen und
+// Phase 16 AG2 + Phase 17: Definition aller MCP-Tools — menschenlesbare Namen und
 // Beschreibungen (de/en) plus JSON-Schema. Menschenlesbar = transparent für den
-// Entwickler (roadmap.md Phase 16, mission.md Kernprinzip 13).
+// Entwickler (roadmap.md Phase 16/17, mission.md Kernprinzip 13).
 
 #include <QString>
 #include <nlohmann/json.hpp>

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.16.0 LANGUAGES CXX)
+project(skyview VERSION 0.17.0 LANGUAGES CXX)
 
 # Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
 # deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).
@@ -25,12 +25,70 @@ include(FetchContent)
 set(MCP_CPP_BUILD_EXAMPLES OFF CACHE BOOL "mcp-cpp examples" FORCE)
 set(MCP_CPP_BUILD_TESTS  OFF CACHE BOOL "mcp-cpp tests"  FORCE)
 set(MCP_ENABLE_HTTP ON CACHE BOOL "mcp-cpp HTTP transport (loopback only, AG9)" FORCE)
-set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
-    CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
-FetchContent_Declare(mcp
-  SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
-)
+# Lokale Quelle bevorzugen, wenn vorhanden (external/mcp-cpp, nicht committet);
+# sonst (z. B. CI-Runner) von GitHub mit gepinntem Tag laden.
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp/CMakeLists.txt")
+  set(FETCHCONTENT_SOURCE_DIR_MCP "${CMAKE_CURRENT_SOURCE_DIR}/external/mcp-cpp"
+      CACHE PATH "Lokale Quelle des MCP-SDK (external/mcp-cpp)")
+  FetchContent_Declare(mcp
+    SOURCE_DIR ${FETCHCONTENT_SOURCE_DIR_MCP}
+  )
+else()
+  FetchContent_Declare(mcp
+    GIT_REPOSITORY https://github.com/Neumann-Labs/mcp-cpp.git
+    GIT_TAG v0.1.0
+  )
+endif()
+# MCP stdio-Transport als Option: unter Windows (MSVC) ist stdio_transport.cpp
+# des SDK (v0.1.0) POSIX-only (<poll.h>, <unistd.h>, <fcntl.h>) und kompiliert nicht
+# (C1083) — Default dort OFF. Auf anderen Plattformen per -DSKYVIEW_MCP_STDIO=OFF
+# ebenfalls abschaltbar (z. B. HTTP-only-Builds/Tests).
+# WICHTIG: Muss VOR FetchContent_MakeAvailable(mcp) ausgewertet werden, weil der
+# Hook CMAKE_PROJECT_mcp-cpp_INCLUDE beim project(mcp-cpp)-Aufruf des SDK greift.
+if(WIN32)
+  set(SKYVIEW_MCP_STDIO_DEFAULT OFF)
+else()
+  set(SKYVIEW_MCP_STDIO_DEFAULT ON)
+endif()
+option(SKYVIEW_MCP_STDIO "MCP stdio-Transport bauen (SDK-Code POSIX-only, daher Default OFF auf Windows)"
+  ${SKYVIEW_MCP_STDIO_DEFAULT})
+if(WIN32 AND SKYVIEW_MCP_STDIO)
+  message(FATAL_ERROR
+    "SKYVIEW_MCP_STDIO=ON ist unter Windows nicht möglich: stdio_transport.cpp "
+    "des MCP-SDK benötigt POSIX-Header (poll.h). Bitte -DSKYVIEW_MCP_STDIO=OFF lassen.")
+endif()
+if(NOT SKYVIEW_MCP_STDIO)
+  # stdio_transport.cpp im Scope des SDK aus der Kompilierung nehmen
+  # (CMAKE_PROJECT_mcp-cpp_INCLUDE läuft im Verzeichnis-Scope des SDK —
+  # set_source_files_properties wirkt nicht über Verzeichnisgrenzen).
+  set(CMAKE_PROJECT_mcp-cpp_INCLUDE
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mcp_disable_stdio.cmake"
+      CACHE FILEPATH "Hook im Scope des mcp-SDK: stdio_transport.cpp nicht kompilieren" FORCE)
+endif()
 FetchContent_MakeAvailable(mcp)
+
+# Upstream-Fix: mcp-cpp v0.1.0 nutzt std::deque in http_server_host.cpp ohne
+# <deque> — MSVC bricht sonst mit C2039 (CI Build-windows). Auf CI wird das SDK
+# per FetchContent aus GitHub geklont (build/_deps/mcp-src), daher patchen wir
+# die Datei hier nach dem Download (die Kompilierung liest sie erst beim Build).
+# Läuft bei jedem configure in jedem Buildverzeichnis (build/, build-debug/,
+# build-release/, build-mcp/); idempotent über die MATCHES-Prüfung. Lokal zeigen
+# alle Buildverzeichnisse auf external/mcp-cpp (FETCHCONTENT_SOURCE_DIR_MCP) und
+# patchen damit dieselbe Datei einmal.
+FetchContent_GetProperties(mcp)
+set(_mcp_hsh "${mcp_SOURCE_DIR}/src/http_server_host.cpp")
+if(EXISTS "${_mcp_hsh}")
+  file(READ "${_mcp_hsh}" _mcp_hsh_content)
+  if(NOT _mcp_hsh_content MATCHES "#include <deque>")
+    string(REPLACE "#include <cstdio>"
+                   "#include <cstdio>\n#include <deque>"
+                   _mcp_hsh_content "${_mcp_hsh_content}")
+    file(WRITE "${_mcp_hsh}" "${_mcp_hsh_content}")
+    message(STATUS "mcp-cpp v0.1.0 gepatcht: <deque>-Include in http_server_host.cpp ergänzt")
+  endif()
+endif()
+unset(_mcp_hsh)
+unset(_mcp_hsh_content)
 
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
 find_library(CFITSIO_LIBRARY NAMES cfitsio)
@@ -112,6 +170,8 @@ add_library(skyview_core STATIC
   src/HistogramWidget.h
   src/Debayer.cpp
   src/Debayer.h
+  src/DirGuard.cpp
+  src/DirGuard.h
   src/SkyviewError.h
   src/mcp/McpServer.cpp
   src/mcp/McpServer.h
@@ -129,6 +189,11 @@ target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
 # SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview
 target_compile_definitions(skyview_core PRIVATE SKYVIEW_VERSION="${PROJECT_VERSION}")
+# stdio-Transport an/aus (Default: an, außer Windows — siehe Option oben). Wirkt in
+# src/mcp/McpServer.cpp; skyview_core PRIVATE genügt, nur McpServer.cpp liest das Makro.
+if(SKYVIEW_MCP_STDIO)
+  target_compile_definitions(skyview_core PRIVATE SKYVIEW_MCP_STDIO=1)
+endif()
 
 add_executable(skyview src/main.cpp)
 target_link_libraries(skyview PRIVATE skyview_core)

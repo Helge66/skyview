@@ -19,7 +19,9 @@ foreach(T IN LISTS SKYVIEW_TESTS)
   add_executable(${T} ${T}.cpp)
   target_link_libraries(${T} PRIVATE skyview_core Qt6::Test)
   # Testdaten-Pfad für MCP-Tests (AG4/AG5 öffnen testdata/linear-rgb.fit)
-  target_compile_definitions(${T} PRIVATE SKYVIEW_TESTDATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../testdata")
+  target_compile_definitions(${T} PRIVATE SKYVIEW_TESTDATA_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../testdata\")
+  # Absoluter Pfad zu manual.md (QFINDTESTDATA sucht nur im CWD, nicht im Source-Tree)
+  target_compile_definitions(${T} PRIVATE SKYVIEW_MANUAL_PATH=\"${CMAKE_CURRENT_SOURCE_DIR}/../manual.md\")
   add_test(NAME ${T} COMMAND ${T})
   # Jeder Test bekommt ein eigenes XDG_CONFIG_HOME: Die GUI-Tests teilen sich
   # sonst eine QSettings-Datei (org/app "skyview-test") — bei parallelem

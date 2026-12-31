@@ -25,7 +25,19 @@ public:
     // Liste neu aufbauen (Dateinamen relativ zum Arbeitsverzeichnis) und den
     // aktuell angezeigten Eintrag markieren (leer = keine Markierung).
     // Die Markierung markierter Dateien (m_selectedFiles) bleibt erhalten.
-    void refresh(const QStringList &fileNames, const QString &currentFileName);
+    // dirNames: Unterverzeichnisse des Arbeitsverzeichnisses — werden als Einträge
+    // mit Typ „Ordner“ angezeigt, sind aber weder klickbar (laden nicht) noch
+    // markierbar/löschbar/verschiebbar (IsDirRole = true).
+    // Phase 17 AG9: showUpEntry = true fügt einen „.."-Eintrag hinzu (nur wenn das
+    // Arbeitsverzeichnis NICHT das Root ist); Doppelklick/Enter auf „.." oder
+    // einen Ordner emittiert dirSelected(name) — „..“ = eine Ebene höher.
+    void refresh(const QStringList &fileNames, const QString &currentFileName,
+                 const QStringList &dirNames = QStringList(), bool showUpEntry = false);
+
+    static constexpr int IsDirRole = Qt::UserRole + 1; // Item-Daten-Rolle: Eintrag ist ein Verzeichnis
+    static constexpr int IsUpRole = Qt::UserRole + 2;  // Phase 17 AG9: Eintrag ist der „..“-Eintrag
+    static bool isDirEntry(const QTreeWidgetItem *item); // true, wenn Verzeichnis-Eintrag
+    static bool isUpEntry(const QTreeWidgetItem *item);  // Phase 17 AG9: true, wenn „..“-Eintrag
 
     QTreeWidget *tree() const { return m_tree; }     // für Tests
     QToolBar *toolBar() const { return m_toolBar; }     // für Tests (Menüleiste des Panels)
@@ -49,7 +61,8 @@ public:
 
 signals:
     void fileSelected(const QString &fileName); // Klick auf einen Eintrag
-    void chooseWorkingDirRequested();           // Arbeitsverzeichnis-Auswahl-Button (Ergänzung 2026-12-29)
+    void chooseWorkingDirRequested();           // Root-Auswahl-Button (Ergänzung 2026-12-29; Phase 17 AG9: wählt das ROOT-Verzeichnis)
+    void dirSelected(const QString &name);     // Phase 17 AG9: Doppelklick/Enter auf Verzeichniseintrag („..“ oder Ordnername)
     void deleteSelectedRequested();            // Lösch-Button / Entf (AG4)
     void moveSelectedRequested();              // Verschiebe-Button / Strg+V (AG5)
     // Kontextmenü (rechte Maustaste, Ergänzung 2026-12-29): Einzeldatei unter dem Cursor

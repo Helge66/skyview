@@ -1,4 +1,5 @@
-// Phase 16 AG2/AG9: McpServer — stdio via Neumann-Labs/mcp-cpp (mcp::mcp) +
+// Phase 16 AG2/AG9: McpServer — stdio via Neumann-Labs/mcp-cpp (mcp::mcp,
+// per SKYVIEW_MCP_STDIO abschaltbar, Default OFF auf Windows) +
 // HTTP auf 127.0.0.1 (mcp::HttpServerHost, loopback only, pro Instanz
 // OS-assigned Port; AG9). Externe MCP-Clients mit URL-Konfiguration können so
 // eine laufende Instanz steuern. Jede Instanz registriert sich als
@@ -77,7 +78,7 @@ std::unique_ptr<mcp::Server> McpServer::createServer(McpBridge *bridge)
 {
     auto server = std::make_unique<mcp::Server>(mcp::Implementation{
         .name = "skyview",
-        .version = "0.16.0",
+        .version = "0.17.0",
     });
     server->set_instructions(
         "skyview MCP-Server. Tools bedienen die laufende skyview-Instanz: "
@@ -214,7 +215,10 @@ void McpServer::start(MainWindow *window)
     // Bridge lebt im GUI-Thread (parent = window) → queued-Aufrufe landen dort.
     auto *bridge = new McpBridge(window, window);
 
+#if defined(SKYVIEW_MCP_STDIO)
     // 1) stdio-Transport im eigenen Thread (blockierender run()).
+    //    Nur wenn per CMake SKYVIEW_MCP_STDIO=ON (Default OFF auf Windows: das SDK
+    //    kompiliert stdio_transport.cpp dort nicht, siehe CMakeLists.txt).
     m_thread = QThread::create([this, bridge] {
         auto server = createServer(bridge);
         server->run(std::make_unique<mcp::StdioTransport>());
@@ -223,12 +227,13 @@ void McpServer::start(MainWindow *window)
     m_thread->setObjectName(QStringLiteral("mcp-stdio"));
     connect(m_thread, &QThread::finished, m_thread, &QThread::deleteLater);
     m_thread->start();
+#endif
 
     // 2) AG9: HTTP nur auf Loopback (127.0.0.1), Pfad /mcp, pro Instanz ein
     //    freier OS-assigned Port (port = 0). Der Host verwaltet Sessions selbst
     //    (je Session frischer mcp::Server).
     m_host = std::make_unique<mcp::HttpServerHost>(
-        mcp::Implementation{.name = "skyview", .version = "0.16.0"},
+        mcp::Implementation{.name = "skyview", .version = "0.17.0"},
         mcp::HttpServerHost::Options{.host = "127.0.0.1", .port = 0, .path = "/mcp"},
         [bridge](mcp::Server &s) { registerTools(s, bridge); });
     m_host->start();
@@ -243,7 +248,9 @@ void McpServer::stop()
         m_host.reset();
     }
     unregisterInstance(); // eigenen Eintrag aus der Registry entfernen
+#if defined(SKYVIEW_MCP_STDIO)
     if (m_thread && m_thread->isRunning())
         m_thread->quit();
+#endif
     m_running = false;
 }
