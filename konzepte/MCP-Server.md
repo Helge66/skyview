@@ -79,6 +79,8 @@ Alle Tool-Namen und -Beschreibungen sind **selbsterklärend und menschenlesbar**
 | `skyview_fs_mkdir { path }` / `skyview_fs_rmdir { path }` (ab 0.17.0) | Verzeichnis anlegen / löschen (nur leer; nie das Arbeitsverzeichnis selbst) | `QDir::mkpath` / `rmdir` nach Pfad-Validierung |
 | `skyview_fs_move { files, dest }` / `_copy` / `_delete { files }` / `_symlink { files, dest }` (ab 0.17.0) | Dateioperationen auf expliziter Dateiliste innerhalb des Arbeitsverzeichnisses; Kollision → Fehler (nie überschreiben); Löschen ohne GUI-Rückfrage | `QFile::rename/copy/remove/link` nach Pfad-Validierung |
 | `skyview_file_move { path, dest }` / `_delete { path }` / `_symlink { path, link }` (ab 0.17.0) | Einzeldatei-Operationen innerhalb des Arbeitsverzeichnisses (gleiche Regeln) | wie oben |
+| `skyview_set_working_dir { path }` (ab 0.17.0, AG9) | **Arbeitsverzeichnis wechseln** — nur relativer Pfad, Ziel muss gleich oder unterhalb des **Root-Arbeitsverzeichnisses** liegen; das Root selbst darf nie per MCP gesetzt werden | `DirGuard::checkSetWorkingDir(Actor::Mcp, …)` + `MainWindow::setWorkingDirectory()` |
+| `skyview_get_working_dir {}` / `skyview_get_root_dir {}` (ab 0.17.0, AG9) | Aktuelles Arbeitsverzeichnis / Root-Arbeitsverzeichnis lesen (Transparenz) | Lesezugriff auf `MainWindow` |
 
 *Plattform-Hinweis (ab 0.17.0):* Symlinks benötigen unter Windows das Privileg
 `SeCreateSymbolicLinkPrivilege` (Admin oder Entwicklermodus, sonst
@@ -104,23 +106,44 @@ Jedes Tool antwortet mit strukturiertem JSON: Erfolg mit dem neuen Zustand
 (z. B. aktueller Toggle-State, Kanal, Bild-Metadaten) oder einem Klartext-Fehler
 mit Angabe der fehlerliefernden Funktion (analog `SkyviewError`-Konvention).
 
-## 3. Arbeitsverzeichnis-Regel (grundsätzliche Vorgabe)
+## 3. Root-Arbeitsverzeichnis-Regel (grundsätzliche Vorgabe, ab 0.17.0 AG9)
 
-Der MCP-Server darf **nur innerhalb und unterhalb des Arbeitsverzeichnisses**
+Zwei Verzeichnisebenen: **Root-Arbeitsverzeichnis** (höchstes wählbares
+Verzeichnis, nur per GUI durch den User setzbar — Button „Root-Verzeichnis
+wählen" im Bilddateifenster oder Menü Datei → Öffnen) und
+**Arbeitsverzeichnis** (gleich oder unterhalb des Root; wechselbar durch
+User per Doppelklick/„.." im Bilddateifenster und per MCP-Tool
+`skyview_set_working_dir`). Alle Datei-/Verzeichniszugriffe laufen über die
+**zentrale Prüffunktion `DirGuard` mit Actor-Parameter (`User`/`Mcp`)**.
+
+Der MCP-Server darf **nur innerhalb und unterhalb des Root-Arbeitsverzeichnisses**
 arbeiten:
 
 - Jeder dateibezogene MCP-Zugriff (Lesen/Schreiben/Löschen/Verchieben/Verknüpfen
-  von Dateien und Verzeichnissen) ist auf Pfade **unterhalb des aktuellen
-  Arbeitsverzeichnisses** beschränkt — seit 0.17.0 betrifft das neben
+  von Dateien und Verzeichnissen) ist auf Pfade **innerhalb des Root-Baums**
+  beschränkt — betrifft neben
   `skyview_open_image`/`skyview_save_image_as` alle `skyview_fs_*`/`skyview_file_*`-Tools
   (inkl. Symlink-Zielen). Sie akzeptieren
-  **nur relative Pfade**, aufgelöst gegen das Arbeitsverzeichnis; absolute Pfade
-  und `..`-Escapes werden abgelehnt. Technische Absicherung: Pfade werden vor
-  Ausführung per `QDir::cleanPath` + Realpath-Auflösung gegen das
-  Arbeitsverzeichnis geprüft; alles außerhalb wird abgelehnt (Tool-Ergebnis:
-  Fehler „Pfad liegt außerhalb des Arbeitsverzeichnisses").
-- Der MCP-Server darf **nie das Arbeitsverzeichnis selbst wählen oder ändern** —
-  `setWorkingDirectory()` ist ausschließlich dem User in der GUI vorbehalten.
+  **nur relative Pfade**, aufgelöst gegen das aktuelle Arbeitsverzeichnis; das
+  kanonische Ergebnis muss innerhalb des Root liegen. Absolute Pfade und
+  `..`-Escapes über die Root-Grenze hinaus werden abgelehnt. Technische
+  Absicherung: `DirGuard::checkPathAccess(Actor::Mcp, root, workingDir, path)`
+  per `QDir::cleanPath` + Realpath-Auflösung; alles außerhalb des Root wird
+  abgelehnt (Tool-Ergebnis: Fehler „Pfad liegt außerhalb des
+  Root-Arbeitsverzeichnisses").
+- Der MCP-Server darf **nie das Root-Arbeitsverzeichnis wählen** — Root setzen
+  ist ausschließlich dem User in der GUI vorbehalten
+  (`DirGuard::checkSetRoot(Actor::Mcp, …)` → immer abgelehnt). Das
+  **Arbeitsverzeichnis** darf per `skyview_set_working_dir` gewechselt werden,
+  aber nur innerhalb des Root (`DirGuard::checkSetWorkingDir`).
+- **„Speichern“ auf die Quelldatei ist über MCP nicht erreichbar** (kein
+  Tool-Pfad zu `MainWindow::save()`); `skyview_save_image_as` verweigert bei
+  existierender Zieldatei mit Fehler — ein Überschreiben ist nur über die
+  GUI-Rückfrage durch den User möglich (Kernprinzip 3). User-„Speichern unter"
+  außerhalb des Root wird abgelehnt (Root wechselt nie „heimlich").
+- Reine In-Memory-Operationen (Toggles, Kanalwahl, Lesen der geladenen
+  Bilddokumente `m_current`/`m_Process`/`m_original` inkl. Historie/Metadaten)
+  berühren keine Dateien und sind von der Regel nicht betroffen.
 - **„Speichern“ auf die Quelldatei ist über MCP nicht erreichbar** (kein
   Tool-Pfad zu `MainWindow::save()`); `skyview_save_image_as` verweigert bei
   existierender Zieldatei mit Fehler — ein Überschreiben ist nur über die

@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-30 (Phase 17 AG9: Root-Arbeitsverzeichnis, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`)
+
+- **Umgesetzt (User-Entscheid 2026-12-30):** Zweistufiges Verzeichnismodell
+  (Constitution mission.md Kernprinzip 13 + Phase-17-Specs AG9):
+  **Root-Arbeitsverzeichnis** (nur per GUI setzbar — Button „Root-Verzeichnis
+  wählen" im Bilddateifenster oder Datei → Öffnen) und **Arbeitsverzeichnis**
+  (gleich/unterhalb Root; wechselbar per User-Doppelklick/„.." und per neuem
+  MCP-Tool `skyview_set_working_dir`; „.." im Root nicht angezeigt). Alle
+  Datei-/Verzeichniszugriffe laufen über eine zentrale Prüffunktion
+  `DirGuard` mit Actor-Parameter (`User`/`Mcp`): MCP-Dateioperationen nur
+  innerhalb des Root-Baums, Root nie per MCP setzbar. Info-Tools
+  `skyview_get_working_dir` / `skyview_get_root_dir`. Persistiertes
+  Default-Feld unter Einstellungen → Allgemein → Bilddateien
+  (leer / `.` = letzte Session / direkter Pfad). **Zentrale Prüffunktion
+  `src/DirGuard.{h,cpp}`** mit Actor-Parameter (`User`/`Mcp`); alle Datei- und
+  Verzeichniszugriffe laufen darüber. **GUI:** Button „Root-Verzeichnis wählen"
+  (ersetzt Arbeitsverzeichnis-Dialog), Doppelklick/Enter auf Ordner/„.." wechselt
+  das Arbeitsverzeichnis innerhalb des Root, „.." im Root nicht angezeigt,
+  Datei → Öffnen setzt Root = Arbeitsverzeichnis = Dateiverzeichnis, User-
+  „Speichern unter" außerhalb Root abgelehnt. **MCP:** neue Tools
+  `skyview_set_working_dir` / `skyview_get_working_dir` / `skyview_get_root_dir`
+  (gesamt 24 Tools); alle dateibezogenen Tools auf den Root-Baum beschränkt;
+  MCP setzt Root nie und schreibt nie QSettings (`fromMcp`-Flag). Doku:
+  mission.md, konzepte/MCP-Server.md, manual.md, CLASS-DIAGRAM.md,
+  Phase-17-Specs (requirements/plan/validation AG9). **Tests:** CTest 13/13 grün
+  (tst_mcpserver 23/23 inkl. `ag17Ag9RootWorkingDir`, tst_filepanel inkl.
+  `ag9DirActivatedNavigates`).
+
 ## 2026-12-30 (Phase 17: MCP Server erweitert, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`, Release 0.17.0)
 
 - **17 neue MCP-Tools (gesamt 24):** `skyview_mtf_get`/`skyview_mtf_set`

@@ -57,6 +57,7 @@ private slots:
     void mainWindowShortcutsAndButtons();   // AG2/AG3/AG4/AG5: Wiring Strg+M, Strg+V, Entf, Buttons
     void deleteSelectedWithConfirmation(); // AG4: Rückfrage positiv -> Dateien gelöscht, Liste neu
     void deleteNothingSelectedShowsHint();  // AG4: keine Markierung -> Hinweis, nichts gelöscht
+    void ag9DirActivatedNavigates();       // Phase 17 AG9: Doppelklick/Enter auf Ordner/„.." emittiert dirSelected
 };
 
 void TestFilePanel::initTestCase()
@@ -342,15 +343,23 @@ void TestFilePanel::chooseWorkingDirButton()
     QVERIFY(QFile::copy(src, dirB.filePath(QStringLiteral("x.fit"))));
     QVERIFY(QFile::copy(src, dirB.filePath(QStringLiteral("y.fit"))));
 
+    // Phase 17 AG9: Unterverzeichnis innerhalb des Root anlegen — dorthin darf
+    // das Arbeitsverzeichnis gewechselt werden (nicht außerhalb des Root).
+    QVERIFY(QDir(dirA.path()).mkpath(QStringLiteral("sub")));
+    QVERIFY(QFile::copy(src, dirA.filePath(QStringLiteral("sub/x.fit"))));
+
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
     QVERIFY(w.openFile(dirA.filePath(QStringLiteral("a.fit"))));
+    // Datei/Öffnen: Root = Arbeitsverzeichnis = Verzeichnis der Datei
+    QCOMPARE(w.rootDirectory(), dirA.path());
+    QCOMPARE(w.workingDirectory(), dirA.path());
     w.setFilePanelVisible(true, /*persist=*/false);
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);
     auto *tree = panel->tree();
-    QCOMPARE(tree->topLevelItemCount(), 2);
+    QCOMPARE(tree->topLevelItemCount(), 3); // a.fit, b.fit, sub (Ordner) — im Root KEIN „.."
 
     // Button-Klick emittiert das Signal (an einem eigenständigen Panel getestet,
     // damit der an MainWindow gekoppelte Dialog-Pfad nicht modal blockiert)
@@ -363,17 +372,24 @@ void TestFilePanel::chooseWorkingDirButton()
     auto *bar = panel->toolBar();
     QVERIFY(bar != nullptr);
 
-    // Arbeitsverzeichnis wechseln: Liste = neues Verzeichnis, Markierung demarkiert,
-    // aktuell angezeigtes Bild bleibt geladen
+    // Arbeitsverzeichnis wechseln (in Unterverzeichnis des Root): Liste = neues
+    // Verzeichnis inkl. „.."-Eintrag, Markierung demarkiert, Bild bleibt geladen
     panel->toggleFileSelected(QStringLiteral("a.fit"));
     QVERIFY(!panel->selectedFiles().isEmpty());
-    w.setWorkingDirectory(dirB.path());
-    QCOMPARE(w.workingDirectory(), dirB.path());
-    QCOMPARE(tree->topLevelItemCount(), 2);
+    w.setWorkingDirectory(dirA.filePath(QStringLiteral("sub")));
+    QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), QDir(dirA.filePath(QStringLiteral("sub"))).canonicalPath());
+    QCOMPARE(tree->topLevelItemCount(), 2); // x.fit + „..“ (sub hat kein Unterverzeichnis)
     QVERIFY(findItem(tree, QStringLiteral("x.fit")) != nullptr);
-    QVERIFY(findItem(tree, QStringLiteral("y.fit")) != nullptr);
+    QVERIFY(findItem(tree, QStringLiteral("..")) != nullptr); // „..“ nur außerhalb des Root
     QVERIFY(panel->selectedFiles().isEmpty()); // demarkiert beim Verzeichniswechsel
     QCOMPARE(QFileInfo(w.document()->sourcePath()).fileName(), QStringLiteral("a.fit")); // Bild unverändert
+    // Wechsel außerhalb des Root → abgelehnt (DirGuard)
+    w.setWorkingDirectory(dirB.path());
+    QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), QDir(dirA.filePath(QStringLiteral("sub"))).canonicalPath());
+    // Zurück ins Root: „.."-Eintrag verschwindet wieder
+    w.setWorkingDirectory(dirA.path());
+    QCOMPARE(tree->topLevelItemCount(), 3);
+    QVERIFY(findItem(tree, QStringLiteral("..")) == nullptr); // im Root kein „.."
     // Verschiebe-/Lösch-Button wieder ausgegraut (keine Markierung im neuen Verzeichnis)
     QVERIFY(!bar->actions().at(1)->isEnabled());
     QVERIFY(!bar->actions().at(2)->isEnabled());
@@ -693,6 +709,35 @@ void TestFilePanel::deleteNothingSelectedShowsHint()
 
     QVERIFY(QFile::exists(dir.filePath(QStringLiteral("a.fit")))); // unverändert
     QCOMPARE(panel->tree()->topLevelItemCount(), 1);
+}
+
+void TestFilePanel::ag9DirActivatedNavigates()
+{
+    // Phase 17 AG9: Doppelklick/Enter (itemActivated) auf einen Verzeichniseintrag
+    // emittiert dirSelected(name) — „..“ für den Aufwärts-Eintrag, sonst Ordnername.
+    // (Die eigentliche Navigation übernimmt MainWindow::setWorkingDirectory.)
+    FilePanelWidget panel;
+    panel.refresh({QStringLiteral("a.fit")}, QStringLiteral("a.fit"),
+                  {QStringLiteral("sub")}, /*showUpEntry=*/true);
+    auto *tree = panel.tree();
+    QVERIFY(findItem(tree, QStringLiteral("..")) != nullptr);
+    QVERIFY(FilePanelWidget::isUpEntry(findItem(tree, QStringLiteral(".."))));
+    QVERIFY(findItem(tree, QStringLiteral("sub")) != nullptr);
+    QVERIFY(FilePanelWidget::isDirEntry(findItem(tree, QStringLiteral("sub"))));
+
+    QSignalSpy spy(&panel, &FilePanelWidget::dirSelected);
+    emit tree->itemActivated(findItem(tree, QStringLiteral("sub")), 0);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral("sub"));
+    emit tree->itemActivated(findItem(tree, QStringLiteral("..")), 0);
+    QCOMPARE(spy.count(), 1);
+    QCOMPARE(spy.takeFirst().at(0).toString(), QStringLiteral(".."));
+    // Datei-Eintrag: kein dirSelected (lädt stattdessen über fileSelected)
+    emit tree->itemActivated(findItem(tree, QStringLiteral("a.fit")), 0);
+    QCOMPARE(spy.count(), 0);
+    // im Root (showUpEntry=false) gibt es keinen „..“-Eintrag
+    panel.refresh({QStringLiteral("a.fit")}, QStringLiteral("a.fit"), {}, /*showUpEntry=*/false);
+    QVERIFY(findItem(tree, QStringLiteral("..")) == nullptr);
 }
 
 QTEST_MAIN(TestFilePanel)

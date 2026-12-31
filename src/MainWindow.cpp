@@ -37,6 +37,9 @@
 #include <optional>
 #include <QSettings>
 #include <QTimer>
+#include <QFileSystemModel>
+#include <QIdentityProxyModel>
+#include <QLineEdit>
 #include <QToolBar>
 #include <QTranslator>
 #include <QLocale>
@@ -46,6 +49,7 @@
 #include "ErrorDialog.h"
 #include "HistoryDialog.h" // Phase 11 AG5
 #include "Histogram.h"
+#include "DirGuard.h"      // Phase 17 AG9: zentrale Root-/Arbeitsverzeichnis-Prüfung
 #include "FilePanelWidget.h"
 #include "HistogramWidget.h"
 #include "IImageLoader.h"
@@ -79,6 +83,32 @@ QIcon makeStretchIcon()
     p.drawPath(curve);
     return QIcon(pm);
 }
+
+// Phase 17 AG9: Proxy-Modell für den Root-Auswahldialog — Bilddateien werden
+// SICHTBAR, aber deaktiviert (ausgegraut) angezeigt: für Nicht-Verzeichnisse
+// wird das Flag Qt::ItemIsEnabled entfernt. (QFileDialog::ShowDirsOnly würde die
+// Dateien im Directory-Modus komplett ausblenden statt auszugrauen — verifiziert
+// gegen Qt 6.) Verzeichnisse bleiben voll wählbar.
+class GreyFilesProxyModel : public QIdentityProxyModel
+{
+public:
+    explicit GreyFilesProxyModel(QObject *parent) : QIdentityProxyModel(parent) {}
+    Qt::ItemFlags flags(const QModelIndex &index) const override
+    {
+        Qt::ItemFlags f = QIdentityProxyModel::flags(index);
+        if ((f & Qt::ItemIsEnabled) && sourceModel()) {
+            const QModelIndex src = mapToSource(index);
+            bool isDir = false;
+            if (auto *fsm = qobject_cast<const QFileSystemModel *>(sourceModel()))
+                isDir = fsm->isDir(src);
+            else
+                isDir = QFileInfo(sourceModel()->data(src, QFileSystemModel::FilePathRole).toString()).isDir();
+            if (!isDir)
+                f &= ~Qt::ItemIsEnabled;
+        }
+        return f;
+    }
+};
 
 // Debayer: 2×2-Bayer-Raster (R G / G B) — Motiv für Entmosaikieren.
 QIcon makeBayerIcon()
@@ -386,8 +416,19 @@ MainWindow::MainWindow(QWidget *parent)
     // Phase 12 AG4/AG5: Lösch-/Verschiebe-Button in der Menüleiste des Bilddateifensters
     connect(m_filePanel, &FilePanelWidget::deleteSelectedRequested, this, [this] { deleteSelectedFiles(); });
     connect(m_filePanel, &FilePanelWidget::moveSelectedRequested, this, [this] { moveSelectedFiles(); });
-    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddateifenster
-    connect(m_filePanel, &FilePanelWidget::chooseWorkingDirRequested, this, [this] { chooseWorkingDirectory(); });
+    // Ergänzung 2026-12-29: Auswahl-Button im Bilddateifenster.
+    // Phase 17 AG9: Der Button wählt das ROOT-Verzeichnis (User-only, DirGuard).
+    connect(m_filePanel, &FilePanelWidget::chooseWorkingDirRequested, this, [this] { chooseRootDirectory(); });
+    // Phase 17 AG9: Doppelklick/Enter auf Verzeichniseintrag („.." oder Unterordner)
+    // wechselt das Arbeitsverzeichnis — nur innerhalb des Root (DirGuard, User).
+    connect(m_filePanel, &FilePanelWidget::dirSelected, this, [this](const QString &name) {
+        if (m_workingDir.isEmpty())
+            return;
+        const QString target = (name == QStringLiteral(".."))
+                                   ? QDir(m_workingDir).absoluteFilePath(QStringLiteral(".."))
+                                   : QDir(m_workingDir).absoluteFilePath(name);
+        setWorkingDirectory(target);
+    });
     // Ergänzung 2026-12-29: Kontextmenü — Einzeldatei unter dem Cursor löschen/verschieben
     connect(m_filePanel, &FilePanelWidget::deleteFileRequested, this, [this](const QString &name) { deleteSingleFile(name); });
     connect(m_filePanel, &FilePanelWidget::moveFileRequested, this, [this](const QString &name) { moveSingleFile(name); });
@@ -423,6 +464,7 @@ MainWindow::MainWindow(QWidget *parent)
     applyClippingToView(); // Phase 6 AG5: gespeicherte Clipping-Einstellungen anwenden
     applyInitialGeometry();
     updateHistogramBar();
+    applyDirDefaultAtStartup(); // Phase 17 AG9: Default-Verzeichnis (leer/„.“/Pfad) anwenden
 }
 
 void MainWindow::setupZoomLabel()
@@ -646,6 +688,31 @@ void MainWindow::setupMenuBar()
     widthRow->addWidget(m_filePanelWidthSpin);
     widthRow->addStretch(1);
     filePanelLayout->addLayout(widthRow);
+    // Phase 17 AG9: Default für Root-/Arbeitsverzeichnis beim Start —
+    // leer = keine Auswahl, „.“ = Verzeichnis der letzten Session, sonst direkter
+    // Pfad (persistiert dirguard/defaultDir; MCP ändert das nie, Kernprinzip 13).
+    auto *dirDefaultRow = new QHBoxLayout();
+    dirDefaultRow->setContentsMargins(0, 0, 0, 0);
+    dirDefaultRow->addWidget(new QLabel(tr("Standard-Verzeichnis"), filePanelRow));
+    m_dirDefaultEdit = new QLineEdit(filePanelRow);
+    m_dirDefaultEdit->setObjectName(QStringLiteral("dirDefaultEdit"));
+    m_dirDefaultEdit->setPlaceholderText(tr("leer = keine Auswahl, „.“ = letzte Session"));
+    {
+        QSettings settings;
+        m_dirDefaultEdit->setText(settings.value(QStringLiteral("dirguard/defaultDir"), QString()).toString());
+    }
+    dirDefaultRow->addWidget(m_dirDefaultEdit);
+    auto *browseBtn = new QPushButton(tr("…"), filePanelRow);
+    browseBtn->setObjectName(QStringLiteral("dirDefaultBrowse"));
+    connect(browseBtn, &QPushButton::clicked, this, [this] {
+        const QString dir = QFileDialog::getExistingDirectory(
+            this, tr("Standard-Verzeichnis wählen"), m_dirDefaultEdit->text().isEmpty() ? QDir::homePath()
+                                                                                      : m_dirDefaultEdit->text());
+        if (!dir.isEmpty())
+            m_dirDefaultEdit->setText(dir);
+    });
+    dirDefaultRow->addWidget(browseBtn);
+    filePanelLayout->addLayout(dirDefaultRow);
     auto *filePanelAction = new QWidgetAction(generalMenu);
     filePanelAction->setDefaultWidget(filePanelRow);
     filePanelAction->setStatusTip(tr("Bilddatei-Fenster rechts an/aus (Strg+F) + Breite in px"));
@@ -660,6 +727,11 @@ void MainWindow::setupMenuBar()
             [this](bool on) { setFilePanelVisible(on, /*persist=*/true); });
     connect(m_filePanelWidthSpin, &QSpinBox::valueChanged, this,
             [this](int px) { setFilePanelWidth(px, /*persist=*/true); });
+    // Phase 17 AG9: Default-Verzeichnis persistieren (User-Vorgabe; nie über MCP änderbar)
+    connect(m_dirDefaultEdit, &QLineEdit::editingFinished, this, [this] {
+        QSettings settings;
+        settings.setValue(QStringLiteral("dirguard/defaultDir"), m_dirDefaultEdit->text().trimmed());
+    });
     // Phase 15 AG3: Sektion „Debayer" in Einstellungen → Allgemein (nach „Bilddateien").
     // Checkbox Autodebayering an/aus (Default aus) + Dropdowns Pattern + Algorithmus,
     // persistiert via QSettings (debayer/enabled, debayer/pattern, debayer/algorithm).
@@ -1658,7 +1730,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QMainWindow::closeEvent(event);
 }
 
-bool MainWindow::openFile(const QString &path)
+bool MainWindow::openFile(const QString &path, bool fromMcp)
 {
     // AG5: Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes.
     if (hasUnsavedChanges(m_current.get())) {
@@ -1670,13 +1742,15 @@ bool MainWindow::openFile(const QString &path)
             return false;
     }
 
-    return loadFileUnchecked(path);
+    return loadFileUnchecked(path, fromMcp);
 }
 
 // Phase 15 (Grundsatzentscheidung 2026-12-29): Laden OHNE Dirty-Rückfrage —
 // intern für das Neuladen der Datei beim Debayer-Toggle (die Rückfrage auf
 // Verwerfen aller Änderungen erfolgt bereits in setDebayerActive).
-bool MainWindow::loadFileUnchecked(const QString &path)
+// Phase 17 AG9: fromMcp=true → dirguard/lastRoot wird NICHT geschrieben (MCP
+// darf nie QSettings ändern, Kernprinzip 13).
+bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp)
 {
     std::unique_ptr<ImageDocument> loaded;
     std::optional<SkyviewError> loadError;
@@ -1749,12 +1823,21 @@ bool MainWindow::loadFileUnchecked(const QString &path)
     updateDebayerButtonState(); // Phase 15 AG4: Debayer-Button ausgrauen, wenn nicht möglich
     updateWindowTitle();
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
-    // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel des Arbeitsverzeichnisses
-    // werden alle Markierungen in der Bilddateiliste demarkiert.
-    const QString newWorkingDir = QFileInfo(path).absolutePath();
-    if (m_filePanel && newWorkingDir != m_workingDir)
-        m_filePanel->clearSelection();
-    m_workingDir = newWorkingDir;
+    // Phase 17 AG9 (User-Entscheid 2026-12-30): Datei/Öffnen setzt Root- UND
+    // Arbeitsverzeichnis = Verzeichnis der geöffneten Datei (nur User, DirGuard).
+    // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel werden alle Markierungen demarkiert.
+    const QString newDir = QFileInfo(path).absolutePath();
+    const DirCheck rootChk = dirguard::checkSetRoot(Actor::User, newDir);
+    if (rootChk.ok) {
+        if (m_filePanel && newDir != m_workingDir)
+            m_filePanel->clearSelection();
+        m_rootDir = newDir;
+        m_workingDir = newDir;
+        if (!fromMcp) { // harte Regel: MCP ändert nie persistierte Einstellungen
+            QSettings settings;
+            settings.setValue(QStringLiteral("dirguard/lastRoot"), newDir);
+        }
+    }
     refreshFilePanel(); // Phase 12 AG6: Bilddatei-Fenster aktualisieren (Liste + Markierung)
     // 2026-12-29: Histogramm-Paint erst ab jetzt als „gezeichnet" werten (sonst würde ein
     // früheres Paint der Leiste mit altem Stand den Lade-Busy-Cursor vorzeitig beenden).
@@ -1846,34 +1929,116 @@ void MainWindow::refreshFilePanel()
     if (!m_filePanel)
         return;
     const QString current = m_current ? QFileInfo(m_current->sourcePath()).fileName() : QString();
+    // Phase 17 AG9: „.."-Eintrag nur anzeigen, wenn das Arbeitsverzeichnis NICHT
+    // das Root ist (im Root wird „.." nicht angezeigt).
+    const bool showUp = !m_rootDir.isEmpty() && !m_workingDir.isEmpty()
+                        && QDir(m_workingDir).canonicalPath() != QDir(m_rootDir).canonicalPath();
     // Dateien + Unterverzeichnisse des Arbeitsverzeichnisses anzeigen
-    m_filePanel->refresh(imageFilesInWorkingDir(), current, dirNamesInWorkingDir());
+    m_filePanel->refresh(imageFilesInWorkingDir(), current, dirNamesInWorkingDir(), showUp);
 }
 
-void MainWindow::chooseWorkingDirectory()
+void MainWindow::chooseRootDirectory()
 {
-    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddateifenster —
+    // Phase 17 AG9: Button im Bilddateifenster wählt das ROOT-Arbeitsverzeichnis
+    // (User-only, ersetzt den früheren Arbeitsverzeichnis-Dialog komplett) —
     // Ordner-Dialog (Directory-Modus; im Dialog kann per rechter Maustaste ein
-    // neues Verzeichnis angelegt werden), dann Arbeitsverzeichnis wechseln.
-    const QString startDir = m_workingDir.isEmpty() ? QDir::homePath() : m_workingDir;
-    const QString dir =
-        QFileDialog::getExistingDirectory(this, tr("Arbeitsverzeichnis wählen"), startDir);
-    if (dir.isEmpty() || dir == m_workingDir)
-        return; // abgebrochen oder unverändert: nichts tun
-    setWorkingDirectory(dir);
+    // neues Verzeichnis angelegt werden). Root wird gesetzt UND Arbeitsverzeichnis
+    // = Root; das MCP-Tool darf Root nie setzen (DirGuard::checkSetRoot).
+    const QString startDir = m_rootDir.isEmpty() ? (m_workingDir.isEmpty() ? QDir::homePath() : m_workingDir)
+                                                : m_rootDir;
+    // Phase 17 AG9 (Ergänzung): Bilddateien sollen im Auswahldialog SICHTBAR,
+    // aber deaktiviert (ausgegraut) sein. QFileDialog::ShowDirsOnly blendet die
+    // Dateien im Directory-Modus komplett aus (nicht ausgegraut) — daher ein
+    // Proxy-Modell, das Nicht-Verzeichnisse deaktiviert (verifiziert gegen Qt 6).
+    // Namensfilter: nur Bilddateien werden als deaktivierte Einträge gelistet.
+    QFileDialog dlg(this, tr("Root-Verzeichnis wählen"), startDir);
+    dlg.setObjectName(QStringLiteral("rootDirDialog"));
+    dlg.setFileMode(QFileDialog::Directory);
+    dlg.setOption(QFileDialog::DontUseNativeDialog, true); // nativ: keine Datei-Anzeige im Directory-Modus
+    dlg.setProxyModel(new GreyFilesProxyModel(&dlg));         // Dateien ausgegraut, Ordner wählbar
+    QStringList filters;
+    for (const QString &ext : ImageIO::supportedExtensions())
+        filters << QStringLiteral("*.") + ext;
+    dlg.setNameFilters(filters);
+    if (dlg.exec() != QDialog::Accepted)
+        return; // abgebrochen: nichts tun
+    const QString dir = dlg.selectedFiles().value(0, dlg.directory().absolutePath());
+    if (dir.isEmpty() || dir == m_rootDir)
+        return; // unverändert: nichts tun
+    setRootDirectory(dir);
+}
+
+void MainWindow::setRootDirectory(const QString &dir)
+{
+    // Phase 17 AG9: Root setzen — ausschließlich User (GUI), nie MCP.
+    // Zentrale Prüfung über DirGuard; bei Erfolg Root = Arbeitsverzeichnis.
+    const DirCheck chk = dirguard::checkSetRoot(Actor::User, dir);
+    if (!chk.ok)
+        return;
+    if (m_filePanel && dir != m_workingDir)
+        m_filePanel->clearSelection();
+    m_rootDir = dir;
+    m_workingDir = dir;
+    {
+        QSettings settings; // User-Vorgabe: letzte Session persistieren ("."-Default)
+        settings.setValue(QStringLiteral("dirguard/lastRoot"), dir);
+    }
+    refreshFilePanel();
 }
 
 void MainWindow::setWorkingDirectory(const QString &dir)
 {
-    // Arbeitsverzeichnis wechseln: alle Markierungen in der Bilddateiliste
-    // demarkieren (Ergänzung 2026-12-29) und Liste des neuen Verzeichnisses laden.
-    // Das aktuell angezeigte Bild bleibt geladen.
+    // Arbeitsverzeichnis wechseln (User, z. B. Doppelklick/„.." im Bilddateifenster):
+    // alle Markierungen demarkieren und Liste des neuen Verzeichnisses laden.
+    // Regel (DirGuard): Ziel muss gleich oder unterhalb des Root liegen.
+    // Bootstrap: ohne Root wird das erste Verzeichnis Root (wie Datei → Öffnen).
     if (dir == m_workingDir)
         return;
+    if (m_rootDir.isEmpty()) {
+        setRootDirectory(dir);
+        return;
+    }
+    const DirCheck chk = dirguard::checkSetWorkingDir(Actor::User, m_rootDir, dir);
+    if (!chk.ok)
+        return; // außerhalb des Root → abgelehnt
     if (m_filePanel)
         m_filePanel->clearSelection();
-    m_workingDir = dir;
+    m_workingDir = chk.canonicalPath;
     refreshFilePanel();
+}
+
+bool MainWindow::setWorkingDirectoryMcp(const QString &relPath)
+{
+    // Phase 17 AG9: MCP-Tool skyview_set_working_dir — nur relativer Pfad, aufgelöst
+    // gegen das Arbeitsverzeichnis; Ziel muss innerhalb des Root liegen (DirGuard).
+    // Root selbst darf per MCP nie gesetzt werden (kein eigener Root-Pfad hier).
+    const DirCheck chk = dirguard::checkPathAccess(Actor::Mcp, m_rootDir, m_workingDir, relPath);
+    if (!chk.ok)
+        return false;
+    const DirCheck wd = dirguard::checkSetWorkingDir(Actor::Mcp, m_rootDir, chk.canonicalPath);
+    if (!wd.ok)
+        return false;
+    if (m_filePanel)
+        m_filePanel->clearSelection();
+    m_workingDir = wd.canonicalPath;
+    refreshFilePanel();
+    return true;
+}
+
+void MainWindow::applyDirDefaultAtStartup()
+{
+    // Phase 17 AG9: persistiertes Default-Feld (Einstellungen → Allgemein →
+    // Bilddateien, dirguard/defaultDir): leer = keine Auswahl, "." = Verzeichnis
+    // der letzten Session (dirguard/lastRoot), sonst direkter Pfad.
+    QSettings settings;
+    const QString def = settings.value(QStringLiteral("dirguard/defaultDir"), QString()).toString();
+    QString dir;
+    if (def == QLatin1String("."))
+        dir = settings.value(QStringLiteral("dirguard/lastRoot"), QString()).toString();
+    else if (!def.isEmpty())
+        dir = def;
+    if (!dir.isEmpty())
+        setRootDirectory(dir);
 }
 
 void MainWindow::deleteSingleFile(const QString &fileName)
@@ -2755,6 +2920,16 @@ bool MainWindow::saveAs()
         this, tr("Bilddatei speichern"), m_workingDir, ImageIO::loadFilter());
     if (path.isEmpty())
         return false;
+    // Phase 17 AG9: User-„Speichern unter" außerhalb des Root ablehnen
+    // (zentrale Prüfung über DirGuard::checkSaveTarget — Root wechselt nie „heimlich").
+    {
+        const DirCheck saveChk = dirguard::checkSaveTarget(m_rootDir, path);
+        if (!saveChk.ok) {
+            ErrorDialog::show(this, SkyviewError(QStringLiteral("MainWindow::saveAs"),
+                tr("Speichern außerhalb des Root-Arbeitsverzeichnisses ist nicht erlaubt: %1").arg(path)));
+            return false;
+        }
+    }
     // Phase 10 AG11 (User-Entscheid 2026-12-24): „Speichern unter…" — wahlfreies
     // Dateiformat (über den Dialog-Filter) + wählbares Pixelformat, soweit das
     // Format es unterstützt; Default = Einlese-Pixelformat. Bei nur einem

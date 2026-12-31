@@ -196,6 +196,25 @@ std::vector<ToolDef> toolDefinitions()
          objectSchema({{"path", {{"type", "string"}, {"description", "Zieldatei, relativ zum Arbeitsverzeichnis"}}},
                         {"link", {{"type", "string"}, {"description", "Link-Pfad, relativ unterhalb des Arbeitsverzeichnisses"}}}},
                        {"path", "link"})},
+        // ---- Phase 17 AG9: Root-Arbeitsverzeichnis ----
+        {QStringLiteral("skyview_set_working_dir"),
+         QStringLiteral("Arbeitsverzeichnis wechseln"),
+         QStringLiteral("Set working directory"),
+         QStringLiteral("Wechselt das Arbeitsverzeichnis — nur relativer Pfad, aufgelöst gegen das aktuelle Arbeitsverzeichnis; das Ziel muss innerhalb des Root-Arbeitsverzeichnisses liegen (gleich oder darunter, „..“ nur bis zur Root-Grenze). Das Root selbst kann per MCP nie gesetzt werden."),
+         QStringLiteral("Changes the working directory — only a relative path resolved against the current working directory; the target must lie inside the root working directory (equal or below; „..“ only up to the root boundary). The root itself can never be set via MCP."),
+         objectSchema({{"path", {{"type", "string"}, {"description", "Relativer Pfad innerhalb des Root-Arbeitsverzeichnisses (z. B. „sub“ oder „..“)"}}}}, {"path"})},
+        {QStringLiteral("skyview_get_working_dir"),
+         QStringLiteral("Arbeitsverzeichnis lesen"),
+         QStringLiteral("Read working directory"),
+         QStringLiteral("Liest das aktuelle Arbeitsverzeichnis (kanonischer absoluter Pfad; leer, wenn keines gesetzt)."),
+         QStringLiteral("Reads the current working directory (canonical absolute path; empty if none is set)."),
+         objectSchema({}, {})},
+        {QStringLiteral("skyview_get_root_dir"),
+         QStringLiteral("Root-Arbeitsverzeichnis lesen"),
+         QStringLiteral("Read root working directory"),
+         QStringLiteral("Liest das Root-Arbeitsverzeichnis (kanonischer absoluter Pfad; leer, wenn keines gesetzt). Das Root wird ausschließlich per GUI durch den User gesetzt, nie per MCP."),
+         QStringLiteral("Reads the root working directory (canonical absolute path; empty if none is set). The root is only ever set by the user via the GUI, never via MCP."),
+         objectSchema({}, {})},
     };
 }
 

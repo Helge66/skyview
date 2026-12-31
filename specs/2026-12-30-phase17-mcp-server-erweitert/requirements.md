@@ -35,11 +35,30 @@ Erweiterung der MCP-Schnittstelle aus Phase 16 (`src/mcp/`, 7 Tools) um:
    2026-12-30 (3.): bestätigt — nur innerhalb des Arbeitsverzeichnisbaums.**
 9. **Einzeldatei innerhalb des Arbeitsverzeichnisbaums:** verschieben,
    löschen, Softlink erstellen.
+10. **Root-Arbeitsverzeichnis (User-Entscheid 2026-12-30, Phase 17 AG9):**
+    Zweistufiges Verzeichnismodell — Root-Arbeitsverzeichnis (nur per GUI
+    setzbar: Button „Root-Verzeichnis wählen" im Bilddateifenster oder Menü
+    Datei → Öffnen; Verzeichnis der geöffneten Datei wird Root **und**
+    Arbeitsverzeichnis) und Arbeitsverzeichnis (gleich oder unterhalb Root;
+    wechselbar durch User per Doppelklick/„.." im Bilddateifenster **und**
+    per neuem MCP-Tool `skyview_set_working_dir`; „.." wird im Root nicht
+    angezeigt). Alle Datei-/Verzeichniszugriffe laufen über eine zentrale
+    Prüffunktion mit Actor-Parameter (`User`/`Mcp`, `DirGuard` — Nachfolger
+    von `McpPathGuard`): MCP-Dateioperationen nur innerhalb des Root-Baums
+    (Pfade relativ zum Arbeitsverzeichnis, kanonisches Ergebnis innerhalb
+    Root); MCP darf Root nie setzen. Neues Info-Tool-Paar
+    `skyview_get_working_dir` / `skyview_get_root_dir`. Default-Feld unter
+    Einstellungen → Allgemein → Bilddateien (persistiert): ` leer` = keine
+    Auswahl, `.` = Verzeichnis der letzten Session, sonst direkter Pfad.
+    Root extern gelöscht/umbenannt → Root und Arbeitsverzeichnis leer.
 
-## Harte Regeln (unverändert aus Phase 16, Kernprinzip 13 mission.md)
+## Harte Regeln (aus Phase 16 + Erweiterung Phase 17 AG9, Kernprinzip 13 mission.md)
 
-- Nur relative Pfade innerhalb/unterhalb des Arbeitsverzeichnisses
-  (`McpPathGuard`); Symlink-Ziele müssen ebenfalls innerhalb auflösen.
+- Nur relative Pfade innerhalb/unterhalb des Arbeitsverzeichnisses, deren
+  kanonisches Ergebnis innerhalb des **Root-Arbeitsverzeichnisses** liegt
+  (`DirGuard`); Symlink-Ziele müssen ebenfalls innerhalb des Root auflösen.
+- Das **Root-Arbeitsverzeichnis darf nur der User per GUI setzen** — nie
+  per MCP-Tool; `skyview_set_working_dir` darf nur innerhalb des Root wechseln.
 - Nie überschreiben (auch nicht bei Verschieben/Kopieren/Symlink auf
   existierendes Ziel → isError; nie GUI-Rückfrage aus MCP heraus).
 - Nie persistierte Einstellungen (QSettings) ändern.

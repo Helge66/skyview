@@ -826,7 +826,7 @@ ohne Freigabe.**
   User-Entscheids (Rückfrage-Regel, Datum im Spec) und wird automatisch in den
   MCP-Server eingepflegt (jede neue Phase liefert ihre MCP-Tools gleich mit).
 
-## Phase 17 (Release 0.17.0) — MCP Server erweitert
+## Phase 17 (Release 0.17.0) — MCP Server erweitert ✅ abgeschlossen 2026-12-30
 
 **User-Entscheid 2026-12-30 (2.):** Neue Phase 17 „MCP Server erweitert"; alle
 bisherigen Phasen ab Phase 17 rücken um 1 nach hinten (Sternenerkennung 18,
@@ -887,6 +887,18 @@ Aufrufe asynchron auf den GUI-Thread delegiert.
   `_delete` / `_symlink` (Markierungsmenge), `skyview_file_move` / `_delete` /
   `_symlink` (Einzeldatei). Detail-Spec (Parameter, Fehlerfälle, GUI-Rückfragen bei
   Dirty/Löschen) vor Umsetzung anlegen.
+
+**Abschluss 2026-12-30 (Branch `feature/2026-12-30-phase17-mcp-server-erweitert`,
+Spec: `specs/2026-12-30-phase17-mcp-server-erweitert/`):** umgesetzt als AG1–AG9 —
+MTF-Tools inkl. MTF-Session (`skyview_mtf_get/_set/_apply/_ok/_cancel`), Lese-Tools
+(`skyview_fs_list/_tree/_mark`), Verzeichnis-Tools (`_mkdir/_rmdir`),
+Dateioperationen (`skyview_fs_move/_copy/_delete/_symlink`,
+`skyview_file_move/_delete/_symlink`) und **AG9 Root-Arbeitsverzeichnis**
+(`DirGuard` mit Actor User/MCP, 3 neue Tools `skyview_set_working_dir`/
+`_get_working_dir`/`_get_root_dir`, gesamt 24 Tools; GUI: Root-Button,
+Doppelklick-Navigation, „..“ außerhalb Root). Build grün, CTest 13/13 PASS
+(tst_mcpserver 23/23). Windows-CI-Fix: MSVC-C2139 bei `QCOMPARE` mit
+nlohmann::json umgangen (explizite `.get<T>()`-Konvertierung im Test).
 
 ## Phase 18 — Sternenerkennung (Star Detection)
 

@@ -26,17 +26,19 @@ FilePanelWidget::FilePanelWidget(QWidget *parent)
     layout->setSpacing(0);
 
     // Phase 12 AG2: eigene Menüleiste des Bilddateifensters. Reihenfolge der
-    // Buttons (Ergänzung 2026-12-29): 1. Arbeitsverzeichnis wählen (Ordner-Icon),
+    // Buttons (Ergänzung 2026-12-29): 1. Verzeichnis wählen (Ordner-Icon),
     // 2. Verschieben (Verschiebe-Icon), 3. Löschen (Lösch-Icon).
+    // Phase 17 AG9: Button 1 wählt das ROOT-Arbeitsverzeichnis (User-only) —
+    // das Arbeitsverzeichnis wechselt per Doppelklick/Enter auf Ordner/„..".
     m_toolBar = new QToolBar(this);
     m_toolBar->setObjectName(QStringLiteral("filePanelToolBar"));
     m_toolBar->setMovable(false);
     m_toolBar->setFloatable(false);
     m_toolBar->setIconSize(QSize(16, 16));
     m_chooseDirAction = m_toolBar->addAction(style()->standardIcon(QStyle::SP_DirOpenIcon),
-                                              tr("Arbeitsverzeichnis wählen"));
+                                              tr("Root-Verzeichnis wählen"));
     m_chooseDirAction->setObjectName(QStringLiteral("chooseWorkingDirAction"));
-    m_chooseDirAction->setToolTip(tr("Arbeitsverzeichnis wählen (Ordner des Bilddateifensters)"));
+    m_chooseDirAction->setToolTip(tr("Root-Verzeichnis wählen (nur durch User; Arbeitsverzeichnis wechselt per Doppelklick im Panel)"));
     m_moveAction = m_toolBar->addAction(style()->standardIcon(QStyle::SP_ArrowForward),
                                        tr("Markierte Dateien verschieben"));
     m_moveAction->setObjectName(QStringLiteral("moveSelectedAction"));
@@ -85,6 +87,13 @@ FilePanelWidget::FilePanelWidget(QWidget *parent)
             emit fileSelected(name);
         }
     });
+    // Phase 17 AG9: Doppelklick/Enter (itemActivated) auf Verzeichniseintrag
+    // wechselt das Arbeitsverzeichnis — „..“ eine Ebene höher, Ordner hinein.
+    connect(m_tree, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem *item, int) {
+        if (!item || !isDirEntry(item))
+            return;
+        emit dirSelected(item->data(0, Qt::UserRole).toString());
+    });
     // Ergänzung 2026-12-29: Kontextmenü per rechter Maustaste über der Liste
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_tree, &QTreeWidget::customContextMenuRequested, this, &FilePanelWidget::showContextMenu);
@@ -95,6 +104,12 @@ FilePanelWidget::FilePanelWidget(QWidget *parent)
 bool FilePanelWidget::isDirEntry(const QTreeWidgetItem *item)
 {
     return item && item->data(0, IsDirRole).toBool();
+}
+
+bool FilePanelWidget::isUpEntry(const QTreeWidgetItem *item)
+{
+    // Phase 17 AG9: „..“-Eintrag (nur sichtbar, wenn Arbeitsverzeichnis ≠ Root).
+    return item && item->data(0, IsUpRole).toBool();
 }
 
 bool FilePanelWidget::eventFilter(QObject *watched, QEvent *event)
@@ -190,12 +205,23 @@ void FilePanelWidget::showContextMenu(const QPoint &pos)
 }
 
 void FilePanelWidget::refresh(const QStringList &fileNames, const QString &currentFileName,
-                              const QStringList &dirNames)
+                              const QStringList &dirNames, bool showUpEntry)
 {
     // Markierung und Signale beim Neuaufbau unterdrücken
     const QSignalBlocker blocker(m_tree);
     m_tree->clear();
     m_currentFile = currentFileName;
+    // Phase 17 AG9: „.."-Eintrag ganz oben, nur wenn das Arbeitsverzeichnis nicht
+    // das Root ist (im Root wird „.." nicht angezeigt).
+    if (showUpEntry) {
+        auto *up = new QTreeWidgetItem({ QStringLiteral(".."), tr("Ordner") });
+        up->setData(0, Qt::UserRole, QStringLiteral(".."));
+        up->setData(0, IsDirRole, true);
+        up->setData(0, IsUpRole, true);
+        up->setIcon(0, style()->standardIcon(QStyle::SP_FileDialogToParent));
+        up->setToolTip(0, tr("Eine Ebene höher (nur innerhalb des Root-Verzeichnisses)"));
+        m_tree->addTopLevelItem(up);
+    }
     QTreeWidgetItem *currentItem = nullptr;
     for (const QString &name : fileNames) {
         const QString suffix = QFileInfo(name).suffix().toUpper();

@@ -19,6 +19,14 @@ Plattformen), `specs/mission.md` Kernprinzip 13, `specs/tech-stack.md`
      abgelehnt; Windows: Symlink ohne Rechte → isError mit Meldung.
    - AG6: QSettings-Snapshot über alle neuen Tools unverändert;
      Arbeitsverzeichnis unverändert.
+   - AG9: Root-Arbeitsverzeichnis — `DirGuard` je Actor: Root setzen nur
+     User (MCP → abgelehnt); `skyview_set_working_dir` innerhalb Root ok,
+     oberhalb Root / absolut / `..` über Root hinaus → isError; MCP-Datei-
+     operationen außerhalb Root → abgelehnt; User „Speichern unter"
+     außerhalb Root → abgelehnt; Datei/Öffnen setzt Root = Arbeitsverzeichnis;
+     „.." im Root nicht angezeigt, in Unterverzeichnissen vorhanden und
+     navigiert eine Ebene hoch; Default-Feld (leer/`.`/Pfad) persistiert
+     korrekt; QSettings-Snapshot über alle Tools unverändert.
    - MCP-Protokoll-Ebene: `tools/list` zeigt alle neuen Tools mit de/en
      Titel/Beschreibung + JSON-Schema.
 3. **Live-Test gegen laufende Instanz** (wie Phase 16 AG9): MCP-Client per
@@ -40,3 +48,15 @@ Plattformen), `specs/mission.md` Kernprinzip 13, `specs/tech-stack.md`
 - CTest 100 % grün (inkl. erweitertem tst_mcpserver), CI grün.
 - Alle harten Regeln (mission.md Kernprinzip 13) per Test nachgewiesen.
 - Doku (`manual.md`, CHANGELOG 0.17.0) konsistent mit `tools/list`.
+
+## Abschluss 2026-12-30 — Phase 17 ✅ abgeschlossen
+
+- **Build:** `build-mcp` grün (Linux). **CTest 13/13 PASS** (tst_mcpserver 23/23
+  inkl. AG9 `ag17Ag9RootWorkingDir`; tst_filepanel 20/20 inkl.
+  `ag9DirActivatedNavigates`; tst_mainwindow 30/30).
+- **CI Windows:** MSVC C2139 (`tagMSG` vs. nlohmann::json in `QTest::qCompare`)
+  behoben durch explizite `.get<T>()`-Konvertierung aller json-QCOMPAREs in
+  `tests/tst_mcpserver.cpp`.
+- **AG1–AG9 umgesetzt** (siehe plan.md Ist-Stand); 24 MCP-Tools gesamt.
+- **Manuell offen (User, AG8):** VS-Code-AI-Console gegen laufende Instanz
+  durchspielen + QSettings-Datei vorher/nachher vergleichen.

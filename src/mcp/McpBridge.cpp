@@ -5,7 +5,7 @@
 // QSettings::setValue-Aufruf.
 #include "McpBridge.h"
 #include "MainWindow.h"
-#include "McpPathGuard.h"
+#include "DirGuard.h" // Phase 17 AG9: zentrale Root-/Arbeitsverzeichnis-Prüfung (ersetzt McpPathGuard-Aufrufe)
 #include "OriginalDocument.h"
 
 #include <QBuffer>
@@ -44,6 +44,18 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
     auto err = [&result](const QString &msg) {
         result.content = {mcp::TextContent{.text = msg.toStdString()}};
         result.is_error = true;
+    };
+
+    // Phase 17 AG9: zentrale Pfad-Prüfung über DirGuard (Actor::Mcp) — relative Pfade
+    // ab Arbeitsverzeichnis, kanonisches Ergebnis muss innerhalb des Root liegen.
+    auto resolveMcp = [this](const QString &rel, QString *absOut) {
+        const DirCheck chk = dirguard::checkPathAccess(Actor::Mcp, m_window->rootDirectory(),
+                                                       m_window->workingDirectory(), rel);
+        if (!chk.ok)
+            return false;
+        if (absOut)
+            *absOut = chk.canonicalPath;
+        return true;
     };
 
     // Toggle-Semantik (User-Entscheid 2026-12-30): ohne „on“ wird der aktuelle
@@ -156,11 +168,11 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         // Phase 16 AG5: Einlesen — nur relativer Pfad innerhalb des Arbeitsverzeichnisses.
         const QString rel = QString::fromStdString(args.value("path", std::string()));
         QString abs;
-        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (!QFileInfo::exists(abs))
             err(QStringLiteral("Datei nicht gefunden: %1").arg(rel));
-        else if (!m_window->openFile(abs)) // Dirty-Rückfrage bleibt GUI-seitig
+        else if (!m_window->openFile(abs, /*fromMcp=*/true)) // Dirty-Rückfrage bleibt GUI-seitig; kein QSettings-Schreibzugriff
             err(QStringLiteral("Öffnen fehlgeschlagen: %1").arg(rel));
         else {
             nlohmann::json p;
@@ -175,8 +187,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         // Phase 16 AG5: „Speichern unter“ — nie überschreiben, nie Quelldatei, nie außerhalb.
         const QString rel = QString::fromStdString(args.value("path", std::string()));
         QString abs;
-        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (!m_window->document())
             err(QStringLiteral("Kein Bild geladen — Speichern nicht möglich."));
         else if (QFileInfo::exists(abs))
@@ -283,8 +295,11 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         }
     } else if (toolName == QStringLiteral("skyview_fs_list")) {
         // Phase 17 AG2: Bilddateiliste des Arbeitsverzeichnisses (Nur-Lesezugriff).
+        // Phase 17 AG9: ohne Root-Arbeitsverzeichnis ist kein dateibezogener Zugriff möglich.
         const QString wd = m_window->workingDirectory();
-        if (wd.isEmpty()) {
+        if (m_window->rootDirectory().isEmpty()) {
+            err(QStringLiteral("Kein Root-Arbeitsverzeichnis gesetzt."));
+        } else if (wd.isEmpty()) {
             err(QStringLiteral("Kein Arbeitsverzeichnis gesetzt."));
         } else {
             const QStringList selected = m_window->filePanelSelectedMcp();
@@ -311,10 +326,12 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         const QString rel = QString::fromStdString(args.value("path", std::string(".")));
         const bool recursive = args.value("recursive", false);
         QString abs;
-        if (wd.isEmpty())
+        if (m_window->rootDirectory().isEmpty())
+            err(QStringLiteral("Kein Root-Arbeitsverzeichnis gesetzt."));
+        else if (wd.isEmpty())
             err(QStringLiteral("Kein Arbeitsverzeichnis gesetzt."));
-        else if (!mcppathguard::resolveWithin(wd, rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        else if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (!QFileInfo::exists(abs) || !QDir(abs).exists())
             err(QStringLiteral("Verzeichnis nicht gefunden: %1").arg(rel));
         else {
@@ -379,8 +396,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         // Phase 17 AG3: Unterverzeichnis anlegen (existiert bereits → Fehler).
         const QString rel = QString::fromStdString(args.value("path", std::string()));
         QString abs;
-        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (QFileInfo::exists(abs))
             err(QStringLiteral("Existiert bereits — Überschreiben/Anlegen über existentem Pfad nicht erlaubt: %1").arg(rel));
         else if (!QDir().mkpath(abs))
@@ -397,8 +414,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         // Phase 17 AG3: Verzeichnis löschen — nur wenn leer (kein rekursives Löschen).
         const QString rel = QString::fromStdString(args.value("path", std::string()));
         QString abs;
-        if (!mcppathguard::resolveWithin(m_window->workingDirectory(), rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (abs == QDir(m_window->workingDirectory()).canonicalPath())
             err(QStringLiteral("Das Arbeitsverzeichnis selbst darf nicht gelöscht werden."));
         else if (!QDir(abs).exists())
@@ -426,8 +443,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         QString destAbs;
         if (filesJson.empty()) {
             err(QStringLiteral("„files“ fehlt oder ist leer."));
-        } else if (needDest && !mcppathguard::resolveWithin(wd, destRel, &destAbs)) {
-            err(QStringLiteral("Abgelehnt: Ziel liegt außerhalb des Arbeitsverzeichnisses: %1").arg(destRel));
+        } else if (needDest && !resolveMcp(destRel, &destAbs)) {
+            err(QStringLiteral("Abgelehnt: Ziel liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(destRel));
         } else if (needDest && !QDir(destAbs).exists()) {
             err(QStringLiteral("Zielverzeichnis nicht gefunden: %1").arg(destRel));
         } else {
@@ -440,8 +457,8 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 }
                 const QString rel = QString::fromStdString(fj.get<std::string>());
                 QString abs;
-                if (!mcppathguard::resolveWithin(wd, rel, &abs)) {
-                    failed.push_back({{"path", rel.toStdString()}, {"error", "außerhalb des Arbeitsverzeichnisses"}});
+                if (!resolveMcp(rel, &abs)) {
+                    failed.push_back({{"path", rel.toStdString()}, {"error", "außerhalb des Root-Arbeitsverzeichnisses"}});
                     continue;
                 }
                 if (!QFileInfo::exists(abs)) {
@@ -504,16 +521,16 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         const QString destRel = QString::fromStdString(args.value("dest", std::string()));
         const QString linkRel = QString::fromStdString(args.value("link", std::string()));
         QString abs, destAbs, linkAbs;
-        if (!mcppathguard::resolveWithin(wd, rel, &abs))
-            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(rel));
+        if (!resolveMcp(rel, &abs))
+            err(QStringLiteral("Abgelehnt: Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(rel));
         else if (!QFileInfo::exists(abs))
             err(QStringLiteral("Datei nicht gefunden: %1").arg(rel));
         else if (toolName == QStringLiteral("skyview_file_move")
-                 && (!mcppathguard::resolveWithin(wd, destRel, &destAbs) || !QDir(destAbs).exists()))
+                 && (!resolveMcp(destRel, &destAbs) || !QDir(destAbs).exists()))
             err(QStringLiteral("Ungültiges Zielverzeichnis: %1").arg(destRel));
         else if (toolName == QStringLiteral("skyview_file_symlink")
-                 && !mcppathguard::resolveWithin(wd, linkRel, &linkAbs))
-            err(QStringLiteral("Abgelehnt: Link-Pfad liegt außerhalb des Arbeitsverzeichnisses: %1").arg(linkRel));
+                 && !resolveMcp(linkRel, &linkAbs))
+            err(QStringLiteral("Abgelehnt: Link-Pfad liegt außerhalb des Root-Arbeitsverzeichnisses: %1").arg(linkRel));
         else {
             bool okOp = false;
             QString errMsg;
@@ -550,6 +567,33 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
                 m_window->refreshFilePanel(); // Bilddateifenster nach Einzeldatei-Operation aktualisieren
             }
         }
+    } else if (toolName == QStringLiteral("skyview_set_working_dir")) {
+        // Phase 17 AG9: Arbeitsverzeichnis wechseln — nur stumpf innerhalb des
+        // Root (DirGuard); das Root selbst kann per MCP nie gesetzt werden.
+        const QString rel = QString::fromStdString(args.value("path", std::string()));
+        if (m_window->rootDirectory().isEmpty()) {
+            err(QStringLiteral("Kein Root-Arbeitsverzeichnis gesetzt."));
+        } else if (!m_window->setWorkingDirectoryMcp(rel)) {
+            err(QStringLiteral("Abgelehnt: Ziel liegt nicht innerhalb des Root-Arbeitsverzeichnisses (oder ist kein Verzeichnis): %1").arg(rel));
+        } else {
+            nlohmann::json r;
+            r["tool"] = "skyview_set_working_dir";
+            r["path"] = rel.toStdString();
+            r["workingDir"] = m_window->workingDirectory().toStdString();
+            ok(r);
+        }
+    } else if (toolName == QStringLiteral("skyview_get_working_dir")) {
+        // Phase 17 AG9: Transparenz — aktuelles Arbeitsverzeichnis lesen.
+        nlohmann::json r;
+        r["tool"] = "skyview_get_working_dir";
+        r["workingDir"] = QDir(m_window->workingDirectory()).canonicalPath().toStdString();
+        ok(r);
+    } else if (toolName == QStringLiteral("skyview_get_root_dir")) {
+        // Phase 17 AG9: Transparenz — Root-Arbeitsverzeichnis lesen (nur User setzt es).
+        nlohmann::json r;
+        r["tool"] = "skyview_get_root_dir";
+        r["rootDir"] = QDir(m_window->rootDirectory()).canonicalPath().toStdString();
+        ok(r);
     } else {
         err(QStringLiteral("Unbekanntes Tool: %1").arg(toolName));
     }

@@ -212,7 +212,30 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
     MCP-Server darf **nur innerhalb und unterhalb des Arbeitsverzeichnisses**
     arbeiten und **nie das Arbeitsverzeichnis selbst wählen** — die Wahl des
     Arbeitsverzeichnisses obliegt ausschließlich dem User (GUI). Die Funktion ist
-    in `manual.md` dokumentiert (inkl. Bedienbeispiel). **Absolute Sperre:**
+    in `manual.md` dokumentiert (inkl. Bedienbeispiel).
+    **Root-Arbeitsverzeichnis-Regel (User-Entscheid 2026-12-30, Phase 17):**
+    Es gibt zwei Verzeichnisebenen — das **Root-Arbeitsverzeichnis** (höchstes
+    wählbares Verzeichnis) und das **Arbeitsverzeichnis** (gleich oder ein
+    Unterverzeichnis des Root). Das Root-Arbeitsverzeichnis wird
+    **ausschließlich durch User-Auswahl an der Oberfläche** gesetzt: Button
+    **„Root-Verzeichnis wählen"** im Bilddateifenster (ersetzt den früheren
+    Arbeitsverzeichnis-Dialog) oder **Menü Datei → Öffnen** (Verzeichnis der
+    geöffneten Bilddatei wird Root **und** Arbeitsverzeichnis). Das MCP-Tool
+    darf das Root **niemals** wählen. Das Arbeitsverzeichnis darf durch User
+    (Doppelklick auf Verzeichniseintrag bzw. „.." im Bilddateifenster) und MCP
+    gewechselt werden, aber nur **gleich oder unterhalb des Root**; im Root
+    wird kein „.." angezeigt. Alle Datei-/Verzeichniszugriffe laufen über
+    **eine zentrale Prüffunktion mit Actor-Parameter (`User`/`Mcp`)**
+    (`DirGuard`, Nachfolger von `McpPathGuard`): MCP-Dateioperationen
+    (Einlesen, Speichern, Speichern unter, Einzel-/Mehrfachdateioperationen)
+    dürfen nur innerhalb des Root-Baums arbeiten (Pfade relativ zum
+    Arbeitsverzeichnis, kanonisches Ergebnis innerhalb Root); User-Zugriffe
+    über GUI-Dialoge sind frei, Datei/Öffnen setzt dabei Root neu, Speichern
+    unter außerhalb des Root wird abgelehnt. Default für Root und
+    Arbeitsverzeichnis: persistiertes Feld unter **Einstellungen →
+    Allgemein → Bilddateien** (` leer` = keine Auswahl, `.` = Verzeichnis
+    der letzten Session, sonst direkter Pfad). Wird das Root extern
+    gelöscht/umbenannt, sind Root und Arbeitsverzeichnis leer. **Absolute Sperre:**
     Der MCP-Server darf **niemals persistierte Einstellungen (QSettings) ändern** —
     ausschließlich nicht-persistierende Zustände und Lesezugriffe (technisch
     abgesichert und per Unit-Test verifiziert). **Transparenz:** Die Schnittstelle

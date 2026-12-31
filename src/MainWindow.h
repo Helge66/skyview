@@ -21,6 +21,7 @@ class QCheckBox;
 class QComboBox;
 class QMenu;
 class QDoubleSpinBox;
+class QLineEdit;
 class QLabel;
 class QPushButton;
 class QScrollArea;
@@ -46,7 +47,9 @@ public:
     // Lädt eine Bilddatei über die Dateizugriff-Schnittstelle.
     // Bei Fehler erscheint der Klartext-Fehlerdialog (AG1); Rückgabe false.
     // Ist das aktuelle Bild dirty, wird vorher bestätigungspflichtig gefragt (AG5).
-    bool openFile(const QString &path);
+    // Phase 17 AG9: fromMcp=true (nur MCP-Tool skyview_open_image) — dann wird
+    // dirguard/lastRoot NICHT persistiert (harte Regel: MCP ändert nie QSettings).
+    bool openFile(const QString &path, bool fromMcp = false);
 
     // Speichert das aktuelle Bild (AG3/AG6). saveTo(path) mit Überschreib-Rückfrage.
     // Phase 10 AG11: pixelFormat = Ziel-Pixelformat (Default Source = Einlese-Pixelformat).
@@ -56,6 +59,13 @@ public:
 
     // Arbeitsverzeichnis (AG4): Verzeichnis der zuletzt geöffneten Datei.
     QString workingDirectory() const { return m_workingDir; }
+    // Phase 17 AG9: Root-Arbeitsverzeichnis — nur per GUI durch den User setzbar
+    // (Button „Root-Verzeichnis wählen" / Datei → Öffnen), nie per MCP (DirGuard).
+    QString rootDirectory() const { return m_rootDir; }
+    QString rootDirectoryMcp() const { return m_rootDir; }   // Phase 17 AG9: Lesezugriff für skyview_get_root_dir
+    void setRootDirectory(const QString &dir);             // User-only (DirGuard::checkSetRoot); setzt Root UND Arbeitsverzeichnis
+    void chooseRootDirectory();                              // Ordner-Dialog „Root-Verzeichnis wählen" (ersetzt den früheren Arbeitsverzeichnis-Dialog)
+    bool setWorkingDirectoryMcp(const QString &relPath);     // Phase 17 AG9: MCP-Tool skyview_set_working_dir (nur innerhalb Root)
 
     // Formatfilter des Öffnen-Dialogs: unterstützte Bildformate (Extension),
     // während der Auswahl auf alle Formate (*) umstellbar (mission.md Kernprinzip 4).
@@ -118,7 +128,7 @@ public:
     bool debayerAsk() const { return m_debayerAsk; }         // für Tests
     void updateDebayerButtonState();                         // ausgrauen, wenn kein Debayering möglich oder Manipulation läuft
     BayerPattern effectiveDebayerPattern() const;            // Auto→Metadaten, manuell überschreibt
-    bool loadFileUnchecked(const QString &path);             // Laden ohne Dirty-Rückfrage (intern für Debayer-Neuladen)
+    bool loadFileUnchecked(const QString &path, bool fromMcp = false); // Laden ohne Dirty-Rückfrage (intern für Debayer-Neuladen; fromMcp: kein QSettings-Schreibzugriff)
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts (Einstellungen → Allgemein,
     // Toolbar-Toggle, Strg+F); Default aus, persistiert via QSettings filepanel/visible.
     void setFilePanelVisible(bool on, bool persist = true);
@@ -130,9 +140,11 @@ public:
     void toggleCurrentFileSelected(); // Strg+M: Markierung des Dateinamens unter dem Listen-Marker toggeln (Korrektur 2026-12-29)
     void deleteSelectedFiles(); // Entf / Lösch-Button: markierte Dateien nach Rückfrage löschen (AG4)
     void moveSelectedFiles();   // Strg+V / Verschiebe-Button: markierte Dateien in Zielordner verschieben (AG5)
-    // Ergänzung 2026-12-29: Arbeitsverzeichnis-Auswahl-Button im Bilddatei-Fenster
-    void chooseWorkingDirectory();              // Ordner-Dialog, dann setWorkingDirectory
-    void setWorkingDirectory(const QString &dir); // Arbeitsverzeichnis wechseln (testbar): Markierungen demarkieren, Liste neu
+    // Ergänzung 2026-12-29: Auswahl-Button im Bilddatei-Fenster.
+    // Phase 17 AG9: Der Button wählt jetzt das ROOT-Verzeichnis (User-only);
+    // das Arbeitsverzeichnis wechselt per Doppelklick/Enter im Panel (dirSelected)
+    // oder per MCP-Tool skyview_set_working_dir — beides nur innerhalb des Root.
+    void setWorkingDirectory(const QString &dir); // Arbeitsverzeichnis wechseln (testbar): Markierungen demarkieren, Liste neu; DirGuard-Regel (User)
     // Ergänzung 2026-12-29 (Kontextmenü): Einzeldatei unter dem Cursor löschen/verschieben
     void deleteSingleFile(const QString &fileName);   // mit Rückfrage
     void moveSingleFile(const QString &fileName);       // mit Zielordner-Dialog
@@ -222,6 +234,7 @@ private:
     ImageView *m_view = nullptr;
     std::unique_ptr<ImageDocument> m_current;   // aktuelles Bild; bestätigte Manipulationen (OK/Anwenden) landen hier (Phase 11, Kernprinzip 7)
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
+    QString m_rootDir;                           // Phase 17 AG9: Root-Arbeitsverzeichnis (nur User setzbar, DirGuard::checkSetRoot)
     std::unique_ptr<OriginalDocument> m_original; // Phase 10 AG6 / Phase 11 AG1: unverändertes Ladeergebnis + Manipulationshistorie (nullptr = kein Bild)
     std::unique_ptr<ImageDocument> m_Process;   // Phase 11 AG4: Bild während einer Manipulation (Vorschau), wird währenddessen im Bild-Fenster angezeigt
     QImage m_mtfBase;                           // Phase 11 AG4: unveränderte Basis der laufenden MTF-Sitzung (Vorschau rechnet ab dieser Basis)
@@ -329,6 +342,12 @@ private:
     QSpinBox *m_filePanelWidthSpin = nullptr; // Einstellungen → Allgemein → Sektion „Bilddateien“: Breite (persistiert filepanel/width)
     bool m_filePanelVisible = false;           // Default aus (persistiert QSettings filepanel/visible)
     int m_filePanelWidth = 200;                // Vorgabe beim Öffnen, persistiert QSettings filepanel/width
+    // Phase 17 AG9: Default für Root-/Arbeitsverzeichnis beim Start — Feld in
+    // Einstellungen → Allgemein → Sektion „Bilddateien“ (persistiert dirguard/defaultDir):
+    // leer = keine Auswahl, "." = Verzeichnis der letzten Session (dirguard/lastRoot),
+    // sonst direkter Pfad.
+    QLineEdit *m_dirDefaultEdit = nullptr;
+    void applyDirDefaultAtStartup();           // Default-Feld beim Start anwenden (User-Vorgabe)
 
     // Phase 9 AG4: Einstellungen → Allgemein → Sektion „Werkzeugleiste“ —
     // Sichtbarkeit einzelner Toolbar-Buttons (persistiert QSettings, Default sichtbar)

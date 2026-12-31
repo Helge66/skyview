@@ -170,6 +170,8 @@ add_library(skyview_core STATIC
   src/HistogramWidget.h
   src/Debayer.cpp
   src/Debayer.h
+  src/DirGuard.cpp
+  src/DirGuard.h
   src/SkyviewError.h
   src/mcp/McpServer.cpp
   src/mcp/McpServer.h

@@ -35,9 +35,18 @@ plattformübergreifend für **Linux, Windows und macOS**.
   Auflösung, Pixelformat); Pixelanzeige rechts.
 - **Histogramm-Leiste** (optional) zwischen Bildanzeige und Werkzeugleiste.
 - **Bilddatei-Fenster** (optional, rechts): Liste der Bilddateien des
-  Arbeitsverzeichnisses mit eigener Menüleiste (Arbeitsverzeichnis wählen /
+  Arbeitsverzeichnisses mit eigener Menüleiste (**Root-Verzeichnis wählen** /
   Verschieben / Löschen), Markieren per Strg+Klick / Strg+Ziehen / Strg+M,
-  Kontextmenü per rechter Maustaste.
+  Kontextmenü per rechter Maustaste. **Ab 0.17.0 (AG9):** Doppelklick/Enter auf
+  einen Verzeichniseintrag wechselt in dieses Unterverzeichnis; ein Eintrag
+  **„.."** (nur sichtbar, wenn das Arbeitsverzeichnis nicht das Root ist)
+  wechselt per Doppelklick/Enter eine Ebene hoch; im Root-Arbeitsverzeichnis
+  wird „.." nicht angezeigt. Das Root-Arbeitsverzeichnis selbst wird nur
+  per Button „Root-Verzeichnis wählen" oder über Datei → Öffnen gesetzt
+  (Verzeichnis der geöffneten Datei wird Root **und** Arbeitsverzeichnis).
+  Der Root-Auswahldialog zeigt die Bilddateien des jeweiligen Verzeichnisses
+  an, aber ausgegraut (nicht auswählbar) — nur Verzeichnisse sind wählbar
+  (über ein Proxy-Modell deaktivierte Datei-Einträge).
 
 ## Funktionen
 
@@ -89,7 +98,13 @@ plattformübergreifend für **Linux, Windows und macOS**.
   (Dateiliste) sowie `skyview_file_move` / `_delete` / `_symlink`
   (Einzeldatei) — alle Dateioperationen nur innerhalb des
   Arbeitsverzeichnisses, nie überschreiben, Löschen ohne GUI-Rückfrage.
-  Softlinks (Symlinks) müssen innerhalb des Arbeitsverzeichnisses zeigen;
+  **Ab 0.17.0 (AG9, Root-Arbeitsverzeichnis):** Dateioperationen per MCP sind
+  auf den **Root-Verzeichnisbaum** beschränkt (Pfade relativ zum
+  Arbeitsverzeichnis, Ergebnis innerhalb Root); das Root-Verzeichnis darf nur
+  der User per GUI setzen, nie per MCP. Neue Tools: `skyview_set_working_dir`
+  (Arbeitsverzeichnis wechseln, nur innerhalb des Root),
+  `skyview_get_working_dir` / `skyview_get_root_dir` (lesen).
+  Softlinks (Symlinks) müssen innerhalb des Root-Verzeichnisbaums zeigen;
   unter **Windows** werden dafür **Admin-Rechte oder der Entwicklermodus**
   benötigt. **Der MCP-Server ändert nie persistierte Einstellungen.**
 - **Hilfe:** Handbuch (dieses Dokument, gerendert) und Über skyview (Version,
@@ -98,7 +113,10 @@ plattformübergreifend für **Linux, Windows und macOS**.
 ## Einstellungen
 
 - **Allgemein:** Sprache (Deutsch/Englisch, Default Systemsprache),
-  Bilddatei-Fenster (anzeigen, Breite), **Stretch** (Autostretch „auto"
+  Bilddatei-Fenster (anzeigen, Breite), **Bilddateien** (Default für Root- und
+  Arbeitsverzeichnis beim Start: ` leer` = keine Auswahl, `.` = Verzeichnis der
+  letzten Session, sonst direkter Pfad; persistiert — ab 0.17.0 AG9),
+  **Stretch** (Autostretch „auto"
   an/aus Strg+A, „Link" verkettet an/aus), **Debayer** („debayer" an/aus mit
   Strg+B, Pattern [Auto, RGGB, BGGR, GBRG, GRBG], Algorithmus
   [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer],
@@ -206,13 +224,18 @@ PNG-Preview oder raw), `skyview_open_image`, `skyview_save_image_as`,
 `skyview_mtf_get` / `skyview_mtf_set`, `skyview_mtf_apply` / `skyview_mtf_ok` / `skyview_mtf_cancel` (MTF-Session: „Anwenden" kumulativ auf m_Process, dann OK nach m_current bzw. Abbrechen), `skyview_fs_list` / `skyview_fs_tree` /
 `skyview_fs_mark`, `skyview_fs_mkdir` / `skyview_fs_rmdir`,
 `skyview_fs_move` / `_copy` / `_delete` / `_symlink`,
-`skyview_file_move` / `_delete` / `_symlink` (alle Dateioperationen nur
-innerhalb des Arbeitsverzeichnisses; nie überschreiben; Symlinks nur innerhalb;
-Windows: Admin/Entwicklermodus für Symlinks).
+`skyview_file_move` / `_delete` / `_symlink`, `skyview_set_working_dir` /
+`skyview_get_working_dir` / `skyview_get_root_dir` (ab 0.17.0 AG9:
+Root-Arbeitsverzeichnis — alle Dateioperationen nur innerhalb des
+**Root-Verzeichnisbaums** (Pfade relativ zum Arbeitsverzeichnis); nie
+überschreiben; Symlinks nur innerhalb; das Root-Verzeichnis wird nie vom
+MCP-Server gewählt, nur der User setzt es per GUI; das Arbeitsverzeichnis darf
+per MCP nur innerhalb des Root gewechselt werden; Windows: Admin/
+Entwicklermodus für Symlinks).
 
-**Harte Regeln (immer):** nur relative Pfade innerhalb bzw. unterhalb des
-Arbeitsverzeichnisses; nie eine bestehende Datei überschreiben; das
-Arbeitsverzeichnis wird nie vom MCP-Server gewählt; persistierte
+**Harte Regeln (immer):** nur relative Pfade stumpf innerhalb des
+Root-Arbeitsverzeichnisses; nie eine bestehende Datei überschreiben; das
+Root-Arbeitsverzeichnis wird nie vom MCP-Server gewählt; persistierte
 Einstellungen (QSettings) werden nie geändert.
 
 ## Beispiel: skyview aus der VS-Code-AI-Console bedienen (MCP, ab 0.16.0)

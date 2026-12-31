@@ -62,6 +62,28 @@ Referenzen: `specs/roadmap.md` Phase 17, `specs/mission.md` Kernprinzip 13,
   VS-Code-AI-Console) spielt die neuen Tools durch; QSettings vorher/nachher
   vergleichen.
 
+## AG9 — Root-Arbeitsverzeichnis (User-Entscheid 2026-12-30, Phase 17)
+- **Zentrale Prüffunktion `DirGuard`** (Umzug/Erweiterung von `McpPathGuard`
+  aus `src/mcp/` nach `src/`): `enum class Actor { User, Mcp }` +
+  `checkSetRoot` (nur User), `checkSetWorkingDir` (User + MCP, Ziel ⊆ Root),
+  `checkPathAccess` (MCP: ⊆ Root, Pfade relativ zum Arbeitsverzeichnis;
+  User: GUI-Dialoge frei, Datei/Öffnen setzt Root neu, Speichern-unter
+  außerhalb Root → abgelehnt). **Alle** Datei-/Verzeichniszugriffe in
+  `MainWindow`, `FilePanelWidget` und `McpBridge` laufen über `DirGuard`.
+- **GUI:** Button „Arbeitsverzeichnis wählen" → „Root-Verzeichnis wählen"
+  (ersetzt den alten Dialog komplett); Datei/Öffnen setzt Root =
+  Arbeitsverzeichnis = Dateiverzeichnis; Doppelklick/Enter auf
+  Verzeichniseintrag wechselt das Arbeitsverzeichnis; „.."-Eintrag nur wenn
+  Arbeitsverzeichnis ≠ Root, Doppelklick/Enter auf „.." wechselt eine Ebene hoch.
+- **MCP-Tools neu:** `skyview_set_working_dir { path }` (nur innerhalb Root,
+  nie Root selbst setzen), `skyview_get_working_dir`, `skyview_get_root_dir`.
+- **Persistenz:** Feld unter Einstellungen → Allgemein → Bilddateien für
+  Default von Root und Arbeitsverzeichnis (` leer` / `.` = letzte Session /
+  direkter Pfad); QSettings-Sperre für MCP bleibt (User darf persistieren).
+- **Prüfung:** Unit-Tests je Actor und Regel (Root nur User; Arbeitsverzeichnis
+  ⊆ Root; MCP-Pfad außerhalb Root abgelehnt; `..` bis Root-Grenze erlaubt,
+  darüber abgelehnt; „.." im Root nicht angezeigt; QSettings-Snapshot).
+
 ## Sandbox-Hinweis (Schritte durch den User)
 
 Commit der Spec-Änderungen auf diesem Branch, Push, Pull Request gegen `main`
@@ -88,14 +110,33 @@ Commit der Spec-Änderungen auf diesem Branch, Push, Pull Request gegen `main`
 - **AG6 umgesetzt:** `ag17SecurityRulesAllNewTools` (QSettings-Snapshot +
   Arbeitsverzeichnis unverändert über alle Phase-17-Tools) PASS.
 - **AG7 umgesetzt:** Version 0.17.0 (CMakeLists, McpServer-Implementierung),
-  `manual.md` (21 Tools + Windows-Symlink-Hinweis), `CHANGELOG.md`,
+  `manual.md` (24 Tools + Windows-Symlink-Hinweis + Root-Arbeitsverzeichnis AG9), `CHANGELOG.md`,
   `CLASS-DIAGRAM.md`, `konzepte/MCP-Server.md`.
 - **AG8 automatisierter Teil umgesetzt/getestet:** Live-Test über HTTP-Loopback
   (`ag9HttpLoopbackControlsRunningInstance`): MCP-Client per
   `http://127.0.0.1:<port>/mcp` gegen die laufende Instanz — initialize,
-  `tools/list` (21 Tools = alle Phase-16+17-Tools), `tools/call` PASS.
+  `tools/list` (24 Tools = alle Phase-16+17+AG9-Tools), `tools/call` PASS.
   **Manueller Teil offen (User):** VS-Code-AI-Console/Copilot gegen laufende
   Instanz durchspielen + QSettings-Datei vorher/nachher vergleichen
   (siehe validation.md „Manuell“). GUI-Binär-Start im Sandbox nur mit
   User-Freigabe.
-- Build `build-mcp` grün, CTest tst_mcpserver 21/21 PASS.
+- **AG9 umgesetzt:** `src/DirGuard.{h,cpp}` (zentrale Prüffunktion, `Actor::User/Mcp`,
+  `checkSetRoot`/`checkSetWorkingDir`/`checkPathAccess`/`checkSaveTarget`);
+  MainWindow: `m_rootDir`, `setRootDirectory`/`chooseRootDirectory` (Button „Root-Verzeichnis
+  wählen", ersetzt alten Dialog), Datei/Öffnen setzt Root=Arbeitsverzeichnis=Dateiverzeichnis
+  (`fromMcp` verhindert QSettings-Schreibzugriff auf MCP-Pfad), `setWorkingDirectory`
+  per DirGuard auf Root beschränkt, `setWorkingDirectoryMcp`, Default-Feld
+  Einstellungen → Allgemein → Bilddateien (`dirguard/defaultDir`, leer/„.“/Pfad,
+  `dirguard/lastRoot`), User-„Speichern unter" außerhalb Root abgelehnt
+  (`checkSaveTarget`). Root-Auswahldialog (`chooseRootDirectory`): Bilddateien
+  werden im Dialog SICHTBAR aber deaktiviert (ausgegraut) angezeigt
+  (`QFileDialog` Directory-Modus + Proxy-Modell `GreyFilesProxyModel`, das
+  Nicht-Verzeichnissen `Qt::ItemIsEnabled` entfernt — `ShowDirsOnly` würde sie
+  komplett ausblenden — + Namensfilter der Bildformate; gegen Qt 6 verifiziert).
+  FilePanelWidget: Doppelklick/Enter auf Ordner emittiert
+  `dirSelected`, „.."-Eintrag nur außerhalb des Root. MCP: 3 neue Tools
+  (`skyview_set_working_dir`/`_get_working_dir`/`_get_root_dir`, gesamt 24 Tools),
+  alle dateibezogenen Tools über `DirGuard::checkPathAccess(Actor::Mcp, root, …)`
+  auf den Root-Baum beschränkt. Tests: `ag17Ag9RootWorkingDir` (tst_mcpserver),
+  `ag9DirActivatedNavigates` + angepasster `chooseWorkingDirButton` (tst_filepanel) PASS.
+- Build `build-mcp` grün, CTest 13/13 PASS (tst_mcpserver 23/23 inkl. AG9).

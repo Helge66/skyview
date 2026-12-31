@@ -216,6 +216,13 @@ classDiagram
         <<Phase 16 AG5, src/mcp/>>
         +resolveWithin(workingDir,relPath,absOut) bool (nur relativ, innerhalb Arbeitsverzeichnis)
     }
+    class DirGuard {
+        <<Phase 17 AG9, src/ (zentrale Prüffunktion, Nachfolger von McpPathGuard)>>
+        Actor { User, Mcp }
+        +checkSetRoot(actor, newRoot) DirCheck (nur User darf Root setzen)
+        +checkSetWorkingDir(actor, root, relPath) DirCheck (User+MCP, Ziel innerhalb Root)
+        +checkPathAccess(actor, root, workingDir, relPath) DirCheck (MCP: stumpf innerhalb Root; User: GUI frei)
+    }
 
     MainWindow --> ImageView : zentraler Bildbereich (in QScrollArea, QFrame::NoFrame)
     MainWindow --> HistogramWidget : Histogramm-Leiste zw. Bild u. Werkzeugleiste (Phase 6 AG2)
@@ -230,6 +237,8 @@ classDiagram
     McpServer --> McpBridge : Tool-Aufrufe per BlockingQueuedConnection in den GUI-Thread
     McpBridge --> MainWindow : nur nicht-persistierende Setter + Lesezugriffe (nie QSettings schreiben, Kernprinzip 13); Phase 17: applyMtfMcp/mtfParametersMcp, filePanelSelectedMcp/setFilePanelSelectionMcp
     McpBridge --> McpPathGuard : Pfad-Validierung aller dateibezogenen Tools (nur innerhalb Arbeitsverzeichnis, Symlink-Ziele inkl.)
+    MainWindow --> DirGuard : alle Datei-/Verzeichniszugriffe (Phase 17 AG9, Actor User/Mcp)
+    McpBridge --> DirGuard : MCP-Zugriffe mit Actor::Mcp (nur innerhalb Root-Arbeitsverzeichnis)
     ImageIO ..> IImageWriter : Dispatch per Format
     FitsLoader ..|> IImageLoader
     QtImageLoader ..|> IImageLoader
