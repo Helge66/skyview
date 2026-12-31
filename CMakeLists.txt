@@ -67,6 +67,29 @@ if(NOT SKYVIEW_MCP_STDIO)
 endif()
 FetchContent_MakeAvailable(mcp)
 
+# Upstream-Fix: mcp-cpp v0.1.0 nutzt std::deque in http_server_host.cpp ohne
+# <deque> — MSVC bricht sonst mit C2039 (CI Build-windows). Auf CI wird das SDK
+# per FetchContent aus GitHub geklont (build/_deps/mcp-src), daher patchen wir
+# die Datei hier nach dem Download (die Kompilierung liest sie erst beim Build).
+# Läuft bei jedem configure in jedem Buildverzeichnis (build/, build-debug/,
+# build-release/, build-mcp/); idempotent über die MATCHES-Prüfung. Lokal zeigen
+# alle Buildverzeichnisse auf external/mcp-cpp (FETCHCONTENT_SOURCE_DIR_MCP) und
+# patchen damit dieselbe Datei einmal.
+FetchContent_GetProperties(mcp)
+set(_mcp_hsh "${mcp_SOURCE_DIR}/src/http_server_host.cpp")
+if(EXISTS "${_mcp_hsh}")
+  file(READ "${_mcp_hsh}" _mcp_hsh_content)
+  if(NOT _mcp_hsh_content MATCHES "#include <deque>")
+    string(REPLACE "#include <cstdio>"
+                   "#include <cstdio>\n#include <deque>"
+                   _mcp_hsh_content "${_mcp_hsh_content}")
+    file(WRITE "${_mcp_hsh}" "${_mcp_hsh_content}")
+    message(STATUS "mcp-cpp v0.1.0 gepatcht: <deque>-Include in http_server_host.cpp ergänzt")
+  endif()
+endif()
+unset(_mcp_hsh)
+unset(_mcp_hsh_content)
+
 # FITS: cfitsio als Systempaket (Standardbibliothek, siehe ../tech-stack.md)
 find_library(CFITSIO_LIBRARY NAMES cfitsio)
 find_path(CFITSIO_INCLUDE_DIR NAMES fitsio.h)
