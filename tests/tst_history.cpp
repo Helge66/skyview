@@ -89,7 +89,7 @@ void TestHistory::replayEmptyHistoryIsOriginal()
 void TestHistory::mainWindowRecordsApplyButNotAutostretch()
 {
     MainWindow w;
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.bmp"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.bmp"))));
     QCOMPARE(w.historyCount(), 0); // neues Bild -> History leer
 
     // Autostretch: keine Manipulation -> kein History-Eintrag (Kernprinzip 2)
@@ -114,7 +114,7 @@ void TestHistory::mainWindowRecordsAutostretchWhenAppliedOnStretchedImage()
     // wird bei aktivem Autostretch eine Transformation angewendet, landet Autostretch
     // als erster Eintrag VOR dem MTF-Eintrag in der History.
     MainWindow w;
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.bmp"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.bmp"))));
     w.setAutoStretch(true, false);
     QCOMPARE(w.historyCount(), 0); // Autostretch allein: nicht in History (Kernprinzip 2)
     w.openStretchDialog();
@@ -158,7 +158,7 @@ void TestHistory::autostretchOffRestoresLastHistoryState()
 {
     // Phase 11: Autostretch aus -> letzter History-Stand (Replay), nicht rohes Original.
     MainWindow w;
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.bmp"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.bmp"))));
     w.openStretchDialog();
     w.applyIterativeStretch({0.1, 0.4, 0.9}, MtfStretch::kChannelAll);
     StretchDialog *dlg = w.findChild<StretchDialog *>();
@@ -176,7 +176,7 @@ void TestHistory::autostretchOffRestoresLastHistoryState()
 void TestHistory::mainWindowClearsHistoryOnNewFile()
 {
     MainWindow w;
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.bmp"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.bmp"))));
     w.openStretchDialog();
     w.applyIterativeStretch({0.1, 0.4, 0.9}, MtfStretch::kChannelAll);
     QCOMPARE(w.historyCount(), 1);

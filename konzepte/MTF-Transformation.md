@@ -141,7 +141,7 @@ bisherigen perzentil-basierten Ansatzes (1 %/99 %, $m=0{,}5$).
   „Peak − 2,8σ über alle Bins“ (doku-wörtlich) noch „σ nur der Bins ≤ Peak“
   (ursprüngliche Implementierung) treffen Sirils Code; maßgeblich ist
   Median − 2,8·MADn. Verifiziert an `testdata/linear-rgb-32f.fit` (Median R = 86):
-  Siril-Referenz `siril-test-clipping-streched-rgb.fits` startet den Hügel bei
+  Siril-Referenz `siril-test-clipping-streched-rgb-32f.fits` startet den Hügel bei
   ~3047 (s ≈ 44, keine Pixel ≤ s, da Daten-Minimum 54), skyview mit s = 0 bei
   ~11338; mit s ≈ 66 (alte σ-Schätzung nur über den Hintergrundfuß) wären
   ~1,9 Mio. Pixel < 33 hart gecrusht.

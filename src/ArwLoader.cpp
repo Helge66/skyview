@@ -67,7 +67,7 @@ std::unique_ptr<ImageDocument> ArwLoader::load(const QString &path, bool hqMode)
                     QString::number(raw.imgdata.idata.filters, 16));
     // 2026-12-29: libraw colors — 1 = ein Kanäles CFA-Roh (raw_image), 3 = bereits
     // vollfarbig (color3_image). Nur colors==1 + filters!=0 ist echtes Bayer-Roh;
-    // sonst (z. B. streched-rgb.ARW mit RGB-Inhalt im ARW-Container) nicht debayern.
+    // sonst (z. B. streched-rgb-16i.ARW mit RGB-Inhalt im ARW-Container) nicht debayern.
     metadata.insert(QStringLiteral("librawColors"),
                     QString::number(raw.imgdata.idata.colors));
     // Phase 10 AG5: Quell-Bittiefe für die Toolbar-Kurzinfo (ARW-Container: 16 Bit).

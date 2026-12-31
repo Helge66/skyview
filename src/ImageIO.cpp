@@ -80,7 +80,7 @@ DebayerInfo detectDebayerInfo(const QString &format, const QMap<QString, QString
     } else if (format == QLatin1String("arw")) {
         // ARW: echtes Bayer-Roh nur wenn libraw colors==1 (ein Kanäles CFA, raw_image)
         // UND filters!=0 (Bayer-Maske). 2026-12-29: colors==3 (bereits RGB im
-        // ARW-Container, z. B. streched-rgb.ARW) darf NICHT debayert werden —
+        // ARW-Container, z. B. streched-rgb-16i.ARW) darf NICHT debayert werden —
         // der ArwLoader dekodiert ohnehin per dcraw_process bereits zu RGB.
         const QString filtersStr = meta.value(QStringLiteral("librawFilters"));
         bool ok = false;

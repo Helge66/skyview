@@ -65,6 +65,6 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe**.
 ## Testbilder
 
 - **Reale Testbilder (Konsoleneingabe User, 2026-12-29):**
-  `./testdata/test-linear-rgb.fits` (RGB, Debayer nicht möglich) und
+  `./testdata/linear-rgb-32f.fit` (RGB, Debayer nicht möglich) und
   `./testdata/linear-ndb-16i.fits` (non-debayered), plus **synthetisierte
   Bilder** für Debayer-Tests (siehe Validation).

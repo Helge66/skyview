@@ -120,7 +120,7 @@
   gesetzt — Bild inkl. Clipping (derselbe paintEvent) und, falls eingeblendet, die
   Histogramm-Leiste; danach Rücksetzung (eventFilter auf `ImageView`/`HistogramWidget`,
   Fallback-Timer 5 s, Destruktor räumt auf).
-- **2026-12-29 (Bugfix ARW-Debayering):** `streched-rgb.ARW` (RGB-Inhalt im ARW-Container)
+- **2026-12-29 (Bugfix ARW-Debayering):** `streched-rgb-16i.ARW` (RGB-Inhalt im ARW-Container)
   wurde fälschlich debayert. Ursache: libraw setzt `idata.filters` für Sony-ARW immer auf
   die Sensor-Bayer-Maske. Kriterium verschärft: ARW nur debayer-fähig bei
   `colors == 1 && filters != 0` (echtes ein Kanäles CFA-Roh); `ArwLoader` exportiert
@@ -856,7 +856,7 @@
 
 - Phase 2 validation.md: Testdaten-Details korrigieren (PNG 6093x4096 RGBA, ARW Sony ILCE-6100) (94a6e8f)
 - Phase-2-Abhängigkeiten in Phase-0-Umgebung aufnehmen (libtiff, libheif, libraw) (12231dc)
-- Phase 2: HEIF-Testbild ergänzen (testdata/streched-rgb.heif) (f0c0b2a)
+- Phase 2: HEIF-Testbild ergänzen (testdata/streched-rgb-8i.heif) (f0c0b2a)
 - Spec-Konsistenz Phase 0-2: BMP in allen Formatlisten ergänzen (7fda8ee)
 - BMP als 8. Format in die Specs aufnehmen (c5ba477)
 - Specs: Dateimodus wieder auf 644 setzen (Artefakt des Umgebungs-Resets) (37838d8)

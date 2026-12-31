@@ -30,7 +30,7 @@ Manipulationen Rückfrage auf Verwerfen). Siehe mission.md Kernprinzip 12.
 ## Manuelle Endprüfung
 
 - Reale Testbilder (Konsoleneingabe User 2026-12-29) laden:
-  `./testdata/test-linear-rgb.fits` — als RGB erkannt, Debayer-Button
+  `./testdata/linear-rgb-32f.fit` — als RGB erkannt, Debayer-Button
   **ausgegraut**; `./testdata/linear-ndb-16i.fits` — non-debayered, Debayer
   möglich.
 - Debayer aktiv → Datei wird debayert eingelesen (`m_original` = RGB);

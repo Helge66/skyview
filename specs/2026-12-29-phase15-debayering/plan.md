@@ -60,7 +60,7 @@ Test). AGs vor Umsetzung mit User abstimmen.
 ## AG6 — Tests, Doku, Diagramm
 - Unit-Tests (Qt Test, CTest) für Erkennung und Debayer-Algorithmus (bekannte
   Bayer-Muster, Kantenfälle 2×2, R/G/B-Konsistenz).
-- Reale Testbilder `./testdata/test-linear-rgb.fits` (RGB) und
+- Reale Testbilder `./testdata/linear-rgb-32f.fit` (RGB) und
   `./testdata/linear-ndb-16i.fits` (non-debayered) plus synthetisierte Bilder
   (Konsoleneingabe User 2026-12-29).
 - `manual.md` aktualisieren (neue Bedienung, Kernprinzip 6/11),

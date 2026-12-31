@@ -55,6 +55,6 @@ drei Plattformen) sind verifiziert — Phase 0 ist abgeschlossen.
 ## AG5 — Validierung
 
 - Umsetzung gegen `validation.md` in diesem Verzeichnis prüfen.
-- Manueller Test mit dem Testbild `./testdata/streched-rgb.fit` auf
+- Manueller Test mit dem Testbild `./testdata/streched-rgb-32f.fit` auf
   mindestens einem Zielsystem (Linux/Windows/macOS).
 - Ergebnis dokumentieren und Branch-Stand festhalten.

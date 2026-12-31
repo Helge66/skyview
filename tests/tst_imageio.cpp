@@ -39,14 +39,14 @@ void TestImageIO::detectFormat_data()
 {
     QTest::addColumn<QString>("file");
     QTest::addColumn<QString>("format");
-    QTest::newRow("fit") << testData(QStringLiteral("streched-rgb.fit")) << QStringLiteral("fit");
+    QTest::newRow("fit") << testData(QStringLiteral("streched-rgb-32f.fit")) << QStringLiteral("fit");
     QTest::newRow("xisf") << testData(QStringLiteral("streched-rgb.xisf")) << QStringLiteral("xisf");
-    QTest::newRow("heif") << testData(QStringLiteral("streched-rgb.heif")) << QStringLiteral("heif");
-    QTest::newRow("tiff") << testData(QStringLiteral("streched-rgb.tiff")) << QStringLiteral("tiff");
-    QTest::newRow("jpg") << testData(QStringLiteral("streched-rgb.jpg")) << QStringLiteral("jpg");
-    QTest::newRow("png") << testData(QStringLiteral("streched-rgb.png")) << QStringLiteral("png");
-    QTest::newRow("bmp") << testData(QStringLiteral("streched-rgb.bmp")) << QStringLiteral("bmp");
-    QTest::newRow("arw") << testData(QStringLiteral("streched-rgb.ARW")) << QStringLiteral("arw");
+    QTest::newRow("heif") << testData(QStringLiteral("streched-rgb-8i.heif")) << QStringLiteral("heif");
+    QTest::newRow("tiff") << testData(QStringLiteral("streched-rgb-32f.tiff")) << QStringLiteral("tiff");
+    QTest::newRow("jpg") << testData(QStringLiteral("streched-rgb-8i.jpg")) << QStringLiteral("jpg");
+    QTest::newRow("png") << testData(QStringLiteral("streched-rgb-8i.png")) << QStringLiteral("png");
+    QTest::newRow("bmp") << testData(QStringLiteral("streched-rgb-8i.bmp")) << QStringLiteral("bmp");
+    QTest::newRow("arw") << testData(QStringLiteral("streched-rgb-16i.ARW")) << QStringLiteral("arw");
 }
 
 void TestImageIO::detectFormat()
@@ -91,7 +91,7 @@ void TestImageIO::roundtrip()
 {
     QFETCH(QString, targetExt);
     // Quelle: BMP (klein genug für schnelle Roundtrips, Qt-lesbar)
-    auto doc = ImageIO::load(testData(QStringLiteral("streched-rgb.bmp")));
+    auto doc = ImageIO::load(testData(QStringLiteral("streched-rgb-8i.bmp")));
     QVERIFY(doc != nullptr);
 
     QTemporaryDir dir;
@@ -138,7 +138,7 @@ void TestImageIO::jpgSavedAtMaxQuality()
 {
     // mission.md Kernprinzip 5 (Verlustfreiheit): JPG-Speichern nutzt Qualität
     // 100 statt Qt-Default (75) — Datei muss größer sein als beim Default.
-    auto doc = ImageIO::load(testData(QStringLiteral("streched-rgb.bmp")));
+    auto doc = ImageIO::load(testData(QStringLiteral("streched-rgb-8i.bmp")));
     QVERIFY(doc != nullptr);
 
     QTemporaryDir dir;

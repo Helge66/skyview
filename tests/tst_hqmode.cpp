@@ -83,7 +83,7 @@ void TestHqMode::init()
 void TestHqMode::load16BitHqOnEqualsHqOff()
 {
     // AG1/AG3: ≤16-Bit-Quelle (8-Bit-PNG) lädt mit HQ an und aus identisch (16-Bit-Pipeline).
-    const QString png = testData(QStringLiteral("streched-rgb.png"));
+    const QString png = testData(QStringLiteral("streched-rgb-8i.png"));
     auto off = ImageIO::load(png, false);
     auto on = ImageIO::load(png, true);
     QCOMPARE(off->image().format(), QImage::Format_RGBX64);
@@ -187,7 +187,7 @@ void TestHqMode::toolbarBadgeReflectsLoadedImage()
     QVERIFY(badge->isEnabled()); // Float-Bild geladen -> HQ aktiv
 
     // AG1/AG3: ≤16-Bit-Bild (PNG) mit HQ an -> weiterhin 16-Bit-Pipeline, Badge inaktiv.
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.png"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.png"))));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
     QVERIFY(!badge->isEnabled());
     QSettings().remove(QStringLiteral("hqmode/enabled"));
@@ -226,7 +226,7 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
     QCOMPARE(label2->text(), QStringLiteral("4x3\n32 Bit Float"));
 
     // ≤16-Bit-Quelle (PNG, 8 Bit) -> "…\n8 Bit Int" (Quell-Bittiefe, nicht interne 16 Bit)
-    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb.png"))));
+    QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.png"))));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
     const int pw = w.document()->image().width();
     const int ph = w.document()->image().height();

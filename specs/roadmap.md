@@ -756,7 +756,7 @@ Kernprinzip 12 in `mission.md`.
 - **Debayer-Algorithmus:** persistierte Auswahl in Sektion „Debayer":
   **RCD (Default)**, VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer
   (User-Entscheid 2026-12-29 (2.)).
-- **Testbilder:** `./testdata/test-linear-rgb.fits` (RGB) und
+- **Testbilder:** `./testdata/linear-rgb-32f.fit` (RGB) und
   `./testdata/linear-ndb-16i.fits` (non-debayered) plus synthetisierte Bilder
   (Konsoleneingabe User 2026-12-29).
 

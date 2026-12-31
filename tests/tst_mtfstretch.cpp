@@ -29,8 +29,8 @@
 
 static QString testImagePath()
 {
-    const QString viaFind = QFINDTESTDATA("../testdata/streched-rgb.fit");
-    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/streched-rgb.fit");
+    const QString viaFind = QFINDTESTDATA("../testdata/streched-rgb-32f.fit");
+    return !viaFind.isEmpty() ? viaFind : QStringLiteral("testdata/streched-rgb-32f.fit");
 }
 
 static QString stretchDataPath(const QString &name)
