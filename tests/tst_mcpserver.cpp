@@ -19,6 +19,34 @@
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
 
+// Prüft, ob auf diesem System Symlinks erstellbar sind.
+// Unter Windows benötigen Symlinks Admin-Rechte oder den Entwicklermodus.
+static bool canCreateSymlinks()
+{
+#ifdef Q_OS_WIN
+    static const bool result = [] {
+        QTemporaryDir probe;
+        if (!probe.isValid())
+            return false;
+        const QString src = probe.path() + QStringLiteral("/src.txt");
+        const QString link = probe.path() + QStringLiteral("/link.txt");
+        QFile f(src);
+        if (!f.open(QIODevice::WriteOnly))
+            return false;
+        f.write("x");
+        f.close();
+        if (!QFile::link(src, link))
+            return false;
+        const bool ok = QFileInfo(link).isSymbolicLink();
+        QFile::remove(link);
+        return ok;
+    }();
+    return result;
+#else
+    return true;
+#endif
+}
+
 class TestMcpServer : public QObject
 {
     Q_OBJECT
@@ -635,19 +663,22 @@ void TestMcpServer::ag17FsOpsOnFileList()
                  {{"files", nlohmann::json::array({"b.fit"})}, {"dest", "dest2"}});
     QVERIFY(r.value("isError", false));
     QVERIFY(!QFileInfo(tmp.path() + QStringLiteral("/dest2/b.fit")).isSymbolicLink()); // unberührt
-    // eindeutiger Fall: frische Datei c.fit
-    QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/c.fit")));
-    r = callTool(w, bridge, QStringLiteral("skyview_fs_symlink"),
-                 {{"files", nlohmann::json::array({"c.fit"})}, {"dest", "dest2"}});
-    QVERIFY2(!r.value("isError", false), r.dump().c_str());
-    QFileInfo linkInfo(tmp.path() + QStringLiteral("/dest2/c.fit"));
-    QVERIFY(linkInfo.isSymbolicLink());
 
-    // delete: c.fit (Original) löschen — ohne Rückfrage
-    r = callTool(w, bridge, QStringLiteral("skyview_fs_delete"),
-                 {{"files", nlohmann::json::array({"c.fit"})}});
-    QVERIFY2(!r.value("isError", false), r.dump().c_str());
-    QVERIFY(!QFileInfo::exists(tmp.path() + QStringLiteral("/c.fit")));
+    if (canCreateSymlinks()) {
+        // eindeutiger Fall: frische Datei c.fit
+        QVERIFY(QFile::copy(src, tmp.path() + QStringLiteral("/c.fit")));
+        r = callTool(w, bridge, QStringLiteral("skyview_fs_symlink"),
+                     {{"files", nlohmann::json::array({"c.fit"})}, {"dest", "dest2"}});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+        QFileInfo linkInfo(tmp.path() + QStringLiteral("/dest2/c.fit"));
+        QVERIFY(linkInfo.isSymbolicLink());
+
+        // delete: c.fit (Original) löschen — ohne Rückfrage
+        r = callTool(w, bridge, QStringLiteral("skyview_fs_delete"),
+                     {{"files", nlohmann::json::array({"c.fit"})}});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+        QVERIFY(!QFileInfo::exists(tmp.path() + QStringLiteral("/c.fit")));
+    }
 
     // Escape abgelehnt
     r = callTool(w, bridge, QStringLiteral("skyview_fs_delete"), {{"files", nlohmann::json::array({"../x.fit"})}});
@@ -688,11 +719,13 @@ void TestMcpServer::ag17FileOpsSingle()
                  {{"path", "sub/two.fit"}, {"dest", "sub"}}); // sub/two.fit existiert bereits (quelle==ziel-name) → Fehler
     QVERIFY(r.value("isError", false));
 
-    // file_symlink: sub/one.fit → link.fit in root
-    r = callTool(w, bridge, QStringLiteral("skyview_file_symlink"),
-                 {{"path", "sub/one.fit"}, {"link", "link.fit"}});
-    QVERIFY2(!r.value("isError", false), r.dump().c_str());
-    QVERIFY(QFileInfo(tmp.path() + QStringLiteral("/link.fit")).isSymbolicLink());
+    if (canCreateSymlinks()) {
+        // file_symlink: sub/one.fit → link.fit in root
+        r = callTool(w, bridge, QStringLiteral("skyview_file_symlink"),
+                     {{"path", "sub/one.fit"}, {"link", "link.fit"}});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+        QVERIFY(QFileInfo(tmp.path() + QStringLiteral("/link.fit")).isSymbolicLink());
+    }
 
     // file_symlink außerhalb → abgelehnt
     r = callTool(w, bridge, QStringLiteral("skyview_file_symlink"),
