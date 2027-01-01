@@ -14,14 +14,18 @@ PROJECT_DIR=$(dirname "$SCRIPT_DIR")
 BUILD_DIR="$PROJECT_DIR/build-release"
 DIST_DIR="$PROJECT_DIR/dist"
 
-# Version aus VERSION-Datei (Single Source of Truth, siehe CMakeLists.txt)
-VERSION=$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")
-if [ -z "$VERSION" ]; then
-    echo "FEHLER: Konnte Version nicht aus VERSION-Datei auslesen." >&2
+# Volle Version nur fuers Packaging berechnen (Builds bleiben versionsfrei):
+# VERSION-Datei Zeile 1 = "<Major.Minor.0> <Basis-Commit>"; Patch = Commits seit Basis.
+VERSION_BASE=$(awk 'NR==1{print $1}' "$PROJECT_DIR/VERSION")
+BASE_HASH=$(awk 'NR==1{print $2}' "$PROJECT_DIR/VERSION")
+if [ -z "$VERSION_BASE" ] || [ -z "$BASE_HASH" ]; then
+    echo "FEHLER: VERSION-Datei muss '<x.y.z> <commit-hash>' enthalten." >&2
     exit 1
 fi
+PATCH=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD" 2>/dev/null || echo 0)
+VERSION="${VERSION_BASE%.*}.${PATCH}"
 
-echo "==> Skyview $VERSION — Release-Build und .deb-Paketierung"
+echo "==> Skyview $VERSION (Basis $VERSION_BASE + $PATCH Commits) — Release-Build und .deb-Paketierung"
 
 # 1. Konfigurieren (falls noch nicht geschehen oder Generator/CMakeLists geändert)
 echo "==> CMake konfigurieren ($BUILD_DIR)"
@@ -30,7 +34,8 @@ if [ -f "$BUILD_DIR/CMakeCache.txt" ] && ! grep -q "CMAKE_GENERATOR:INTERNAL=Nin
     echo "    (alter Build-Cache gefunden — wird zurückgesetzt)"
     rm -rf "$BUILD_DIR"
 fi
-cmake -S "$PROJECT_DIR" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S "$PROJECT_DIR" -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DSKYVIEW_PACKAGE_VERSION="$VERSION" -DSKYVIEW_DISPLAY_VERSION="$VERSION"
 
 # 2. Kompilieren
 echo "==> Kompilieren"

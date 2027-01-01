@@ -34,6 +34,27 @@
 
 namespace {
 
+// Version zur Laufzeit aus der VERSION-Datei (installiert bzw. neben exe bzw.
+// CWD). Format: "<x.y.z> <hash>". Nicht mehr zur Build-Zeit einbetten.
+std::string runtimeVersion()
+{
+    const QStringList candidates = {
+        QStringLiteral("/usr/share/doc/skyview/VERSION"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/VERSION"),
+        QStringLiteral("VERSION"),
+    };
+    for (const QString &path : candidates) {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const QString ver = QString::fromUtf8(f.readLine()).trimmed()
+                                    .section(QLatin1Char(' '), 0, 0);
+            if (ver.contains(QLatin1Char('.')))
+                return ver.toStdString();
+        }
+    }
+    return "0.0.0";
+}
+
 // Registriert alle MCP-Tools auf server; Handler delegieren an bridge.
 // Läuft der Aufruf bereits im GUI-Thread, wird direkt aufgerufen — sonst per
 // BlockingQueuedConnection (kein Deadlock).
@@ -78,7 +99,7 @@ std::unique_ptr<mcp::Server> McpServer::createServer(McpBridge *bridge)
 {
     auto server = std::make_unique<mcp::Server>(mcp::Implementation{
         .name = "skyview",
-        .version = SKYVIEW_VERSION,
+        .version = runtimeVersion(),
     });
     server->set_instructions(
         "skyview MCP-Server. Tools bedienen die laufende skyview-Instanz: "
@@ -233,7 +254,7 @@ void McpServer::start(MainWindow *window)
     //    freier OS-assigned Port (port = 0). Der Host verwaltet Sessions selbst
     //    (je Session frischer mcp::Server).
     m_host = std::make_unique<mcp::HttpServerHost>(
-        mcp::Implementation{.name = "skyview", .version = SKYVIEW_VERSION},
+        mcp::Implementation{.name = "skyview", .version = runtimeVersion()},
         mcp::HttpServerHost::Options{.host = "127.0.0.1", .port = 0, .path = "/mcp"},
         [bridge](mcp::Server &s) { registerTools(s, bridge); });
     m_host->start();

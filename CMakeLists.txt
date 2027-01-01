@@ -1,33 +1,19 @@
 cmake_minimum_required(VERSION 3.22)
-# Version zur Build-Zeit aus Git berechnen (plattformuebergreifend, da CMake+git
-# auf Linux/macOS/Windows gleich sind):
-#   Major.Minor  <- letzter SemVer-Tag vX.Y.* (git describe)
-#   Patch        <- Anzahl Commits seit diesem Tag (git rev-list --count)
-# Fallback ohne .git oder ohne Tag: VERSION-Datei im Repo-Root.
-# Phasenabschluss: manuell taggen, z. B.  git tag v0.18.0
-find_package(Git QUIET)
-set(SKYVIEW_VERSION_FILE "")
-if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
-  execute_process(COMMAND ${GIT_EXECUTABLE} describe --tags --match "v[0-9]*.[0-9]*.[0-9]*" --abbrev=0
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE _git_tag OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-  if(_git_tag MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
-    set(_v_major ${CMAKE_MATCH_1})
-    set(_v_minor ${CMAKE_MATCH_2})
-    execute_process(COMMAND ${GIT_EXECUTABLE} rev-list --count ${_git_tag}..HEAD
-      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-      OUTPUT_VARIABLE _v_patch OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
-    if(NOT _v_patch MATCHES "^[0-9]+$")
-      set(_v_patch 0)
-    endif()
-    set(SKYVIEW_VERSION_FILE "${_v_major}.${_v_minor}.${_v_patch}")
-  endif()
-endif()
-if(SKYVIEW_VERSION_FILE STREQUAL "")
-  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SKYVIEW_VERSION_FILE)
-  string(STRIP "${SKYVIEW_VERSION_FILE}" SKYVIEW_VERSION_FILE)
-endif()
-project(skyview VERSION ${SKYVIEW_VERSION_FILE} LANGUAGES CXX)
+# Versionierung: Die Builds selbst bleiben versionsfrei (nur Basis aus der
+# VERSION-Datei, Patch = 0). Die volle Version (Major.Minor.Patch, Patch =
+# Anzahl Commits seit Basis-Commit) wird ausschliesslich beim Packaging von
+# packaging-lin/build-deb.sh bzw. packaging-win/build-installer.ps1 berechnet
+# und via -DSKYVIEW_PACKAGE_VERSION=<x.y.z> uebergeben (CPack/Inno Setup).
+# VERSION-Datei im Repo-Root: Zeile 1 = "<Major.Minor.0> <Basis-Commit-Hash>".
+# Synchronisation zwischen lokalen Repos (Linux/Windows/macOS) erfolgt ueber
+# diese committed Datei + die gemeinsame Git-Historie; GitHub-Tags sind nicht
+# beteiligt.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SKYVIEW_VERSION_FILE)
+string(REGEX MATCH "([0-9]+\\.[0-9]+\\.[0-9]+)" _v_base "${SKYVIEW_VERSION_FILE}")
+project(skyview VERSION ${CMAKE_MATCH_1} LANGUAGES CXX)
+# Volle Paket-Version (vom Packaging-Skript gesetzt), Default = Basis
+set(SKYVIEW_PACKAGE_VERSION "${PROJECT_VERSION}" CACHE STRING "Volle Paket-Version x.y.z (packaging)")
+set(SKYVIEW_DISPLAY_VERSION "${SKYVIEW_PACKAGE_VERSION}" CACHE STRING "Version in Hilfe/Handbuch")
 
 # Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
 # deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).
@@ -215,8 +201,9 @@ target_link_libraries(skyview_core PUBLIC
   mcp::mcp)
 target_include_directories(skyview_core PUBLIC
   ${CFITSIO_INCLUDE_DIR} ${TIFF_INCLUDE_DIR} ${HEIF_INCLUDE_DIR} ${RAW_INCLUDE_DIR} src)
-# SemVer-Version aus project(... VERSION ...) für Anzeige unter Hilfe → Über skyview
-target_compile_definitions(skyview_core PRIVATE SKYVIEW_VERSION="${PROJECT_VERSION}")
+# Keine Version mehr zur Build-Zeit einbetten: Hilfe → Über skyview und der
+# MCP-Server lesen die Version zur Laufzeit aus der VERSION-Datei (neben der
+# exe bzw. /usr/share/doc/skyview/VERSION; Dev: Repo-Root).
 # stdio-Transport an/aus (Default: an, außer Windows — siehe Option oben). Wirkt in
 # src/mcp/McpServer.cpp; skyview_core PRIVATE genügt, nur McpServer.cpp liest das Makro.
 if(SKYVIEW_MCP_STDIO)
@@ -315,9 +302,16 @@ install(FILES resources/icon.svg
 # Dokumentation → /usr/share/doc/skyview/
 # Phase 14: Handbuch manual.md und Lizenzdatei LICENSE als Lieferartefakte
 # (Hilfe → Handbuch bzw. Lizenz-Link in Hilfe → Über skyview).
-install(FILES README.md CHANGELOG.md manual.md LICENSE
+# manual.md wird mit der Paket-Version konfiguriert (@SKYVIEW_DISPLAY_VERSION@),
+# damit Hilfe → Handbuch die gepackte Version anzeigt.
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/manual.md
+               ${CMAKE_CURRENT_BINARY_DIR}/manual.md @ONLY)
+install(FILES README.md CHANGELOG.md ${CMAKE_CURRENT_BINARY_DIR}/manual.md LICENSE
   DESTINATION share/doc/skyview
 )
+# VERSION-Datei als Lieferartefakt: Hilfe → Über skyview liest die Version zur
+# Laufzeit daraus (installiert) bzw. neben der exe (Windows) bzw. Repo-Root (Dev).
+install(FILES VERSION DESTINATION share/doc/skyview)
 
 # ============================================================================
 # CPack-Konfiguration für .deb-Pakete (nur Linux)
@@ -332,7 +326,7 @@ if(UNIX AND NOT APPLE)
 
   # Paket-Metadaten (erscheinen in dpkg -I / apt show)
   set(CPACK_PACKAGE_NAME "skyview")
-  set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")       # 0.15.0 aus project(...)
+  set(CPACK_PACKAGE_VERSION "${SKYVIEW_PACKAGE_VERSION}") # volle Version vom Packaging-Skript
   set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
     "Astronomy image viewer (FITS, TIFF, HEIF, ARW, XISF, JPG, PNG, BMP)")
   set(CPACK_PACKAGE_DESCRIPTION

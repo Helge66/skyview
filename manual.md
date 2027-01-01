@@ -1,6 +1,6 @@
 # Handbuch — skyview
 
-Dieses Handbuch beschreibt die **aktuelle Version von skyview: 0.17.1**
+Dieses Handbuch beschreibt die **aktuelle Version von skyview: @SKYVIEW_DISPLAY_VERSION@**
 (Version siehe `specs/tech-stack.md` „Versionierung").
 Änderungen an Funktionen und Bedienung werden mit der Programmversionsnummer
 im `CHANGELOG.md` dokumentiert (nicht in diesem Dokument).

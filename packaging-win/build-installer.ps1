@@ -88,12 +88,22 @@ if (-not $iscc) {
     throw 'Install Inno Setup 6 or add ISCC.exe to PATH.'
 }
 
-# Version aus VERSION-Datei (Single Source of Truth, siehe CMakeLists.txt)
+# Volle Version nur fürs Packaging: VERSION-Datei Zeile 1 = "<Major.Minor.0> <Basis-Commit>";
+# Patch = Commits seit Basis (git rev-list). Builds bleiben versionsfrei.
 $versionFile = Join-Path $repoRoot 'VERSION'
 if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) {
     throw "VERSION file not found: $versionFile"
 }
-$version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
+$versionLine = (Get-Content -LiteralPath $versionFile | Select-Object -First 1)
+$parts = $versionLine -split '\s+'
+$versionBase = $parts[0]
+$baseHash = $parts[1]
+if (-not $versionBase -or -not $baseHash) {
+    throw "VERSION file must contain '<x.y.z> <commit-hash>' on line 1."
+}
+$patch = & git -C $repoRoot rev-list --count "$baseHash..HEAD"
+if ($LASTEXITCODE -ne 0) { $patch = '0' }
+$version = ($versionBase -replace '\.[0-9]+$', ".$patch")
 $releaseExe = Join-Path $releaseDir 'skyview.exe'
 $issFile = Join-Path $PSScriptRoot 'skyview.iss'
 
@@ -127,13 +137,19 @@ try {
 
     # Phase 14: manual.md and LICENSE are deliverables. The app resolves
     # manual.md via applicationDirPath(), so both must sit next to skyview.exe.
-    foreach ($docFile in @('manual.md', 'LICENSE')) {
-        $source = Join-Path $repoRoot $docFile
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-            throw "Required deliverable not found in repo root: $source"
-        }
-        Copy-Item -LiteralPath $source -Destination $stageDir
+    # manual.md: die vom CMake configure_file generierte Version mit der
+    # Paket-Version (buildDir\manual.md) bevorzugen, Fallback Repo-Root.
+    $manualCandidates = @((Join-Path $buildDir 'manual.md'), (Join-Path $repoRoot 'manual.md'))
+    $manualSource = $manualCandidates | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
+    if (-not $manualSource) {
+        throw 'Required deliverable not found: manual.md (weder buildDir noch repo root)'
     }
+    Copy-Item -LiteralPath $manualSource -Destination (Join-Path $stageDir 'manual.md')
+    $licenseSource = Join-Path $repoRoot 'LICENSE'
+    if (-not (Test-Path -LiteralPath $licenseSource -PathType Leaf)) {
+        throw "Required deliverable not found in repo root: $licenseSource"
+    }
+    Copy-Item -LiteralPath $licenseSource -Destination $stageDir
 
     Write-Host 'Deploying Qt and compiler runtime...'
     Invoke-Checked $windeployqt @(

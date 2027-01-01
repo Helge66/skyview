@@ -1020,11 +1020,24 @@ void MainWindow::setupMenuBar()
 
 QString MainWindow::versionString()
 {
-#ifdef SKYVIEW_VERSION
-    return QStringLiteral(SKYVIEW_VERSION);
-#else
+    // Version zur Laufzeit aus der VERSION-Datei lesen (nicht mehr zur
+    // Build-Zeit einbetten): installiert unter /usr/share/doc/skyview/VERSION,
+    // sonst neben der exe, sonst Repo-Root (Dev). Format: "<x.y.z> <hash>".
+    const QStringList candidates = {
+        QStringLiteral("/usr/share/doc/skyview/VERSION"),
+        QCoreApplication::applicationDirPath() + QStringLiteral("/VERSION"),
+        QStringLiteral("VERSION"),
+    };
+    for (const QString &path : candidates) {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            const QString first = QString::fromUtf8(f.readLine()).trimmed();
+            const QString ver = first.section(QLatin1Char(' '), 0, 0);
+            if (ver.contains(QLatin1Char('.')))
+                return ver;
+        }
+    }
     return QStringLiteral("0.0.0");
-#endif
 }
 
 QString MainWindow::aboutText()
