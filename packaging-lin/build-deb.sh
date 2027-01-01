@@ -14,25 +14,27 @@ PROJECT_DIR=$(dirname "$SCRIPT_DIR")
 BUILD_DIR="$PROJECT_DIR/build-release"
 DIST_DIR="$PROJECT_DIR/dist"
 
-# Volle Version nur fuers Packaging berechnen (Builds bleiben versionsfrei):
-# VERSION-Datei Zeile 1 = "<Major.Minor.0> <Basis-Commit>"; Patch = Commits seit Basis.
-# VERSION nur bei Phasenwechsel anfassen, nie automatisch pro Commit.
-VERSION_BASE=$(awk 'NR==1{print $1}' "$PROJECT_DIR/VERSION")
-BASE_HASH=$(awk 'NR==1{print $2}' "$PROJECT_DIR/VERSION")
-if ! echo "$VERSION_BASE" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' \
-   || ! echo "$BASE_HASH" | grep -qE '^[0-9a-f]{7,40}$'; then
-    echo "FEHLER: VERSION-Datei Zeile 1 muss '<x.y.z> <commit-hash>' sein, ist: '$VERSION_BASE $BASE_HASH'" >&2
+# Volle Version nur fuers Packaging berechnen und in VERSION (Repo-Root)
+# eintragen: VERSION-Datei enthaelt nur "<Major.Minor.Patch>"; Basis-Commit
+# ist der letzte Commit, der VERSION selbst geaendert hat. Patch = Commits
+# seit diesem Commit. GitHub-Tags sind nicht beteiligt.
+VERSION_BASE=$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")
+if ! echo "$VERSION_BASE" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+    echo "FEHLER: VERSION-Datei muss '<x.y.z>' enthalten, ist: '$VERSION_BASE'" >&2
     exit 1
 fi
-if ! git -C "$PROJECT_DIR" rev-parse --verify --quiet "$BASE_HASH^{commit}" >/dev/null; then
-    echo "FEHLER: Basis-Commit $BASE_HASH nicht im lokalen Repo gefunden." >&2
+BASE_HASH=$(git -C "$PROJECT_DIR" log -1 --format=%H -- VERSION) || {
+    echo "FEHLER: kein Commit fuer VERSION gefunden (git nicht im PATH?)." >&2
     exit 1
-fi
+}
 PATCH=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD") || {
-    echo "FEHLER: git rev-list fehlgeschlagen (git nicht im PATH?)." >&2
+    echo "FEHLER: git rev-list fehlgeschlagen." >&2
     exit 1
 }
 VERSION="${VERSION_BASE%.*}.${PATCH}"
+# Volle Version in VERSION eintragen (Repo-Root), damit alle lokalen Repos
+# nach pull synchron sind und Hilfe/Ueber + Handbuch sie anzeigen.
+printf '%s\n' "$VERSION" > "$PROJECT_DIR/VERSION"
 
 echo "==> Skyview $VERSION (Basis $VERSION_BASE + $PATCH Commits) — Release-Build und .deb-Paketierung"
 

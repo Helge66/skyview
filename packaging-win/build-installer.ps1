@@ -88,22 +88,23 @@ if (-not $iscc) {
     throw 'Install Inno Setup 6 or add ISCC.exe to PATH.'
 }
 
-# Volle Version nur fürs Packaging: VERSION-Datei Zeile 1 = "<Major.Minor.0> <Basis-Commit>";
-# Patch = Commits seit Basis (git rev-list). Builds bleiben versionsfrei.
+# Volle Version nur fürs Packaging: VERSION-Datei enthält nur "<Major.Minor.Patch>".
+# Basis-Commit = letzter Commit, der VERSION geändert hat; Patch = Commits seit
+# diesem Commit. Volle Version wird zurück in VERSION geschrieben (Repo-Root).
 $versionFile = Join-Path $repoRoot 'VERSION'
 if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) {
     throw "VERSION file not found: $versionFile"
 }
-$versionLine = (Get-Content -LiteralPath $versionFile | Select-Object -First 1)
-$parts = $versionLine -split '\s+'
-$versionBase = $parts[0]
-$baseHash = $parts[1]
-if (-not $versionBase -or -not $baseHash) {
-    throw "VERSION file must contain '<x.y.z> <commit-hash>' on line 1."
+$versionBase = (Get-Content -LiteralPath $versionFile | Select-Object -First 1).Trim()
+if ($versionBase -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+    throw "VERSION file must contain '<x.y.z>', found: '$versionBase'"
 }
+$baseHash = & git -C $repoRoot log -1 --format=%H -- VERSION
+if ($LASTEXITCODE -ne 0) { throw 'git log for VERSION failed (git not in PATH?)' }
 $patch = & git -C $repoRoot rev-list --count "$baseHash..HEAD"
-if ($LASTEXITCODE -ne 0) { $patch = '0' }
+if ($LASTEXITCODE -ne 0) { throw 'git rev-list failed (git not in PATH?)' }
 $version = ($versionBase -replace '\.[0-9]+$', ".$patch")
+Set-Content -LiteralPath $versionFile -Value $version
 $releaseExe = Join-Path $releaseDir 'skyview.exe'
 $issFile = Join-Path $PSScriptRoot 'skyview.iss'
 
