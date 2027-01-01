@@ -16,13 +16,22 @@ DIST_DIR="$PROJECT_DIR/dist"
 
 # Volle Version nur fuers Packaging berechnen (Builds bleiben versionsfrei):
 # VERSION-Datei Zeile 1 = "<Major.Minor.0> <Basis-Commit>"; Patch = Commits seit Basis.
+# VERSION nur bei Phasenwechsel anfassen, nie automatisch pro Commit.
 VERSION_BASE=$(awk 'NR==1{print $1}' "$PROJECT_DIR/VERSION")
 BASE_HASH=$(awk 'NR==1{print $2}' "$PROJECT_DIR/VERSION")
-if [ -z "$VERSION_BASE" ] || [ -z "$BASE_HASH" ]; then
-    echo "FEHLER: VERSION-Datei muss '<x.y.z> <commit-hash>' enthalten." >&2
+if ! echo "$VERSION_BASE" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$' \
+   || ! echo "$BASE_HASH" | grep -qE '^[0-9a-f]{7,40}$'; then
+    echo "FEHLER: VERSION-Datei Zeile 1 muss '<x.y.z> <commit-hash>' sein, ist: '$VERSION_BASE $BASE_HASH'" >&2
     exit 1
 fi
-PATCH=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD" 2>/dev/null || echo 0)
+if ! git -C "$PROJECT_DIR" rev-parse --verify --quiet "$BASE_HASH^{commit}" >/dev/null; then
+    echo "FEHLER: Basis-Commit $BASE_HASH nicht im lokalen Repo gefunden." >&2
+    exit 1
+fi
+PATCH=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD") || {
+    echo "FEHLER: git rev-list fehlgeschlagen (git nicht im PATH?)." >&2
+    exit 1
+}
 VERSION="${VERSION_BASE%.*}.${PATCH}"
 
 echo "==> Skyview $VERSION (Basis $VERSION_BASE + $PATCH Commits) — Release-Build und .deb-Paketierung"
