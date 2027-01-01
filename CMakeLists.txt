@@ -1,9 +1,32 @@
 cmake_minimum_required(VERSION 3.22)
-# Single Source of Truth für die Version: VERSION-Datei im Repo-Root.
-# Automatisches Hochzählen (Patch) nach jedem Commit siehe
-# .github/workflows/version-bump.yml bzw. scripts/post-commit.
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SKYVIEW_VERSION_FILE)
-string(STRIP "${SKYVIEW_VERSION_FILE}" SKYVIEW_VERSION_FILE)
+# Version zur Build-Zeit aus Git berechnen (plattformuebergreifend, da CMake+git
+# auf Linux/macOS/Windows gleich sind):
+#   Major.Minor  <- letzter SemVer-Tag vX.Y.* (git describe)
+#   Patch        <- Anzahl Commits seit diesem Tag (git rev-list --count)
+# Fallback ohne .git oder ohne Tag: VERSION-Datei im Repo-Root.
+# Phasenabschluss: manuell taggen, z. B.  git tag v0.18.0
+find_package(Git QUIET)
+set(SKYVIEW_VERSION_FILE "")
+if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+  execute_process(COMMAND ${GIT_EXECUTABLE} describe --tags --match "v[0-9]*.[0-9]*.[0-9]*" --abbrev=0
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE _git_tag OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(_git_tag MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
+    set(_v_major ${CMAKE_MATCH_1})
+    set(_v_minor ${CMAKE_MATCH_2})
+    execute_process(COMMAND ${GIT_EXECUTABLE} rev-list --count ${_git_tag}..HEAD
+      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+      OUTPUT_VARIABLE _v_patch OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(NOT _v_patch MATCHES "^[0-9]+$")
+      set(_v_patch 0)
+    endif()
+    set(SKYVIEW_VERSION_FILE "${_v_major}.${_v_minor}.${_v_patch}")
+  endif()
+endif()
+if(SKYVIEW_VERSION_FILE STREQUAL "")
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SKYVIEW_VERSION_FILE)
+  string(STRIP "${SKYVIEW_VERSION_FILE}" SKYVIEW_VERSION_FILE)
+endif()
 project(skyview VERSION ${SKYVIEW_VERSION_FILE} LANGUAGES CXX)
 
 # Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
