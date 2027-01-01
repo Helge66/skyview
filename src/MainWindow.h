@@ -49,7 +49,11 @@ public:
     // Ist das aktuelle Bild dirty, wird vorher bestätigungspflichtig gefragt (AG5).
     // Phase 17 AG9: fromMcp=true (nur MCP-Tool skyview_open_image) — dann wird
     // dirguard/lastRoot NICHT persistiert (harte Regel: MCP ändert nie QSettings).
-    bool openFile(const QString &path, bool fromMcp = false);
+    // 2027-01-01: setRoot=true nur für Menü Datei → Öffnen und CLI-Dateiargument
+    // ("Öffnen mit" aus dem Dateibrowser) — Root = Arbeitsverzeichnis = Dateiverzeichnis,
+    // lastRoot wird persistiert. Klick im Bilddateifenster, Bildwechsel < / > und MCP
+    // (setRoot=false) laden nur die Datei und ändern Root/lastRoot NICHT.
+    bool openFile(const QString &path, bool fromMcp = false, bool setRoot = false);
 
     // Speichert das aktuelle Bild (AG3/AG6). saveTo(path) mit Überschreib-Rückfrage.
     // Phase 10 AG11: pixelFormat = Ziel-Pixelformat (Default Source = Einlese-Pixelformat).
@@ -128,7 +132,7 @@ public:
     bool debayerAsk() const { return m_debayerAsk; }         // für Tests
     void updateDebayerButtonState();                         // ausgrauen, wenn kein Debayering möglich oder Manipulation läuft
     BayerPattern effectiveDebayerPattern() const;            // Auto→Metadaten, manuell überschreibt
-    bool loadFileUnchecked(const QString &path, bool fromMcp = false); // Laden ohne Dirty-Rückfrage (intern für Debayer-Neuladen; fromMcp: kein QSettings-Schreibzugriff)
+    bool loadFileUnchecked(const QString &path, bool fromMcp = false, bool setRoot = false); // Laden ohne Dirty-Rückfrage (intern für Debayer-Neuladen; fromMcp: kein QSettings-Schreibzugriff; setRoot: siehe openFile)
     // Phase 12 AG6 (Kernprinzip 9): Bilddatei-Fenster rechts (Einstellungen → Allgemein,
     // Toolbar-Toggle, Strg+F); Default aus, persistiert via QSettings filepanel/visible.
     void setFilePanelVisible(bool on, bool persist = true);
@@ -165,6 +169,10 @@ public:
     // Der MCP-Server ändert nie persistierte Einstellungen (Kernprinzip 13).
     void startMcpServer();                          // idempotent
     void stopMcpServer();
+    // 2027-01-01 (Verzeichnisregeln, User-Entscheid 2027-01-01): leeres
+    // Standard-Verzeichnis + aktiver MCP-Server → User-Prompt + Dialog zum
+    // Setzen des Standard-Verzeichnisses (Aufruf aus main.cpp nach MCP-Start).
+    void promptStandardDirAtStartup(bool mcpActive);
     void updateWindowTitle();                      // Titel: skyview — <n> : <datei>
     bool mcpServerRunning() const;                  // für Tests
     McpServer *mcpServer() const { return m_mcpServer; } // für Tests (AG9)

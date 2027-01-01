@@ -73,6 +73,8 @@ private slots:
     void ag17FileOpsSingle();             // move/delete/symlink Einzeldatei
     void ag17SecurityRulesAllNewTools();   // Settings-Snapshot über alle Phase-17-Tools
     void ag17Ag9RootWorkingDir();           // Phase 17 AG9: Root-/Arbeitsverzeichnis-Regel + neue Tools
+    void ag17DirDefaultStartupAndSuppression(); // 2027-01-01: Startverhalten Standard-Verzeichnis + MCP-Unterdrückung ohne Root
+    void ag17PanelOpenDoesNotSetRoot();         // 2027-01-01: Panel-Klick/< />/MCP-open ändern Root/lastRoot nicht; Menü Datei→Öffnen/CLI schon
 };
 
 void TestMcpServer::initTestCase()
@@ -845,6 +847,134 @@ void TestMcpServer::ag17Ag9RootWorkingDir()
     // „.." über Root hinaus schlägt fehl (siehe oben); wd bleibt innerhalb Root.
     // Harte Regel: MCP hat keine QSettings geschrieben (Snapshot oben vergleichen).
     QCOMPARE(settings.allKeys(), keysBefore);
+    settings.clear();
+}
+
+void TestMcpServer::ag17DirDefaultStartupAndSuppression()
+{
+    // 2027-01-01 (Verzeichnisregeln, User-Entscheid 2027-01-01): Startverhalten
+    // Standard-Verzeichnis (leer/„.“/Pfad + Fallback) und MCP-Unterdrückung, solange
+    // kein Root gesetzt ist.
+    QSettings settings;
+    settings.clear();
+
+    QTemporaryDir tmpA, tmpB;
+    QVERIFY(tmpA.isValid());
+    QVERIFY(tmpB.isValid());
+    const QString dirA = QDir(tmpA.path()).canonicalPath();
+    const QString dirB = QDir(tmpB.path()).canonicalPath();
+
+    // SV = direkter Pfad → Root = Arbeitsverzeichnis = Pfad
+    settings.setValue(QStringLiteral("dirguard/defaultDir"), tmpA.path());
+    {
+        MainWindow w;
+        QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), dirA);
+        QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), dirA);
+    }
+    // SV = „.“ → Root der letzten Sitzung (dirguard/lastRoot) als Root + Arbeitsverzeichnis
+    settings.setValue(QStringLiteral("dirguard/defaultDir"), QStringLiteral("."));
+    settings.setValue(QStringLiteral("dirguard/lastRoot"), tmpB.path());
+    {
+        MainWindow w;
+        QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), dirB);
+        QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), dirB);
+    }
+    // SV = „.“ ohne gespeicherte letzte Sitzung → Fallback „leer“: kein Root
+    settings.remove(QStringLiteral("dirguard/lastRoot"));
+    {
+        MainWindow w;
+        QVERIFY(w.rootDirectory().isEmpty());
+        QVERIFY(w.workingDirectory().isEmpty());
+    }
+    // SV = nicht mehr existierender Pfad → Fallback „leer“: kein Root
+    settings.setValue(QStringLiteral("dirguard/defaultDir"), tmpA.path() + QStringLiteral("/geloescht"));
+    {
+        MainWindow w;
+        QVERIFY(w.rootDirectory().isEmpty());
+        QVERIFY(w.workingDirectory().isEmpty());
+    }
+    // SV = leer (MCP in den Test-Settings inaktiv) → keine Aktivität; ohne Root sind
+    // ALLE Datei-/Verzeichnis-Tools des MCP unterdrückt (isError mit Root-Hinweis),
+    // reine Lese-/Status-Tools ohne Dateizugriff bleiben verfügbar.
+    settings.setValue(QStringLiteral("dirguard/defaultDir"), QString());
+    {
+        MainWindow w;
+        QVERIFY(w.rootDirectory().isEmpty());
+        QVERIFY(w.workingDirectory().isEmpty());
+        McpBridge bridge(&w, &w);
+        const QStringList fileDirTools = {
+            QStringLiteral("skyview_open_image"),   QStringLiteral("skyview_save_image_as"),
+            QStringLiteral("skyview_fs_list"),      QStringLiteral("skyview_fs_tree"),
+            QStringLiteral("skyview_fs_mark"),      QStringLiteral("skyview_fs_mkdir"),
+            QStringLiteral("skyview_fs_rmdir"),     QStringLiteral("skyview_fs_move"),
+            QStringLiteral("skyview_fs_copy"),      QStringLiteral("skyview_fs_delete"),
+            QStringLiteral("skyview_fs_symlink"),   QStringLiteral("skyview_file_move"),
+            QStringLiteral("skyview_file_delete"),  QStringLiteral("skyview_file_symlink"),
+            QStringLiteral("skyview_set_working_dir"),
+        };
+        const nlohmann::json anyArgs = {{"path", "x"}, {"files", nlohmann::json::array({"x"})},
+                                       {"dest", "y"}, {"link", "z"}};
+        for (const QString &t : fileDirTools) {
+            const auto r = callTool(w, bridge, t, anyArgs);
+            QVERIFY2(r.value("isError", false), qPrintable(QStringLiteral("%1: isError erwartet").arg(t)));
+            const QString text = QString::fromStdString(r["content"][0]["text"].get<std::string>());
+            QVERIFY2(text.contains(QStringLiteral("Root")),
+                     qPrintable(QStringLiteral("%1: Meldung ohne Root-Hinweis: %2").arg(t, text)));
+        }
+        // Lese-/Status-Tools ohne Dateizugriff bleiben verfügbar
+        auto r = callTool(w, bridge, QStringLiteral("skyview_get_root_dir"), {});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+        r = callTool(w, bridge, QStringLiteral("skyview_get_working_dir"), {});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+        r = callTool(w, bridge, QStringLiteral("skyview_toggle_autostretch"), {{"on", true}});
+        QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    }
+    settings.clear();
+}
+
+void TestMcpServer::ag17PanelOpenDoesNotSetRoot()
+{
+    // 2027-01-01 (User-Entscheid 2027-01-01): Klick im Bilddateifenster, Bildwechsel
+    // < / > und MCP-open (openFile ohne setRoot) dürfen Root, Arbeitsverzeichnis und
+    // dirguard/lastRoot NICHT ändern. Nur Menü Datei → Öffnen und CLI-Dateiargument
+    // (setRoot=true) setzen Root = Arbeitsverzeichnis = Dateiverzeichnis und
+    // persistieren lastRoot.
+    QSettings settings;
+    settings.clear();
+    QTemporaryDir tmp;
+    QVERIFY(tmp.isValid());
+    const QString root = tmp.path();
+    QVERIFY(QDir().mkpath(root + QStringLiteral("/sub")));
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
+                       root + QStringLiteral("/a.fit")));
+    QVERIFY(QFile::copy(QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit"),
+                       root + QStringLiteral("/sub/b.fit")));
+
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    // Root per Root-Verzeichnis-Button → persistiert lastRoot
+    w.setRootDirectory(root);
+    QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), QDir(root).canonicalPath());
+    QCOMPARE(settings.value(QStringLiteral("dirguard/lastRoot")).toString(), root);
+
+    // 1) Panel-Klick (openFile ohne setRoot): Datei im Unterverzeichnis laden —
+    // Root und lastRoot bleiben unverändert
+    QVERIFY(w.openFile(root + QStringLiteral("/sub/b.fit")));
+    QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), QDir(root).canonicalPath());
+    QCOMPARE(settings.value(QStringLiteral("dirguard/lastRoot")).toString(), root);
+
+    // 2) MCP-open_image: Root und lastRoot bleiben unverändert (MCP darf Root nie setzen)
+    auto r = callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "sub/b.fit"}});
+    QVERIFY2(!r.value("isError", false), r.dump().c_str());
+    QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), QDir(root).canonicalPath());
+    QCOMPARE(settings.value(QStringLiteral("dirguard/lastRoot")).toString(), root);
+
+    // 3) Menü Datei → Öffnen / CLI-Dateiargument (setRoot=true): Root = Dateiverzeichnis,
+    // lastRoot wird persistiert
+    QVERIFY(w.openFile(root + QStringLiteral("/sub/b.fit"), /*fromMcp=*/false, /*setRoot=*/true));
+    QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), QDir(root + QStringLiteral("/sub")).canonicalPath());
+    QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), QDir(root + QStringLiteral("/sub")).canonicalPath());
+    QCOMPARE(settings.value(QStringLiteral("dirguard/lastRoot")).toString(), root + QStringLiteral("/sub"));
     settings.clear();
 }
 

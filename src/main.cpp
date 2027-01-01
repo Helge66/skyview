@@ -55,7 +55,7 @@ int main(int argc, char *argv[])
 
     const QString file = parser.positionalArguments().value(0);
     if (!file.isEmpty())
-        window.openFile(file);
+        window.openFile(file, /*fromMcp=*/false, /*setRoot=*/true); // 2027-01-01: CLI-Dateiargument ("Öffnen mit") wie Menü Datei → Öffnen: setzt Root
 
     // Phase 16 AG2: MCP-Server starten, wenn --mcp gesetzt ODER die persistierte
     // Checkbox (Einstellungen → MCP → MCP Server) an ist.
@@ -63,6 +63,13 @@ int main(int argc, char *argv[])
                             || settings.value(QStringLiteral("mcp/serverEnabled"), false).toBool();
     if (mcpEnabled)
         window.startMcpServer();
+
+    // 2027-01-01 (Verzeichnisregeln, User-Entscheid 2027-01-01): leeres
+    // Standard-Verzeichnis + aktiver MCP-Server (User-Start mit Checkbox oder
+    // Start durch MCP-Client per --mcp/stdio bzw. http) → User-Prompt + Dialog
+    // zum Setzen des Standard-Verzeichnisses; bis dahin sind MCP-Datei- und
+    // Verzeichnisaktionen unterdrückt (DirGuard: root_not_set).
+    window.promptStandardDirAtStartup(mcpEnabled);
 
     return app.exec();
 }

@@ -132,8 +132,12 @@ arbeiten:
   abgelehnt (Tool-Ergebnis: Fehler „Pfad liegt außerhalb des
   Root-Arbeitsverzeichnisses").
 - Der MCP-Server darf **nie das Root-Arbeitsverzeichnis wählen** — Root setzen
-  ist ausschließlich dem User in der GUI vorbehalten
-  (`DirGuard::checkSetRoot(Actor::Mcp, …)` → immer abgelehnt). Das
+  ist ausschließlich dem User in der GUI vorbehalten: **Root-Verzeichnis-Button**,
+  **Menü Datei → Öffnen** oder **CLI-Dateiargument** (`skyview <datei>` /
+  „Öffnen mit" aus dem Dateibrowser); Klick im Bilddateifenster, `<`/`>` und
+  Debayer-Neuladen zählen nicht (User-Entscheid 2027-01-01).
+  (`DirGuard::checkSetRoot(Actor::Mcp, …)` → immer abgelehnt; `skyview_open_image`
+  ändert das Root der Sitzung nicht). Das
   **Arbeitsverzeichnis** darf per `skyview_set_working_dir` gewechselt werden,
   aber nur innerhalb des Root (`DirGuard::checkSetWorkingDir`).
 - **„Speichern“ auf die Quelldatei ist über MCP nicht erreichbar** (kein
@@ -151,6 +155,37 @@ arbeiten:
 - Reine In-Memory-Operationen (Toggles, Kanalwahl, Lesen der geladenen
   Bilddokumente `m_current`/`m_Process`/`m_original` inkl. Historie/Metadaten)
   berühren keine Dateien und sind von der Regel nicht betroffen.
+
+### 3.1 Standard-Verzeichnis und Startverhalten (ab 0.17.3, User-Entscheid 2027-01-01)
+
+Drei Verzeichnisebenen: **Standard-Verzeichnis** (persistiertes Feld Einstellungen →
+Allgemein → Bilddateien, `dirguard/defaultDir`: `leer` / `.` = Root der letzten
+Sitzung dieser Instanz (`dirguard/lastRoot`) / direkter Pfad), **Root-Verzeichnis**
+(nur User per GUI) und **Arbeitsverzeichnis** (Basis aller relativen Dateioperationen;
+bei Root-Wahl = Root; wechselbar durch User im Bilddateifenster und per MCP innerhalb
+des Root). Startverhalten:
+
+- User-Start, MCP deaktiviert, Standard-Verzeichnis leer → keine Aktivität.
+- User-Start, MCP aktiv, Standard-Verzeichnis leer → Aufforderung an den User zum
+  Setzen des Standard-Verzeichnisses (Hinweis: MCP-Server aktiv) und Öffnen des
+  Verzeichnisauswahldialogs neben dem Feld in den Einstellungen
+  (`MainWindow::promptStandardDirAtStartup`).
+- MCP-Start (stdio via `--mcp` oder http in der laufenden Instanz), Standard-Verzeichnis
+  leer → dieselbe Aufforderung; **sämtliche Datei-/Verzeichnisaktionen des MCP sind
+  unterdrückt**, bis der User per GUI ein Root setzt (GUI bleibt voll bedienbar).
+- Standard-Verzeichnis = `.` → Root der letzten Sitzung (zuletzt per Root-Button,
+  Menü Datei → Öffnen oder CLI-Dateiargument gewähltes Root, `dirguard/lastRoot`),
+  = Pfad → dieser Pfad, jeweils als Root **und** Arbeitsverzeichnis; existiert das
+  aufgelöste Verzeichnis nicht mehr, wird es wie `leer` behandelt
+  (`MainWindow::applyDirDefaultAtStartup`). Klick im Bilddateifenster und `<`/`>`
+  ändern `lastRoot` nicht (User-Entscheid 2027-01-01).
+
+**Unterdrückung (technisch):** Solange kein Root gesetzt ist, liefern alle
+dateibezogenen MCP-Tools (`skyview_open_image`, `skyview_save_image_as`,
+`skyview_fs_*`, `skyview_file_*`, `skyview_set_working_dir`) `isError` mit dem
+Hinweis „kein Root-Arbeitsverzeichnis gesetzt" (`DirGuard` → `root_not_set`,
+Meldung über `McpBridge`). Reine Lese-/Status-Tools (`skyview_get_root_dir`,
+`skyview_get_working_dir`, Toggles, Bild lesen, MTF) bleiben verfügbar.
 
 ## 4. Absolute Sperre: keine persistierten Einstellungen ändern
 

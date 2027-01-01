@@ -174,7 +174,7 @@ void TestFilePanel::selectionClearedOnWorkingDirChange()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("a.fit"))));
+    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("a.fit")), false, true));
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);
 
@@ -184,12 +184,12 @@ void TestFilePanel::selectionClearedOnWorkingDirChange()
     QCOMPARE(panel->selectedFiles().size(), 2);
 
     // Bildwechsel innerhalb von dirA: Markierung bleibt erhalten
-    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("b.fit")), false, true));
     QCOMPARE(panel->selectedFiles(),
              (QStringList{ QStringLiteral("a.fit"), QStringLiteral("b.fit") }));
 
     // Wechsel des Arbeitsverzeichnisses (Datei aus dirB öffnen): alle demarkiert
-    QVERIFY(w.openFile(dirB.filePath(QStringLiteral("x.fit"))));
+    QVERIFY(w.openFile(dirB.filePath(QStringLiteral("x.fit")), false, true));
     QVERIFY(panel->selectedFiles().isEmpty());
     QVERIFY(!panel->isFileSelected(QStringLiteral("a.fit")));
     auto *tree = panel->tree();
@@ -351,7 +351,7 @@ void TestFilePanel::chooseWorkingDirButton()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("a.fit"))));
+    QVERIFY(w.openFile(dirA.filePath(QStringLiteral("a.fit")), false, true));
     // Datei/Öffnen: Root = Arbeitsverzeichnis = Verzeichnis der Datei
     QCOMPARE(w.rootDirectory(), dirA.path());
     QCOMPARE(w.workingDirectory(), dirA.path());
@@ -520,7 +520,7 @@ void TestFilePanel::deleteSingleFileWithConfirmation()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")), false, true));
     w.setFilePanelVisible(true, /*persist=*/false);
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);
@@ -562,7 +562,7 @@ void TestFilePanel::mainWindowShortcutsAndButtons()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")), false, true));
     w.setFilePanelVisible(true, /*persist=*/false);
 
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
@@ -649,7 +649,7 @@ void TestFilePanel::deleteSelectedWithConfirmation()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")), false, true));
     w.setFilePanelVisible(true, /*persist=*/false);
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);
@@ -691,7 +691,7 @@ void TestFilePanel::deleteNothingSelectedShowsHint()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("a.fit"))));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("a.fit")), false, true));
     w.setFilePanelVisible(true, /*persist=*/false);
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);

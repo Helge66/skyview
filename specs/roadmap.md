@@ -826,7 +826,7 @@ ohne Freigabe.**
   User-Entscheids (Rückfrage-Regel, Datum im Spec) und wird automatisch in den
   MCP-Server eingepflegt (jede neue Phase liefert ihre MCP-Tools gleich mit).
 
-## Phase 17 (Release 0.17.0) — MCP Server erweitert ✅ abgeschlossen 2026-12-30
+## Phase 17 (Release 0.17.0) — MCP Server erweitert ✅ abgeschlossen 2027-01-01 (AG1–AG11, Releases 0.17.0–0.17.4)
 
 **User-Entscheid 2026-12-30 (2.):** Neue Phase 17 „MCP Server erweitert"; alle
 bisherigen Phasen ab Phase 17 rücken um 1 nach hinten (Sternenerkennung 18,
@@ -899,6 +899,24 @@ Dateioperationen (`skyview_fs_move/_copy/_delete/_symlink`,
 Doppelklick-Navigation, „..“ außerhalb Root). Build grün, CTest 13/13 PASS
 (tst_mcpserver 23/23). Windows-CI-Fix: MSVC-C2139 bei `QCOMPARE` mit
 nlohmann::json umgangen (explizite `.get<T>()`-Konvertierung im Test).
+- **AG10 (2027-01-01, User-Entscheid 2027-01-01, umgesetzt, 0.17.3):**
+  Verzeichnisregeln präzisiert — Standard-Verzeichnis (leer/`.` = letzte Sitzung/Pfad)
+  mit Startverhaltens-Matrix: User-Start + MCP aus + leer → keine Aktivität; User-Start
+  + MCP aktiv + leer → User-Prompt (Hinweis MCP aktiv) + Dialog zum Setzen des
+  Standard-Verzeichnisses; MCP-Start (stdio `--mcp` oder http) + leer → Prompt +
+  **Unterdrückung sämtlicher Datei-/Verzeichnisaktionen des MCP** (isError, bis der
+  User per GUI ein Root setzt; GUI bleibt bedienbar). `.`/Pfad → Root = Arbeitsverzeichnis
+  = letzter-Session-Root/Pfad; nicht mehr existierendes Verzeichnis → wie „leer“.
+  Details in `specs/2026-12-30-phase17-mcp-server-erweitert/` (AG10), Kernprinzip 13
+  (mission.md), `konzepte/MCP-Server.md` §3.1. Test: `ag17DirDefaultStartupAndSuppression`.
+- **AG11 (2027-01-01, User-Entscheid 2027-01-01, umgesetzt, 0.17.4):** Root-Wahl
+  präzisiert — nur **Root-Verzeichnis-Button**, **Menü Datei → Öffnen** und
+  **CLI-Dateiargument** (`skyview <datei>` / „Öffnen mit") setzen Root =
+  Arbeitsverzeichnis = Dateiverzeichnis und persistieren `dirguard/lastRoot`.
+  **Klick im Bilddateifenster, `<`/`>`, Debayer-Neuladen und MCP-`open_image`
+  setzen das Root nicht** (`openFile(…, setRoot=false)`; MCP änderte bisher
+  implizit das Sitzungs-Root — behoben). Details in der Phase-17-Spec (AG11).
+  Test: `ag17PanelOpenDoesNotSetRoot` (tst_mcpserver 25/25).
 
 ## Phase 18 — Sternenerkennung (Star Detection)
 

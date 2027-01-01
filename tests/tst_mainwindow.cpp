@@ -850,7 +850,7 @@ void TestMainWindow::toolBarImageNavigation()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")))); // mittleres Bild
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")), false, true)); // mittleres Bild
 
     auto *prevBtn = w.findChild<QPushButton *>(QStringLiteral("prevBtn"));
     auto *nextBtn = w.findChild<QPushButton *>(QStringLiteral("nextBtn"));
@@ -1330,7 +1330,7 @@ void TestMainWindow::filePanelAg6()
     MainWindow w;
     w.show();
     QVERIFY(QTest::qWaitForWindowExposed(&w));
-    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit"))));
+    QVERIFY(w.openFile(dir.filePath(QStringLiteral("b.fit")), false, true));
 
     auto *panel = w.findChild<FilePanelWidget *>(QStringLiteral("filePanel"));
     QVERIFY(panel != nullptr);

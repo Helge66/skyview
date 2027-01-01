@@ -238,7 +238,8 @@ classDiagram
     McpBridge --> MainWindow : nur nicht-persistierende Setter + Lesezugriffe (nie QSettings schreiben, Kernprinzip 13); Phase 17: applyMtfMcp/mtfParametersMcp, filePanelSelectedMcp/setFilePanelSelectionMcp
     McpBridge --> McpPathGuard : Pfad-Validierung aller dateibezogenen Tools (nur innerhalb Arbeitsverzeichnis, Symlink-Ziele inkl.)
     MainWindow --> DirGuard : alle Datei-/Verzeichniszugriffe (Phase 17 AG9, Actor User/Mcp)
-    McpBridge --> DirGuard : MCP-Zugriffe mit Actor::Mcp (nur innerhalb Root-Arbeitsverzeichnis)
+    McpBridge --> DirGuard : MCP-Zugriffe mit Actor::Mcp (nur innerhalb Root-Arbeitsverzeichnis; 2027-01-01: ohne Root isError „root_not_set" → Unterdrückung aller Datei-/Verzeichnisaktionen)
+    main --> MainWindow : promptStandardDirAtStartup(mcpActive) nach MCP-Start (2027-01-01: leeres Standard-Verzeichnis + MCP aktiv → User-Prompt + Dialog zum Setzen des Standard-Verzeichnisses)
     ImageIO ..> IImageWriter : Dispatch per Format
     FitsLoader ..|> IImageLoader
     QtImageLoader ..|> IImageLoader

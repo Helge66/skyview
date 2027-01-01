@@ -577,7 +577,7 @@ void MainWindow::setupMenuBar()
         const QString path = QFileDialog::getOpenFileName(
             this, tr("Bilddatei öffnen"), m_workingDir, openFileFilter());
         if (!path.isEmpty())
-            openFile(path);
+            openFile(path, /*fromMcp=*/false, /*setRoot=*/true); // 2027-01-01: Menü Datei → Öffnen setzt Root
     });
     fileMenu->addSeparator();
     QAction *saveAction = fileMenu->addAction(tr("Speichern"));
@@ -1743,7 +1743,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QMainWindow::closeEvent(event);
 }
 
-bool MainWindow::openFile(const QString &path, bool fromMcp)
+bool MainWindow::openFile(const QString &path, bool fromMcp, bool setRoot)
 {
     // AG5: Rückfrage bei ungespeicherten Manipulationen vor dem Laden eines neuen Bildes.
     if (hasUnsavedChanges(m_current.get())) {
@@ -1755,7 +1755,7 @@ bool MainWindow::openFile(const QString &path, bool fromMcp)
             return false;
     }
 
-    return loadFileUnchecked(path, fromMcp);
+    return loadFileUnchecked(path, fromMcp, setRoot);
 }
 
 // Phase 15 (Grundsatzentscheidung 2026-12-29): Laden OHNE Dirty-Rückfrage —
@@ -1763,7 +1763,10 @@ bool MainWindow::openFile(const QString &path, bool fromMcp)
 // Verwerfen aller Änderungen erfolgt bereits in setDebayerActive).
 // Phase 17 AG9: fromMcp=true → dirguard/lastRoot wird NICHT geschrieben (MCP
 // darf nie QSettings ändern, Kernprinzip 13).
-bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp)
+// 2027-01-01 (User-Entscheid 2027-01-01): setRoot=true nur für Menü Datei → Öffnen
+// und CLI-Dateiargument — Klick im Bilddateifenster, < / >, Debayer-Neuladen und
+// MCP-open setzen das Root NICHT (und persistieren lastRoot nicht).
+bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp, bool setRoot)
 {
     std::unique_ptr<ImageDocument> loaded;
     std::optional<SkyviewError> loadError;
@@ -1838,17 +1841,23 @@ bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp)
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
     // Phase 17 AG9 (User-Entscheid 2026-12-30): Datei/Öffnen setzt Root- UND
     // Arbeitsverzeichnis = Verzeichnis der geöffneten Datei (nur User, DirGuard).
+    // 2027-01-01 (User-Entscheid 2027-01-01): Das gilt NUR für Menü Datei → Öffnen
+    // und CLI-Dateiargument (setRoot=true). Klick im Bilddateifenster, Bildwechsel
+    // < / >, Debayer-Neuladen und MCP-open (setRoot=false) ändern weder Root noch
+    // Arbeitsverzeichnis noch dirguard/lastRoot.
     // Phase 12 (Ergänzung 2026-12-29): Beim Wechsel werden alle Markierungen demarkiert.
-    const QString newDir = QFileInfo(path).absolutePath();
-    const DirCheck rootChk = dirguard::checkSetRoot(Actor::User, newDir);
-    if (rootChk.ok) {
-        if (m_filePanel && newDir != m_workingDir)
-            m_filePanel->clearSelection();
-        m_rootDir = newDir;
-        m_workingDir = newDir;
-        if (!fromMcp) { // harte Regel: MCP ändert nie persistierte Einstellungen
-            QSettings settings;
-            settings.setValue(QStringLiteral("dirguard/lastRoot"), newDir);
+    if (setRoot) {
+        const QString newDir = QFileInfo(path).absolutePath();
+        const DirCheck rootChk = dirguard::checkSetRoot(Actor::User, newDir);
+        if (rootChk.ok) {
+            if (m_filePanel && newDir != m_workingDir)
+                m_filePanel->clearSelection();
+            m_rootDir = newDir;
+            m_workingDir = newDir;
+            if (!fromMcp) { // harte Regel: MCP ändert nie persistierte Einstellungen
+                QSettings settings;
+                settings.setValue(QStringLiteral("dirguard/lastRoot"), newDir);
+            }
         }
     }
     refreshFilePanel(); // Phase 12 AG6: Bilddatei-Fenster aktualisieren (Liste + Markierung)
@@ -2040,18 +2049,59 @@ bool MainWindow::setWorkingDirectoryMcp(const QString &relPath)
 
 void MainWindow::applyDirDefaultAtStartup()
 {
-    // Phase 17 AG9: persistiertes Default-Feld (Einstellungen → Allgemein →
-    // Bilddateien, dirguard/defaultDir): leer = keine Auswahl, "." = Verzeichnis
-    // der letzten Session (dirguard/lastRoot), sonst direkter Pfad.
+    // Phase 17 AG9 + Ergänzung 2027-01-01 (Verzeichnisregeln, User-Entscheid
+    // 2027-01-01): persistiertes Standard-Verzeichnis (Einstellungen → Allgemein
+    // → Bilddateien, dirguard/defaultDir): leer = keine Auswahl (keine Aktivität
+    // ohne MCP-Prompt), "." = Root-Verzeichnis der letzten Sitzung dieser Instanz
+    // (dirguard/lastRoot), sonst direkter Pfad. Auflösung jeweils als Root UND
+    // Arbeitsverzeichnis. Fallback 2027-01-01: „.“ ohne gespeicherte letzte
+    // Sitzung oder ein nicht mehr existierender Pfad wird wie „leer“ behandelt
+    // (Root/Arbeitsverzeichnis bleiben leer).
     QSettings settings;
-    const QString def = settings.value(QStringLiteral("dirguard/defaultDir"), QString()).toString();
+    const QString def = settings.value(QStringLiteral("dirguard/defaultDir"), QString()).toString().trimmed();
     QString dir;
     if (def == QLatin1String("."))
         dir = settings.value(QStringLiteral("dirguard/lastRoot"), QString()).toString();
     else if (!def.isEmpty())
         dir = def;
+    if (!dir.isEmpty() && !QDir(dir).exists())
+        dir.clear(); // extern gelöscht/umbenannt → wie „leer“
     if (!dir.isEmpty())
         setRootDirectory(dir);
+}
+
+void MainWindow::promptStandardDirAtStartup(bool mcpActive)
+{
+    // 2027-01-01 (Verzeichnisregeln, User-Entscheid 2027-01-01): Startverhalten —
+    // ist das Standard-Verzeichnis leer UND der MCP-Server aktiv (User-Start mit
+    // aktiver Checkbox oder Start durch MCP-Client per --mcp/stdio bzw. http),
+    // wird der User aufgefordert, das Standard-Verzeichnis zu setzen (Hinweis:
+    // MCP-Server aktiv), und der Dialog zum Setzen des Standard-Verzeichnisses
+    // öffnet sich (derselbe Verzeichnisauswahldialog wie neben dem Feld unter
+    // Einstellungen → Allgemein → Bilddateien). Bis dahin bleiben sämtliche
+    // Datei-/Verzeichnisaktionen des MCP unterdrückt (DirGuard: root_not_set).
+    if (!mcpActive || !m_rootDir.isEmpty())
+        return; // nur bei leerem Standard-Verzeichnis + aktivem MCP; GUI selbst bleibt bedienbar
+    QTimer::singleShot(0, this, [this] {
+        QMessageBox::information(
+            this, tr("Standard-Verzeichnis setzen"),
+            tr("Das Standard-Verzeichnis ist nicht gesetzt, aber der MCP-Server ist aktiv.\n"
+               "Bitte wählen Sie jetzt ein Standard-Verzeichnis — es wird als Root- und "
+               "Arbeitsverzeichnis übernommen und persistiert."));
+        const QString startDir = (m_dirDefaultEdit && !m_dirDefaultEdit->text().isEmpty())
+                                     ? m_dirDefaultEdit->text()
+                                     : QDir::homePath();
+        const QString dir = QFileDialog::getExistingDirectory(this, tr("Standard-Verzeichnis wählen"), startDir);
+        if (dir.isEmpty())
+            return; // abgebrochen: Root bleibt leer, MCP-Datei-/Verzeichnisaktionen bleiben unterdrückt
+        if (m_dirDefaultEdit)
+            m_dirDefaultEdit->setText(dir);
+        {
+            QSettings settings; // User-Aktion: Standard-Verzeichnis persistieren (MCP-Sperre unberührt)
+            settings.setValue(QStringLiteral("dirguard/defaultDir"), dir);
+        }
+        setRootDirectory(dir); // User setzt Root = Arbeitsverzeichnis
+    });
 }
 
 void MainWindow::deleteSingleFile(const QString &fileName)

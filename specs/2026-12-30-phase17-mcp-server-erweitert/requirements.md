@@ -74,6 +74,34 @@ Erweiterung der MCP-Schnittstelle aus Phase 16 (`src/mcp/`, 7 Tools) um:
   `_delete` / `_symlink`, `skyview_file_move` / `_delete` / `_symlink`.
   Jedes Tool mit de/en-Titel und -Beschreibung (menschenlesbar, wie Phase 16).
 
+## AG10/AG11 — Wiedereröffnung 2027-01-01 (User-Entscheid 2027-01-01)
+
+Phase 17 wurde 2027-01-01 um AG10/AG11 ergänzt (Nachtrag zu AG9, Releases
+0.17.3/0.17.4) und am selben Tag wieder abgeschlossen.
+
+**AG10 — Verzeichnisregeln: Standard-/Root-/Arbeitsverzeichnis + Startverhalten:**
+Drei Verzeichnisebenen — Standard-Verzeichnis (persistiert `dirguard/defaultDir`:
+leer / `.` = Root der letzten Sitzung dieser Instanz (`dirguard/lastRoot`) /
+direkter Pfad), Root-Verzeichnis (nur User per GUI), Arbeitsverzeichnis (Basis
+aller relativen Dateioperationen von User und MCP; bei Root-Wahl = Root). Start-
+verhaltens-Matrix: User-Start + MCP aus + leer → keine Aktivität; User-Start + MCP
+aktiv + leer → User-Prompt (Hinweis MCP-Server aktiv) + Dialog zum Setzen des
+Standard-Verzeichnisses (Verzeichnisauswahldialog neben dem Feld in den
+Einstellungen); MCP-Start (stdio `--mcp` oder http in laufender Instanz) + leer →
+derselbe Prompt + **Unterdrückung sämtlicher Datei-/Verzeichnisaktionen des MCP**
+(isError „kein Root-Arbeitsverzeichnis gesetzt", bis der User per GUI ein Root
+setzt; GUI bleibt voll bedienbar; reine Lese-Tools bleiben verfügbar). `.`/Pfad →
+Root = Arbeitsverzeichnis = letzter-Session-Root/Pfad; nicht mehr existierendes
+Verzeichnis → wie „leer“.
+
+**AG11 — Root-Wahl nur über Root-Button / Menü Datei → Öffnen / CLI-Argument:**
+Nur Root-Verzeichnis-Button, Menü Datei → Öffnen und CLI-Dateiargument
+(`skyview <datei>`, z. B. „Öffnen mit“ aus dem Dateibrowser) setzen Root =
+Arbeitsverzeichnis = Dateiverzeichnis und persistieren `dirguard/lastRoot`
+(`openFile(…, setRoot=true)`). Klick im Bilddateifenster, `<`/`>`, Debayer-Neuladen
+und MCP `skyview_open_image` setzen das Root nicht (`setRoot=false`) — MCP änderte
+bisher implizit das Sitzungs-Root (behoben). SV `.` = zuletzt so gewähltes Root.
+
 ## Plattform-Hinweise
 
 - **Symlink unter Windows:** Privileg `SeCreateSymbolicLinkPrivilege` nötig —

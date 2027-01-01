@@ -104,18 +104,32 @@ plattformübergreifend für **Linux, Windows und macOS**.
   der User per GUI setzen, nie per MCP. Neue Tools: `skyview_set_working_dir`
   (Arbeitsverzeichnis wechseln, nur innerhalb des Root),
   `skyview_get_working_dir` / `skyview_get_root_dir` (lesen).
+  **Ab 0.17.4:** Das Root setzen nur der **Root-Verzeichnis-Button**, **Menü
+  Datei → Öffnen** und das **CLI-Dateiargument** (`skyview <datei>`, z. B.
+  „Öffnen mit" aus dem Dateibrowser) — Klick im Bilddateifenster, `<`/`>` und
+  `skyview_open_image` ändern das Root nicht. SV `.` = zuletzt so gewähltes Root.
   Softlinks (Symlinks) müssen innerhalb des Root-Verzeichnisbaums zeigen;
   unter **Windows** werden dafür **Admin-Rechte oder der Entwicklermodus**
   benötigt. **Der MCP-Server ändert nie persistierte Einstellungen.**
+  **Ab 0.17.3 (Startverhalten, Standard-Verzeichnis):** Ist das
+  Standard-Verzeichnis **leer** und der MCP-Server **aktiv**, fragt skyview
+  beim Start den User mit einem Hinweis (MCP-Server aktiv) und öffnet den
+  Dialog zum Setzen des Standard-Verzeichnisses; bis ein Root gesetzt ist,
+  sind **alle Datei-/Verzeichnisaktionen des MCP unterdrückt** (Fehler
+  „kein Root-Arbeitsverzeichnis gesetzt"), reine Lese-Tools bleiben
+  verfügbar. Ohne aktiven MCP-Server und leerem Standard-Verzeichnis passiert
+  beim Start nichts. Standard-Verzeichnis `.` = Root der letzten Session,
+  Pfad = dieser Pfad (jeweils Root **und** Arbeitsverzeichnis).
 - **Hilfe:** Handbuch (dieses Dokument, gerendert) und Über skyview (Version,
   Lizenz).
 
 ## Einstellungen
 
 - **Allgemein:** Sprache (Deutsch/Englisch, Default Systemsprache),
-  Bilddatei-Fenster (anzeigen, Breite), **Bilddateien** (Default für Root- und
-  Arbeitsverzeichnis beim Start: ` leer` = keine Auswahl, `.` = Verzeichnis der
-  letzten Session, sonst direkter Pfad; persistiert — ab 0.17.0 AG9),
+  Bilddatei-Fenster (anzeigen, Breite), **Bilddateien** (Standard-Verzeichnis:
+  Default für Root- und Arbeitsverzeichnis beim Start: ` leer` = keine Auswahl,
+  `.` = Verzeichnis der letzten Session, sonst direkter Pfad; persistiert —
+  ab 0.17.0 AG9, Startverhalten ab 0.17.3 siehe MCP-Abschnitt),
   **Stretch** (Autostretch „auto"
   an/aus Strg+A, „Link" verkettet an/aus), **Debayer** („debayer" an/aus mit
   Strg+B, Pattern [Auto, RGGB, BGGR, GBRG, GRBG], Algorithmus

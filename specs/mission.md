@@ -213,15 +213,42 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
     arbeiten und **nie das Arbeitsverzeichnis selbst wählen** — die Wahl des
     Arbeitsverzeichnisses obliegt ausschließlich dem User (GUI). Die Funktion ist
     in `manual.md` dokumentiert (inkl. Bedienbeispiel).
+    **Verzeichnismodell und Startverhalten (User-Entscheid 2027-01-01, Phase 17
+    AG10/AG11):** Drei
+    Verzeichnisebenen — **Standard-Verzeichnis** (persistiertes Feld Einstellungen →
+    Allgemein → Bilddateien: `leer` = keine Auswahl, `.` = Root-Verzeichnis der letzten
+    Sitzung dieser Instanz, sonst direkter Pfad), **Root-Verzeichnis** (nur User per GUI:
+    Button „Root-Verzeichnis wählen" oder Datei öffnen; nie per MCP) und
+    **Arbeitsverzeichnis** (Basis aller relativen Dateioperationen von User und MCP;
+    bei Root-Wahl = Root; wechselbar durch User im Bilddateifenster und durch MCP
+    innerhalb des Root-Baums). **Root-Wahl (User-Entscheid 2027-01-01):** Nur
+    Root-Verzeichnis-Button, Menü Datei → Öffnen und CLI-Dateiargument setzen das
+    Root (und persistieren `lastRoot`); Klick im Bilddateifenster, `<`/`>`,
+    Debayer-Neuladen und MCP-open nicht. **Startverhalten:** User-Start mit deaktiviertem MCP und
+    leerem Standard-Verzeichnis → keine Aktivität; User-Start mit aktivem MCP und leerem
+    Standard-Verzeichnis → Aufforderung an den User zum Setzen des Standard-Verzeichnisses
+    (Hinweis MCP-Server aktiv) und Öffnen des Dialogs zum Setzen des Standard-Verzeichnisses
+    (Verzeichnisauswahldialog neben dem Feld in den Einstellungen); MCP-Start (stdio via
+    `--mcp` oder http in der laufenden Instanz) mit leerem Standard-Verzeichnis → dieselbe
+    Aufforderung, zusätzlich sind **sämtliche Datei-/Verzeichnisaktionen des MCP
+    unterdrückt** (isError „kein Root-Arbeitsverzeichnis gesetzt"), bis der User per GUI
+    ein Root setzt — die GUI bleibt voll bedienbar. Bei `.` → Root der letzten Sitzung,
+    bei Pfad → dieser Pfad, jeweils als Root **und** Arbeitsverzeichnis; existiert das
+    aufgelöste Verzeichnis nicht mehr, wird es wie `leer` behandelt.
     **Root-Arbeitsverzeichnis-Regel (User-Entscheid 2026-12-30, Phase 17):**
     Es gibt zwei Verzeichnisebenen — das **Root-Arbeitsverzeichnis** (höchstes
     wählbares Verzeichnis) und das **Arbeitsverzeichnis** (gleich oder ein
     Unterverzeichnis des Root). Das Root-Arbeitsverzeichnis wird
     **ausschließlich durch User-Auswahl an der Oberfläche** gesetzt: Button
     **„Root-Verzeichnis wählen"** im Bilddateifenster (ersetzt den früheren
-    Arbeitsverzeichnis-Dialog) oder **Menü Datei → Öffnen** (Verzeichnis der
-    geöffneten Bilddatei wird Root **und** Arbeitsverzeichnis). Das MCP-Tool
-    darf das Root **niemals** wählen. Das Arbeitsverzeichnis darf durch User
+    Arbeitsverzeichnis-Dialog) oder **Menü Datei → Öffnen** bzw.
+    **CLI-Dateiargument** (`skyview <datei>`, z. B. „Öffnen mit" aus dem
+    Dateibrowser) — dann wird das Verzeichnis der geöffneten Bilddatei Root
+    **und** Arbeitsverzeichnis und als `dirguard/lastRoot` persistiert.
+    **Klick auf eine Datei im Bilddateifenster, Bildwechsel `<`/`>` und
+    Debayer-Neuladen setzen das Root nicht** (User-Entscheid 2027-01-01);
+    ebenso setzt MCP das Root nie (auch `skyview_open_image` ändert das Root
+    der Sitzung nicht). Das MCP-Tool darf das Root **niemals** wählen. Das Arbeitsverzeichnis darf durch User
     (Doppelklick auf Verzeichniseintrag bzw. „.." im Bilddateifenster) und MCP
     gewechselt werden, aber nur **gleich oder unterhalb des Root**; im Root
     wird kein „.." angezeigt. Alle Datei-/Verzeichniszugriffe laufen über

@@ -48,8 +48,35 @@ Plattformen), `specs/mission.md` Kernprinzip 13, `specs/tech-stack.md`
 - CTest 100 % grün (inkl. erweitertem tst_mcpserver), CI grün.
 - Alle harten Regeln (mission.md Kernprinzip 13) per Test nachgewiesen.
 - Doku (`manual.md`, CHANGELOG 0.17.0) konsistent mit `tools/list`.
+- **AG10/AG11 (2027-01-01):** zusätzlich `ag17DirDefaultStartupAndSuppression`
+  und `ag17PanelOpenDoesNotSetRoot` grün; Doku (manual.md, CHANGELOG 0.17.3/0.17.4,
+  konzepte/MCP-Server.md §3.1) konsistent mit Implementierung und `tools/list`
+  (weiterhin 24 Tools — AG10/AG11 fügen keine neuen Tools hinzu).
 
-## Abschluss 2026-12-30 — Phase 17 ✅ abgeschlossen
+## Wiedereröffnung 2027-01-01 — AG10/AG11 (Releases 0.17.3/0.17.4)
+
+- **AG10:** `ag17DirDefaultStartupAndSuppression` — SV Pfad/`.`/Fallback/leer
+  beim Start; ohne Root liefern alle 15 Datei-/Verzeichnis-Tools isError mit
+  Root-Hinweis, Lese-Tools bleiben verfügbar.
+- **AG11:** `ag17PanelOpenDoesNotSetRoot` — Panel-Klick und MCP-`open_image`
+  ändern Root/`lastRoot` nicht; Menü Datei → Öffnen / CLI (`setRoot=true`) schon.
+- **Build/CTest 2027-01-01:** CTest 13/13 PASS, tst_mcpserver 25/25, tst_filepanel
+  und tst_mainwindow grün (Panel-/Navigations-Tests auf `setRoot=true` umgestellt).
+
+## Abschluss 2027-01-01 — Phase 17 ✅ abgeschlossen (AG1–AG11, Releases 0.17.0–0.17.4)
+
+- **Build:** grün (Linux). **CTest 13/13 PASS** — tst_mcpserver 25/25 (inkl. AG9
+  `ag17Ag9RootWorkingDir`, AG10 `ag17DirDefaultStartupAndSuppression`, AG11
+  `ag17PanelOpenDoesNotSetRoot`), tst_filepanel und tst_mainwindow grün.
+- **AG10/AG11 umgesetzt** (siehe plan.md Ist-Stand 2027-01-01); weiterhin 24
+  MCP-Tools (AG10/AG11 fügen keine neuen Tools hinzu).
+- **Doku konsistent:** mission.md Kernprinzip 13, roadmap.md Phase 17,
+  `konzepte/MCP-Server.md` §3/§3.1, `manual.md`, `CHANGELOG.md` (0.17.3/0.17.4),
+  `CLASS-DIAGRAM.md` + `class-diagram.svg`.
+- **Manuell offen (User, AG8):** VS-Code-AI-Console gegen laufende Instanz
+  durchspielen + QSettings-Datei vorher/nachher vergleichen.
+
+## Abschluss 2026-12-30 — Phase 17 ✅ abgeschlossen (AG1–AG9, Release 0.17.0)
 
 - **Build:** `build-debug` grün (Linux). **CTest 13/13 PASS** (tst_mcpserver 23/23
   inkl. AG9 `ag17Ag9RootWorkingDir`; tst_filepanel 20/20 inkl.

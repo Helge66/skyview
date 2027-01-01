@@ -1,5 +1,50 @@
 # Changelog
 
+## 2027-01-01 (Phase 17 AG11 — Root-Wahl: nur Root-Button / Menü Datei → Öffnen / CLI-Argument, User-Entscheid 2027-01-01, 0.17.4)
+
+- **Umgesetzt:** Klick auf eine Datei im **Bilddateifenster**, Bildwechsel
+  **`<`/`>`**, Debayer-Neuladen und **MCP-`skyview_open_image`** setzen das
+  Root-Verzeichnis nicht mehr und persistieren `dirguard/lastRoot` nicht
+  (`openFile(…, setRoot=false)`). Root = Arbeitsverzeichnis = Dateiverzeichnis
+  (inkl. Persistierung von `lastRoot`) nur noch bei **Menü Datei → Öffnen** und
+  **CLI-Dateiargument** (`skyview <datei>`, z. B. „Öffnen mit" aus dem
+  Dateibrowser) über `openFile(…, setRoot=true)`. Nebenbei behoben:
+  `skyview_open_image` änderte bisher implizit das Sitzungs-Root — MCP darf
+  das Root nie ändern. SV `.` = zuletzt per Root-Button/Menü/CLI gewähltes Root.
+- **Doku:** mission.md Kernprinzip 13, roadmap.md Phase 17 (AG11),
+  `konzepte/MCP-Server.md` §3/§3.1, `manual.md`. **Tests:** CTest 13/13 grün,
+  tst_mcpserver 25/25 inkl. neuem `ag17PanelOpenDoesNotSetRoot`; bestehende
+  Panel-/Navigations-Tests auf Menü-Öffnen-Semantik (`setRoot=true`) umgestellt.
+
+## 2027-01-01 (Phase 17 AG10 — Verzeichnisregeln: Standard-/Root-/Arbeitsverzeichnis + Startverhalten, User-Entscheid 2027-01-01, 0.17.3; Spec `specs/2026-12-30-phase17-mcp-server-erweitert/` AG10)
+
+- **Umgesetzt (Phase 17 AG10):**
+  Verzeichnismodell präzisiert — **Standard-Verzeichnis** (persistiert
+  `dirguard/defaultDir`: leer / `.` = Root der letzten Sitzung dieser Instanz /
+  direkter Pfad), **Root-Verzeichnis** (nur User per GUI: Button
+  „Root-Verzeichnis wählen" oder Datei öffnen; nie per MCP), **Arbeitsverzeichnis**
+  (Basis aller relativen Dateioperationen; bei Root-Wahl = Root; wechselbar durch
+  User im Bilddateifenster und per MCP innerhalb des Root-Baums).
+- **Startverhalten (Matrix):** User-Start + MCP aus + leeres Standard-Verzeichnis →
+  keine Aktivität; User-Start + MCP aktiv + leer → User-Prompt (Hinweis MCP-Server
+  aktiv) + Dialog zum Setzen des Standard-Verzeichnisses
+  (`MainWindow::promptStandardDirAtStartup`, Aufruf aus `main.cpp` nach dem
+  MCP-Start, Dialog = Verzeichnisauswahldialog neben dem Einstellungsfeld);
+  MCP-Start (stdio `--mcp` oder http) + leer → Prompt + **Unterdrückung sämtlicher
+  Datei-/Verzeichnisaktionen des MCP** bis der User per GUI ein Root setzt
+  (GUI bleibt bedienbar). `.` → letzte Sitzung, Pfad → Pfad (jeweils Root **und**
+  Arbeitsverzeichnis); nicht mehr existierendes Verzeichnis → wie „leer"
+  (`MainWindow::applyDirDefaultAtStartup`, Fallback 2027-01-01).
+- **MCP-Unterdrückung ohne Root:** alle dateibezogenen Tools
+  (`skyview_open_image`, `skyview_save_image_as`, `skyview_fs_*`, `skyview_file_*`,
+  `skyview_set_working_dir`) liefern `isError` „kein Root-Arbeitsverzeichnis
+  gesetzt" (`DirGuard` → `root_not_set`, Meldung in `McpBridge`); reine Lese-Tools
+  (`skyview_get_root_dir`/`_get_working_dir`, Toggles, Bild lesen, MTF) bleiben
+  verfügbar. Bestehende MCP-Einschränkungen gelten unverändert.
+- **Doku:** mission.md Kernprinzip 13, roadmap.md Phase 17 (AG10),
+  `konzepte/MCP-Server.md` §3.1, `manual.md`. **Tests:** CTest 13/13 grün,
+  tst_mcpserver 24/24 inkl. neuem `ag17DirDefaultStartupAndSuppression`.
+
 ## 2026-12-30 (Phase 17 AG9: Root-Arbeitsverzeichnis, Branch `feature/2026-12-30-phase17-mcp-server-erweitert`)
 
 - **Umgesetzt (User-Entscheid 2026-12-30):** Zweistufiges Verzeichnismodell

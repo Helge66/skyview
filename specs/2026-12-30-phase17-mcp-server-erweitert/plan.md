@@ -84,6 +84,26 @@ Referenzen: `specs/roadmap.md` Phase 17, `specs/mission.md` Kernprinzip 13,
   ⊆ Root; MCP-Pfad außerhalb Root abgelehnt; `..` bis Root-Grenze erlaubt,
   darüber abgelehnt; „.." im Root nicht angezeigt; QSettings-Snapshot).
 
+## AG10 — Verzeichnisregeln/Startverhalten (2027-01-01, Release 0.17.3)
+- **Umsetzung (Ist-Stand):** `MainWindow::applyDirDefaultAtStartup` löst das
+  Standard-Verzeichnis mit Fallback (nicht existierend → „leer");
+  `MainWindow::promptStandardDirAtStartup(mcpActive)` (Aufruf aus `main.cpp` nach
+  dem MCP-Start): leeres SV + aktiver MCP → Prompt (Hinweis MCP aktiv) + Dialog
+  zum Setzen des Standard-Verzeichnisses; gewählter Pfad wird persistiert und als
+  Root = Arbeitsverzeichnis gesetzt. `McpBridge`: alle dateibezogenen Tools liefern
+  bei leerem Root isError „Unterdrückt: kein Root-Arbeitsverzeichnis gesetzt"
+  (`DirGuard` → `root_not_set`); Lese-/Status-Tools bleiben verfügbar.
+- **Prüfung:** `ag17DirDefaultStartupAndSuppression` (tst_mcpserver).
+
+## AG11 — Root-Wahl nur Button/Menü/CLI (2027-01-01, Release 0.17.4)
+- **Umsetzung (Ist-Stand):** `openFile(path, fromMcp, setRoot)` /
+  `loadFileUnchecked(…)`: `setRoot=true` nur Menü Datei → Öffnen und CLI-Argument
+  (`main.cpp`) → Root = Arbeitsverzeichnis = Dateiverzeichnis + `lastRoot`
+  persistieren; `setRoot=false` (Klick im Bilddateifenster, `<`/`>`, Debayer-
+  Neuladen, MCP `skyview_open_image`) ändert Root/`lastRoot` nicht.
+- **Prüfung:** `ag17PanelOpenDoesNotSetRoot` (tst_mcpserver 25/25); bestehende
+  Panel-/Navigations-Tests auf Menü-Öffnen-Semantik (`setRoot=true`) umgestellt.
+
 ## Sandbox-Hinweis (Schritte durch den User)
 
 Commit der Spec-Änderungen auf diesem Branch, Push, Pull Request gegen `main`
@@ -140,3 +160,7 @@ Commit der Spec-Änderungen auf diesem Branch, Push, Pull Request gegen `main`
   auf den Root-Baum beschränkt. Tests: `ag17Ag9RootWorkingDir` (tst_mcpserver),
   `ag9DirActivatedNavigates` + angepasster `chooseWorkingDirButton` (tst_filepanel) PASS.
 - Build `build-debug` grün, CTest 13/13 PASS (tst_mcpserver 23/23 inkl. AG9).
+- **Ist-Stand 2027-01-01 (AG10/AG11, Releases 0.17.3/0.17.4):** umgesetzt wie in den
+  AG10/AG11-Sektionen oben beschrieben; Build grün, CTest 13/13 PASS,
+  tst_mcpserver 25/25 (inkl. `ag17DirDefaultStartupAndSuppression` und
+  `ag17PanelOpenDoesNotSetRoot`), tst_filepanel/tst_mainwindow grün.
