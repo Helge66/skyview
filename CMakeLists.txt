@@ -310,8 +310,12 @@ install(FILES README.md CHANGELOG.md ${CMAKE_CURRENT_BINARY_DIR}/manual.md LICEN
   DESTINATION share/doc/skyview
 )
 # VERSION-Datei als Lieferartefakt: Hilfe → Über skyview liest die Version zur
-# Laufzeit daraus (installiert) bzw. neben der exe (Windows) bzw. Repo-Root (Dev).
-install(FILES VERSION DESTINATION share/doc/skyview)
+# Laufzeit daraus. Im Paket steht die volle Paket-Version (z. B. 0.17.3),
+# im Dev-Build die Basis aus dem Repo-Root.
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/VERSION_PACKAGED
+     "${SKYVIEW_PACKAGE_VERSION}\n")
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/VERSION_PACKAGED
+  DESTINATION share/doc/skyview RENAME VERSION)
 
 # ============================================================================
 # CPack-Konfiguration für .deb-Pakete (nur Linux)

@@ -150,6 +150,9 @@ try {
         throw "Required deliverable not found in repo root: $licenseSource"
     }
     Copy-Item -LiteralPath $licenseSource -Destination $stageDir
+    # VERSION-Datei mit der vollen Paket-Version neben die exe legen:
+    # Hilfe -> Ueber skyview liest die Version zur Laufzeit daraus.
+    Set-Content -LiteralPath (Join-Path $stageDir 'VERSION') -Value $version
 
     Write-Host 'Deploying Qt and compiler runtime...'
     Invoke-Checked $windeployqt @(
@@ -162,7 +165,7 @@ try {
         'cfitsio.dll', 'tiff.dll', 'heif.dll', 'raw.dll',
         'Qt6Core.dll', 'Qt6Gui.dll', 'Qt6Widgets.dll',
         'platforms\qwindows.dll', 'imageformats\qjpeg.dll', 'imageformats\qsvg.dll',
-        'manual.md', 'LICENSE'
+        'manual.md', 'LICENSE', 'VERSION'
     )) {
         if (-not (Test-Path -LiteralPath (Join-Path $stageDir $file) -PathType Leaf)) {
             throw "Deployment is incomplete; missing $file"
