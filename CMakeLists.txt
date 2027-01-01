@@ -1,5 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
-project(skyview VERSION 0.17.0 LANGUAGES CXX)
+# Single Source of Truth für die Version: VERSION-Datei im Repo-Root.
+# Automatisches Hochzählen (Patch) nach jedem Commit siehe
+# .github/workflows/version-bump.yml bzw. scripts/post-commit.
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" SKYVIEW_VERSION_FILE)
+string(STRIP "${SKYVIEW_VERSION_FILE}" SKYVIEW_VERSION_FILE)
+project(skyview VERSION ${SKYVIEW_VERSION_FILE} LANGUAGES CXX)
 
 # Phase 16 AG1: MCP-SDK Neumann-Labs/mcp-cpp benötigt C++20 — das Projekt hebt
 # deshalb global auf C++20 an (der bestehende C++17-Code bleibt kompatibel).
@@ -72,7 +77,7 @@ FetchContent_MakeAvailable(mcp)
 # per FetchContent aus GitHub geklont (build/_deps/mcp-src), daher patchen wir
 # die Datei hier nach dem Download (die Kompilierung liest sie erst beim Build).
 # Läuft bei jedem configure in jedem Buildverzeichnis (build/, build-debug/,
-# build-release/, build-mcp/); idempotent über die MATCHES-Prüfung. Lokal zeigen
+# build-release/, build-debug/); idempotent über die MATCHES-Prüfung. Lokal zeigen
 # alle Buildverzeichnisse auf external/mcp-cpp (FETCHCONTENT_SOURCE_DIR_MCP) und
 # patchen damit dieselbe Datei einmal.
 FetchContent_GetProperties(mcp)

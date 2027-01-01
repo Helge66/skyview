@@ -7,7 +7,7 @@ Plattformen), `specs/mission.md` Kernprinzip 13, `specs/tech-stack.md`
 ## Automatisiert (CI + lokal, alle drei Plattformen)
 
 1. **Build:** CMake-Configure + Build grün (analog Phase 16, eigenes
-   Build-Verzeichnis, z. B. `build-mcp17`).
+   Build-Verzeichnis, z. B. `build-debug17`).
 2. **Unit-Tests (CTest):** `tst_mcpserver` erweitert um Phase-17-AGs:
    - AG1: `skyview_mtf_get`/`_set` Roundtrip, Dirty-Flag, QSettings-Snapshot.
    - AG2: `skyview_fs_list`/`_tree` gegen Testdaten-Verzeichnis;
@@ -51,7 +51,7 @@ Plattformen), `specs/mission.md` Kernprinzip 13, `specs/tech-stack.md`
 
 ## Abschluss 2026-12-30 — Phase 17 ✅ abgeschlossen
 
-- **Build:** `build-mcp` grün (Linux). **CTest 13/13 PASS** (tst_mcpserver 23/23
+- **Build:** `build-debug` grün (Linux). **CTest 13/13 PASS** (tst_mcpserver 23/23
   inkl. AG9 `ag17Ag9RootWorkingDir`; tst_filepanel 20/20 inkl.
   `ag9DirActivatedNavigates`; tst_mainwindow 30/30).
 - **CI Windows:** MSVC C2139 (`tagMSG` vs. nlohmann::json in `QTest::qCompare`)

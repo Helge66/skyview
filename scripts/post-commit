@@ -1,0 +1,7 @@
+#!/bin/sh
+# Lokaler post-commit Hook (Linux/macOS): Patch-Version hochzaehlen.
+# Wird NICHT serverseitig ausgefuehrt — CI (.github/workflows/version-bump.yml)
+# ist die massgebliche Stelle. Dieser Hook ist optionaler lokaler Fallback.
+# Installation: cp scripts/post-commit .git/hooks/post-commit && chmod +x .git/hooks/post-commit
+python3 "$(git rev-parse --show-toplevel)/scripts/sync_version.py" --bump-patch >/dev/null 2>&1 || true
+exit 0

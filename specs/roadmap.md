@@ -765,7 +765,7 @@ Kernprinzip 12 in `mission.md`.
 Umgesetzt auf Branch `feature/2026-12-30-phase16-mcp-server`
 (`src/mcp/`: McpServer/McpBridge/McpTools/McpPathGuard, stdio + HTTP-Loopback
 mit Endpoint-Registry und Instanznamen im Fenstertitel; 7 Tools; Build
-`build-mcp` grün, CTest 13/13 inkl. AG9-HTTP-Test; live per MCP-Client gegen
+`build-debug` grün, CTest 13/13 inkl. AG9-HTTP-Test; live per MCP-Client gegen
 laufende Instanz geprüft). Manuelle Endprüfung AG8 (VS-Code-Copilot-Chat) siehe
 `specs/2026-12-30-phase16-mcp-server/validation.md`.
 

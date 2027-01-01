@@ -139,4 +139,4 @@ Commit der Spec-Änderungen auf diesem Branch, Push, Pull Request gegen `main`
   alle dateibezogenen Tools über `DirGuard::checkPathAccess(Actor::Mcp, root, …)`
   auf den Root-Baum beschränkt. Tests: `ag17Ag9RootWorkingDir` (tst_mcpserver),
   `ag9DirActivatedNavigates` + angepasster `chooseWorkingDirButton` (tst_filepanel) PASS.
-- Build `build-mcp` grün, CTest 13/13 PASS (tst_mcpserver 23/23 inkl. AG9).
+- Build `build-debug` grün, CTest 13/13 PASS (tst_mcpserver 23/23 inkl. AG9).

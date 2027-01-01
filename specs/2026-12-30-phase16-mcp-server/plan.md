@@ -15,7 +15,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   Windows-vcpkg-Cache-Key hasht `CMakeLists.txt` und greift automatisch.
 - **Prüfung:** `cmake` + Build + CTest lokal und in der CI grün.
   **Ist-Stand 2026-12-30:** SDK unter `external/mcp-cpp` (Tag `v0.1.0`) abgelegt;
-  Configure + Build in `build-mcp` grün (exit 0, Target `mcp` gebaut, `skyview`
+  Configure + Build in `build-debug` grün (exit 0, Target `mcp` gebaut, `skyview`
   gelinkt), CTest 12/12 bestanden.
 
 ## AG2 — MCP-Server-Grundgerüst in `src/mcp/`
@@ -33,7 +33,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   Checkbox Einstellungen → MCP → MCP Server (persistiert `mcp/serverEnabled`,
   Default aus), CLI `--mcp`, 7 Tools mit de/en-Beschreibung + JSON-Schema
   registriert, Handler-Stub (AG3–AG5), queued-Delegation in den GUI-Thread.
-  Build in `build-mcp` grün, CTest 13/13 (inkl. tst_mcpserver). Manueller
+  Build in `build-debug` grün, CTest 13/13 (inkl. tst_mcpserver). Manueller
   stdio-Handshake bleibt AG8 (validation.md).
 
 ## AG3 — Tools: Toggles und Kanalwahl
@@ -51,7 +51,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   MainWindow um öffentliche MCP-Schnittstelle ergänzt (setClippingVisibleMcp,
   clippingVisibleMcp, setViewChannelMcp, viewChannelMcp). tst_mcpserver erweitert
   (Toggle ohne Arg flips state, QSettings-Snapshot, Kanalwahl, Unknown-Tool).
-  Build `build-mcp` grün, CTest 13/13.
+  Build `build-debug` grün, CTest 13/13.
 
 ## AG4 — Tool: `skyview_get_image`
 - Liest `m_current` / `m_Process` / `m_original` inkl. Metadaten
@@ -101,7 +101,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
 ## AG8 — Manuelle Endprüfung
 - Siehe `validation.md` — u. a. VS-Code-AI-Console-Beispiel aus `manual.md`
   durchspielen, QSettings vorher/nachher vergleichen.
-  **Ist-Stand 2026-12-30:** automatisierter Teil grün — Build `build-mcp`, CTest
+  **Ist-Stand 2026-12-30:** automatisierter Teil grün — Build `build-debug`, CTest
   13/13 (tst_mcpserver: AG2–AG6 + AG9 HTTP-Loopback-Test). Manueller Teil (VS-Code-Chat,
   QSettings-Datei vergleichen) bleibt dem User (Sandbox-Hinweis unten).
 
@@ -123,7 +123,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   **Ist-Stand 2026-12-30:** umgesetzt und getestet (ag9 PASS: initialize →
   tools/list 7 Tools → toggle autostretch `{"on":true}` über HTTP auf laufender
   Instanz; stop() räumt Port + Endpoint-Datei ab). Unix-Socket-Variante
-  (QLocalServer/LocalSocketTransport) entfernt. Build `build-mcp` grün, CTest 13/13.
+  (QLocalServer/LocalSocketTransport) entfernt. Build `build-debug` grün, CTest 13/13.
 
 ## AG9 — Lokaler Socket-Transport neben stdio (User-Entscheid 2026-12-30)
 - Sobald MCP aktiv (Checkbox oder `--mcp`): skyview hört zusätzlich auf einem
@@ -145,7 +145,7 @@ Qt Test/CTest auf allen drei Plattformen, CI grün = Build ok).
   **Ist-Stand 2026-12-30:** umgesetzt und getestet (ag9 PASS: initialize →
   tools/list 7 Tools → toggle autostretch `{"on":true}` auf laufender Instanz;
   stop() räumt Socket + Endpoint-Datei ab). Qt6::Network ergänzt.
-  Build `build-mcp` grün, CTest siehe AG8/validation.md.
+  Build `build-debug` grün, CTest siehe AG8/validation.md.
 
 ## AG7 — Doku und Version (Ist-Stand 2026-12-30: umgesetzt — Version 0.16.0 in
 CMakeLists, CHANGELOG-Eintrag, manual.md Stand 0.16.0 + Socket/--mcp, CLASS-DIAGRAM
