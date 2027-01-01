@@ -11,3 +11,4 @@ testdata/*-larg*
 *.userosscache
 compile_commands.json
 aqinstall.log
+.last-package-hash

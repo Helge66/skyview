@@ -88,9 +88,12 @@ if (-not $iscc) {
     throw 'Install Inno Setup 6 or add ISCC.exe to PATH.'
 }
 
-# Volle Version nur fürs Packaging: VERSION-Datei enthält nur "<Major.Minor.Patch>".
-# Basis-Commit = letzter Commit, der VERSION geändert hat; Patch = Commits seit
-# diesem Commit. Volle Version wird zurück in VERSION geschrieben (Repo-Root).
+# Volle Version nur fürs Packaging: VERSION-Datei enthält "<Major.Minor.Patch>".
+# Patch ist kumulativ: alter Patch aus der lokalen VERSION-Datei + neue Commits
+# seit dem letzten Packaging (HEAD-Hash in .last-package-hash gespeichert),
+# mindestens aber +1 pro Packaging-Lauf. Fallback beim ersten Lauf: Commits
+# seit dem letzten Commit, der VERSION selbst geändert hat. Volle Version wird
+# zurück in VERSION geschrieben (Repo-Root).
 $versionFile = Join-Path $repoRoot 'VERSION'
 if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) {
     throw "VERSION file not found: $versionFile"
@@ -99,10 +102,22 @@ $versionBase = (Get-Content -LiteralPath $versionFile | Select-Object -First 1).
 if ($versionBase -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
     throw "VERSION file must contain '<x.y.z>', found: '$versionBase'"
 }
-$baseHash = & git -C $repoRoot log -1 --format=%H -- VERSION
-if ($LASTEXITCODE -ne 0) { throw 'git log for VERSION failed (git not in PATH?)' }
-$patch = & git -C $repoRoot rev-list --count "$baseHash..HEAD"
-if ($LASTEXITCODE -ne 0) { throw 'git rev-list failed (git not in PATH?)' }
+$oldPatch = [int]($versionBase -replace '^[0-9]+\.[0-9]+\.', '')
+$lastHashFile = Join-Path $repoRoot '.last-package-hash'
+if (Test-Path -LiteralPath $lastHashFile -PathType Leaf) {
+    $lastHash = (Get-Content -LiteralPath $lastHashFile | Select-Object -First 1).Trim()
+    $newCommits = & git -C $repoRoot rev-list --count "$lastHash..HEAD" 2>$null
+    if ($LASTEXITCODE -ne 0) { $newCommits = 0 }
+} else {
+    $baseHash = & git -C $repoRoot log -1 --format=%H -- VERSION
+    if ($LASTEXITCODE -ne 0) { throw 'git log for VERSION failed (git not in PATH?)' }
+    $newCommits = & git -C $repoRoot rev-list --count "$baseHash..HEAD"
+    if ($LASTEXITCODE -ne 0) { throw 'git rev-list failed (git not in PATH?)' }
+}
+& git -C $repoRoot rev-parse HEAD | Out-File -LiteralPath $lastHashFile -Encoding utf8
+# Jeder Packaging-Lauf erhöht den Patch um mindestens 1
+if ([int]$newCommits -lt 1) { $newCommits = 1 }
+$patch = $oldPatch + [int]$newCommits
 $version = ($versionBase -replace '\.[0-9]+$', ".$patch")
 Set-Content -LiteralPath $versionFile -Value $version
 $releaseExe = Join-Path $releaseDir 'skyview.exe'

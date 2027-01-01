@@ -15,28 +15,41 @@ BUILD_DIR="$PROJECT_DIR/build-release"
 DIST_DIR="$PROJECT_DIR/dist"
 
 # Volle Version nur fuers Packaging berechnen und in VERSION (Repo-Root)
-# eintragen: VERSION-Datei enthaelt nur "<Major.Minor.Patch>"; Basis-Commit
-# ist der letzte Commit, der VERSION selbst geaendert hat. Patch = Commits
-# seit diesem Commit. GitHub-Tags sind nicht beteiligt.
+# eintragen: VERSION-Datei enthaelt "<Major.Minor.Patch>". Patch ist kumulativ:
+# alter Patch aus der lokalen VERSION-Datei + neue Commits seit dem letzten
+# Packaging (HEAD-Hash in .last-package-hash gespeichert), mindestens aber +1
+# pro Packaging-Lauf. Fallback beim ersten Lauf: Commits seit dem letzten
+# Commit, der VERSION selbst geaendert hat. GitHub-Tags sind nicht beteiligt.
 VERSION_BASE=$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")
 if ! echo "$VERSION_BASE" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
     echo "FEHLER: VERSION-Datei muss '<x.y.z>' enthalten, ist: '$VERSION_BASE'" >&2
     exit 1
 fi
-BASE_HASH=$(git -C "$PROJECT_DIR" log -1 --format=%H -- VERSION) || {
-    echo "FEHLER: kein Commit fuer VERSION gefunden (git nicht im PATH?)." >&2
-    exit 1
-}
-PATCH=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD") || {
-    echo "FEHLER: git rev-list fehlgeschlagen." >&2
-    exit 1
-}
+OLD_PATCH=${VERSION_BASE##*.}
+LAST_HASH_FILE="$PROJECT_DIR/.last-package-hash"
+if [ -f "$LAST_HASH_FILE" ]; then
+    LAST_HASH=$(tr -d '[:space:]' < "$LAST_HASH_FILE")
+    NEW_COMMITS=$(git -C "$PROJECT_DIR" rev-list --count "${LAST_HASH}..HEAD" 2>/dev/null) || NEW_COMMITS=0
+else
+    BASE_HASH=$(git -C "$PROJECT_DIR" log -1 --format=%H -- VERSION) || {
+        echo "FEHLER: kein Commit fuer VERSION gefunden (git nicht im PATH?)." >&2
+        exit 1
+    }
+    NEW_COMMITS=$(git -C "$PROJECT_DIR" rev-list --count "$BASE_HASH..HEAD") || {
+        echo "FEHLER: git rev-list fehlgeschlagen." >&2
+        exit 1
+    }
+fi
+git -C "$PROJECT_DIR" rev-parse HEAD > "$LAST_HASH_FILE"
+# Jeder Packaging-Lauf erhoeht den Patch um mindestens 1
+if [ "$NEW_COMMITS" -lt 1 ]; then NEW_COMMITS=1; fi
+PATCH=$((OLD_PATCH + NEW_COMMITS))
 VERSION="${VERSION_BASE%.*}.${PATCH}"
 # Volle Version in VERSION eintragen (Repo-Root), damit alle lokalen Repos
 # nach pull synchron sind und Hilfe/Ueber + Handbuch sie anzeigen.
 printf '%s\n' "$VERSION" > "$PROJECT_DIR/VERSION"
 
-echo "==> Skyview $VERSION (Basis $VERSION_BASE + $PATCH Commits) — Release-Build und .deb-Paketierung"
+echo "==> Skyview $VERSION (Basis $VERSION_BASE, +$NEW_COMMITS neue Commits, Patch $OLD_PATCH -> $PATCH) — Release-Build und .deb-Paketierung"
 
 # 1. Konfigurieren (falls noch nicht geschehen oder Generator/CMakeLists geändert)
 echo "==> CMake konfigurieren ($BUILD_DIR)"
