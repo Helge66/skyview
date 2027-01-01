@@ -14,10 +14,10 @@ PROJECT_DIR=$(dirname "$SCRIPT_DIR")
 BUILD_DIR="$PROJECT_DIR/build-release"
 DIST_DIR="$PROJECT_DIR/dist"
 
-# Version aus CMakeLists.txt auslesen (project(skyview VERSION x.y.z ...))
-VERSION=$(sed -n 's/^project(skyview VERSION \([0-9.]*\).*/\1/p' "$PROJECT_DIR/CMakeLists.txt")
+# Version aus VERSION-Datei (Single Source of Truth, siehe CMakeLists.txt)
+VERSION=$(tr -d '[:space:]' < "$PROJECT_DIR/VERSION")
 if [ -z "$VERSION" ]; then
-    echo "FEHLER: Konnte Version nicht aus CMakeLists.txt auslesen." >&2
+    echo "FEHLER: Konnte Version nicht aus VERSION-Datei auslesen." >&2
     exit 1
 fi
 

@@ -88,12 +88,12 @@ if (-not $iscc) {
     throw 'Install Inno Setup 6 or add ISCC.exe to PATH.'
 }
 
-$projectText = Get-Content -LiteralPath (Join-Path $repoRoot 'CMakeLists.txt') -Raw
-$versionMatch = [regex]::Match($projectText, 'project\s*\(\s*skyview\s+VERSION\s+([0-9]+\.[0-9]+\.[0-9]+)')
-if (-not $versionMatch.Success) {
-    throw 'Could not read the project version from CMakeLists.txt.'
+# Version aus VERSION-Datei (Single Source of Truth, siehe CMakeLists.txt)
+$versionFile = Join-Path $repoRoot 'VERSION'
+if (-not (Test-Path -LiteralPath $versionFile -PathType Leaf)) {
+    throw "VERSION file not found: $versionFile"
 }
-$version = $versionMatch.Groups[1].Value
+$version = (Get-Content -LiteralPath $versionFile -Raw).Trim()
 $releaseExe = Join-Path $releaseDir 'skyview.exe'
 $issFile = Join-Path $PSScriptRoot 'skyview.iss'
 
