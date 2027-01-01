@@ -88,7 +88,7 @@ Ausführbare Datei: `build/skyview` (Linux/macOS), `build-debug/Debug/skyview.ex
 
 ## Tests 
 
-Unit-Tests (Qt Test, siehe `specs/tech-stack.md` „Test und Validierung"):
+Unit-Tests (Qt Test, siehe `specs/tech-stack.md` „Test und Validierung"): 
 
 Windows:
 
