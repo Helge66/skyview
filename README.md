@@ -86,7 +86,7 @@ cmake --build build
 Ausführbare Datei: `build/skyview` (Linux/macOS), `build-debug/Debug/skyview.exe`
 (Windows Debug) bzw. `build-release/Release/skyview.exe` (Windows Release).
 
-## Tests
+## Tests 
 
 Unit-Tests (Qt Test, siehe `specs/tech-stack.md` „Test und Validierung"):
 
