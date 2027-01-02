@@ -123,7 +123,7 @@ void ImageView::setOriginalImage(const QImage &image)
     update();
 }
 
-void ImageView::setDocument(const ImageDocument *document)
+void ImageView::setDocument(ImageDocument *document)
 {
     m_current = document;
     m_documentSize = document ? document->image().size() : QSize();
@@ -133,7 +133,7 @@ void ImageView::setDocument(const ImageDocument *document)
     update();
 }
 
-void ImageView::replaceDocument(const ImageDocument *document)
+void ImageView::replaceDocument(ImageDocument *document)
 {
     // Phase 11 AG4: wie setDocument, aber Zoom bleibt bei gleicher Bildgröße.
     const bool sameSize = m_current && document && m_documentSize == document->image().size();

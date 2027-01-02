@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <QPointer>
 #include <QWidget>
 
 class ImageDocument;
@@ -42,10 +43,10 @@ signals:
 public:
     explicit ImageView(QWidget *parent = nullptr);
 
-    void setDocument(const ImageDocument *document); // nullptr: leerer Bildbereich
+    void setDocument(ImageDocument *document); // nullptr: leerer Bildbereich
     // Phase 11 AG4: Dokument austauschen (z. B. m_Process während MTF-Manipulation);
     // bei gleicher Bildgröße bleibt der Zoom erhalten (kein refit).
-    void replaceDocument(const ImageDocument *document);
+    void replaceDocument(ImageDocument *document);
     const ImageDocument *document() const { return m_current; } // für Tests
     // Unverändertes Originalbild (optional, 2026-12-17/18): bleibt verfügbar,
     // wird aber seit Revidierung 2026-12-18 NICHT mehr vom Clipping-Overlay
@@ -103,7 +104,10 @@ private:
     void applyScale();      // Widgetgröße setzen + neu zeichnen
     QScrollArea *scrollArea() const;
 
-    const ImageDocument *m_current = nullptr;
+    // 2027-01-02: QPointer statt rohem Zeiger — wird automatisch null, wenn das
+    // Dokument (MainWindow::m_current) zerstört wird; verhindert SEGV in
+    // paintEvent während modaler Dialoge in MainWindow::loadFileUnchecked.
+    QPointer<ImageDocument> m_current;
     QImage m_original;    // unverändertes Originalbild (Clipping-Referenz, 2026-12-17)
     QSize m_documentSize; // Bildgröße beim letzten setDocument (für Zoom-Erhalt)
     FitMode m_fitMode = FitMode::Letterbox;

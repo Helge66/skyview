@@ -2,6 +2,7 @@
 
 #include <QImage>
 #include <QMap>
+#include <QObject>
 #include <QString>
 
 // Phase 15 AG1: Bayer-/CFA-Muster (2×2) für die Debayer-Erkennung.
@@ -35,7 +36,10 @@ inline int bitsPerChannelOf(const QImage &img)
     return img.depth() / channels;
 }
 
-class ImageDocument
+// 2027-01-02: QObject-Basisklasse, damit ImageView das Dokument als
+// QPointer halten kann (auto-null bei Zerstörung — verhindert Use-after-free
+// im paintEvent während modaler Dialoge in MainWindow::loadFileUnchecked).
+class ImageDocument : public QObject
 {
 public:
     ImageDocument(QImage image, QMap<QString, QString> metadata, QString sourcePath,
