@@ -19,6 +19,7 @@
 
 #include "IImageWriter.h" // PixelFormat
 #include "ImageIO.h"       // Phase 17 AG2: supportedExtensions für fs_list/fs_tree
+#include "Histogram.h"     // Phase 18 AG2: Histogramm-Berechnung
 
 #include <nlohmann/json.hpp>
 
@@ -614,6 +615,61 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         r["tool"] = "skyview_get_root_dir";
         r["rootDir"] = QDir(m_window->rootDirectory()).canonicalPath().toStdString();
         ok(r);
+    } else if (toolName == QStringLiteral("skyview_histogram_get")) {
+        // Phase 18 AG2: Histogramm des gewählten Dokuments (m_current/m_Process).
+        const int bits = args.value("bits", 16);
+        const std::string docName = args.value("document", std::string("current"));
+        if (bits != 16 && bits != 8) {
+            err(QStringLiteral("Ungültige Bittiefe: %1 (erlaubt: 16, 8)").arg(bits));
+        } else if (docName != "current" && docName != "process") {
+            err(QStringLiteral("Ungültiges document: %1 (erlaubt: current, process)")
+                    .arg(QString::fromStdString(docName)));
+        } else {
+            const ImageDocument *doc = docName == "current" ? m_window->document()
+                                                            : m_window->processDocumentMcp();
+            if (!doc) {
+                err(QStringLiteral("Kein Bild geladen (document=%1).").arg(QString::fromStdString(docName)));
+            } else {
+                const QImage img = doc->image();
+                nlohmann::json channels = nlohmann::json::array();
+                auto pushChannel = [&channels](const char *name, const char *color,
+                                               const auto &bins) {
+                    nlohmann::json b = nlohmann::json::array();
+                    for (quint32 v : bins)
+                        b.push_back(v);
+                    channels.push_back({{"name", name}, {"color", color}, {"bins", b}});
+                };
+                if (bits == 16) {
+                    const Histogram::ChannelData16 h = Histogram::computeAll16(img);
+                    const bool mono = Histogram::isReplicatedMono(img)
+                                      || img.format() == QImage::Format_Grayscale16;
+                    if (mono) {
+                        pushChannel("Mono", "#808080", h.mono);
+                    } else {
+                        pushChannel("R", "#ff0000", h.r);
+                        pushChannel("G", "#00ff00", h.g);
+                        pushChannel("B", "#0000ff", h.b);
+                    }
+                } else {
+                    const Histogram::ChannelData8 h = Histogram::computeAll(img);
+                    const bool mono = Histogram::isReplicatedMono(img)
+                                      || img.format() == QImage::Format_Grayscale16;
+                    if (mono) {
+                        pushChannel("Mono", "#808080", h.mono);
+                    } else {
+                        pushChannel("R", "#ff0000", h.r);
+                        pushChannel("G", "#00ff00", h.g);
+                        pushChannel("B", "#0000ff", h.b);
+                    }
+                }
+                nlohmann::json r;
+                r["tool"] = "skyview_histogram_get";
+                r["bits"] = bits;
+                r["document"] = docName;
+                r["channels"] = channels;
+                ok(r);
+            }
+        }
     } else {
         err(QStringLiteral("Unbekanntes Tool: %1").arg(toolName));
     }

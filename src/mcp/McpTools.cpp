@@ -196,6 +196,15 @@ std::vector<ToolDef> toolDefinitions()
          objectSchema({{"path", {{"type", "string"}, {"description", "Zieldatei, relativ zum Arbeitsverzeichnis"}}},
                         {"link", {{"type", "string"}, {"description", "Link-Pfad, relativ unterhalb des Arbeitsverzeichnisses"}}}},
                        {"path", "link"})},
+        // ---- Phase 18 AG2: Histogramm ----
+        {QStringLiteral("skyview_histogram_get"),
+         QStringLiteral("Histogramm lesen"),
+         QStringLiteral("Read histogram"),
+         QStringLiteral("Liest das Histogramm des gewählten Bilddokuments (m_current oder m_Process): 16 Bit = 65536 Bins (Default), 8 Bit = 256 Bins. Antwort pro Kanal (R/G/B bzw. Mono) mit Name, Farbe und Bins-Array. Nur-Lesezugriff."),
+         QStringLiteral("Reads the histogram of the selected image document (m_current or m_Process): 16 bit = 65536 bins (default), 8 bit = 256 bins. Response per channel (R/G/B or mono) with name, color and bins array. Read-only."),
+         objectSchema({{"bits", {{"type", "integer"}, {"enum", {16, 8}}, {"description", "Bittiefe: 16 (Default, 65536 Bins) oder 8 (256 Bins)"}}},
+                        {"document", {{"type", "string"}, {"enum", {"current", "process"}}, {"description", "Welches Dokument (Default current)"}}}},
+                       {})},
         // ---- Phase 17 AG9: Root-Arbeitsverzeichnis ----
         {QStringLiteral("skyview_set_working_dir"),
          QStringLiteral("Arbeitsverzeichnis wechseln"),

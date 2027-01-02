@@ -15,6 +15,7 @@
 #include <QThread>
 
 #include "MainWindow.h"
+#include "Histogram.h"
 #include "mcp/McpBridge.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
@@ -75,6 +76,7 @@ private slots:
     void ag17Ag9RootWorkingDir();           // Phase 17 AG9: Root-/Arbeitsverzeichnis-Regel + neue Tools
     void ag17DirDefaultStartupAndSuppression(); // 2027-01-01: Startverhalten Standard-Verzeichnis + MCP-Unterdrückung ohne Root
     void ag17PanelOpenDoesNotSetRoot();         // 2027-01-01: Panel-Klick/< />/MCP-open ändern Root/lastRoot nicht; Menü Datei→Öffnen/CLI schon
+    void ag18HistogramGet();                   // Phase 18 AG2: skyview_histogram_get
 };
 
 void TestMcpServer::initTestCase()
@@ -975,6 +977,102 @@ void TestMcpServer::ag17PanelOpenDoesNotSetRoot()
     QCOMPARE(QDir(w.rootDirectory()).canonicalPath(), QDir(root + QStringLiteral("/sub")).canonicalPath());
     QCOMPARE(QDir(w.workingDirectory()).canonicalPath(), QDir(root + QStringLiteral("/sub")).canonicalPath());
     QCOMPARE(settings.value(QStringLiteral("dirguard/lastRoot")).toString(), root + QStringLiteral("/sub"));
+    settings.clear();
+}
+
+// ---------- Phase 18 AG2: skyview_histogram_get ----------
+
+// Hilfsmakro: isError sicher auslesen (r.value() wirft bei null)
+static bool isErr(const nlohmann::json &r)
+{
+    return r.contains("isError") && r["isError"].get<bool>();
+}
+
+void TestMcpServer::ag18HistogramGet()
+{
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+    const auto keysBefore = settings.allKeys();
+
+    // Testbild öffnen (RGB-Float-FIT)
+    auto r = callTool(w, bridge, QStringLiteral("skyview_open_image"),
+                      {{"path", "linear-rgb-32f.fit"}});
+    QVERIFY2(!isErr(r), r.dump().c_str());
+    QVERIFY(w.document() != nullptr);
+    const QImage img = w.document()->image();
+
+    // 16 Bit (Default): 65536 Bins pro Kanal, R/G/B gegen manuell berechnet
+    r = callTool(w, bridge, QStringLiteral("skyview_histogram_get"), {{"bits", 16}});
+    QVERIFY2(!isErr(r), r.dump().c_str());
+    QVERIFY(r.contains("structuredContent"));
+    {
+        const auto p = r["structuredContent"];
+        QVERIFY(p.contains("bits"));
+        QCOMPARE(p["bits"].get<int>(), 16);
+        QCOMPARE(QString::fromStdString(p["document"].get<std::string>()), QStringLiteral("current"));
+        QVERIFY(p["channels"].is_array());
+        QCOMPARE(p["channels"].size(), 3); // RGB
+        const Histogram::ChannelData16 expected = Histogram::computeAll16(img);
+        const std::array<std::pair<const char *, const Histogram::Data16 &>, 3> expChannels = {
+            {{"R", expected.r}, {"G", expected.g}, {"B", expected.b}}};
+        for (size_t i = 0; i < expChannels.size(); ++i) {
+            const auto &ch = p["channels"][i];
+            QCOMPARE(QString::fromStdString(ch["name"].get<std::string>()),
+                     QString::fromLatin1(expChannels[i].first));
+            QVERIFY(ch.contains("color"));
+            QCOMPARE(ch["bins"].size(), 65536);
+            for (int b = 0; b < 65536; ++b)
+                QCOMPARE(ch["bins"][b].get<quint32>(), expChannels[i].second[b]);
+        }
+    }
+
+    // 8 Bit: 256 Bins pro Kanal
+    r = callTool(w, bridge, QStringLiteral("skyview_histogram_get"),
+                 {{"bits", 8}, {"document", "current"}});
+    QVERIFY2(!isErr(r), r.dump().c_str());
+    {
+        const auto p = r["structuredContent"];
+        QCOMPARE(p["bits"].get<int>(), 8);
+        QCOMPARE(p["channels"].size(), 3);
+        const Histogram::ChannelData8 expected = Histogram::computeAll(img);
+        const std::array<std::pair<const char *, const Histogram::Data8 &>, 3> expChannels = {
+            {{"R", expected.r}, {"G", expected.g}, {"B", expected.b}}};
+        for (size_t i = 0; i < expChannels.size(); ++i) {
+            const auto &ch = p["channels"][i];
+            QCOMPARE(ch["bins"].size(), 256);
+            for (int b = 0; b < 256; ++b)
+                QCOMPARE(ch["bins"][b].get<quint32>(), expChannels[i].second[b]);
+        }
+    }
+
+    // document=process (m_Process — nach open ohne Manipulation evtl. null oder identisch)
+    r = callTool(w, bridge, QStringLiteral("skyview_histogram_get"),
+                 {{"bits", 16}, {"document", "process"}});
+    // process kann nach frischem open null sein → dann isError; sonst erfolgreich
+    if (!isErr(r)) {
+        QCOMPARE(QString::fromStdString(r["structuredContent"]["document"].get<std::string>()),
+                 QStringLiteral("process"));
+    }
+
+    // ungültige Parameter → isError
+    r = callTool(w, bridge, QStringLiteral("skyview_histogram_get"), {{"bits", 4}});
+    QVERIFY(isErr(r));
+    r = callTool(w, bridge, QStringLiteral("skyview_histogram_get"), {{"document", "original"}});
+    QVERIFY(isErr(r));
+
+    // kein Bild geladen → isError
+    {
+        MainWindow w2;
+        McpBridge bridge2(&w2, &w2);
+        r = callTool(w2, bridge2, QStringLiteral("skyview_histogram_get"), nlohmann::json::object());
+        QVERIFY(isErr(r));
+    }
+
+    // harte Regel: QSettings unverändert
+    QCOMPARE(settings.allKeys(), keysBefore);
     settings.clear();
 }
 
