@@ -6,8 +6,8 @@
       "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/build-debug/skyview",
-   /*"args": ["${workspaceFolder}/testdata/linear-rgb-32f.fit"] ,*/
-     "args": [] ,
+   "args": ["${workspaceFolder}/testdata/linear-rgb-32f.fit"] ,
+    /* "args": [] ,*/
       "stopAtEntry": false,
       "cwd": "${workspaceFolder}",
       "environment": [

@@ -1,5 +1,6 @@
 // Unit-Tests für MainWindow (AG1/AG2): Layout, Dateiauswahl-Filter, Geometrie.
 #include <QtTest>
+#include <QAction>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
@@ -15,12 +16,14 @@
 #include <QPushButton>
 #include <QProxyStyle>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QStyleOption>
 #include <QScreen>
 #include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QLabel>
+#include <QTableWidget>
 #include <QTemporaryDir>
 #include <QToolBar>
 #include <QWidgetAction>
@@ -34,6 +37,7 @@
 #include "ImageDocument.h"
 #include "ImageView.h"
 #include "MainWindow.h"
+#include "MetadataDialog.h"
 
 static QString testImagePath()
 {
@@ -75,6 +79,9 @@ private slots:
     void filePanelAg6(); // Phase 12 AG6: Bilddatei-Fenster rechts — Liste, Markierung, Klick lädt, Strg+F, Persistierung
     void debayerAg3Ag4(); // Phase 15 AG3/AG4: Menü-Sektion Debayer + Toolbar-Toggle Strg+B, Persistierung, Ausgrauen
     void debayerAg5();    // Phase 15 AG5: Debayer auf m_current via Replay, kein Dirty-Flag, Rückbau bei Deaktivierung
+    void ag18MetadataDialog(); // Phase 18 AG3: Information → Metadaten (Strg+M), Info+Header, Scrollbalken, Shortcut
+    void ag18Ag4ColorModelInToolbar(); // Phase 18 AG4: Farbmodell in Anzeige-Kurzinfo, Wechsel bei Bildwechsel
+    void ag18Ag5ShortcutMigration();   // Phase 18 AG5: Strg+Leertaste markiert, Strg+M öffnet Metadaten-Dialog
 };
 
 void TestMainWindow::initTestCase()
@@ -299,11 +306,14 @@ void TestMainWindow::viewShortcutsRuleCompliantAndWork()
         // User-Entscheid 2026-12-27 (Phase 12): Pfeiltasten links/rechts für die
         // Bildwechsel-Buttons < > sind ausdrücklich genehmigte Ausnahme von der Regel
         const bool arrowNav = key == Qt::Key_Left || key == Qt::Key_Right;
-        QVERIFY2(functionKey || modifierCombo || arrowNav,
+        // Phase 18 AG5 (User-Entscheid 2027-01-02): Strg+Leertaste markiert das
+        // aktuelle Bild — genehmigte Ausnahme (Leertaste ist weder Buchstabe noch Zahl)
+        const bool spaceMark = key == Qt::Key_Space && (mods & Qt::ControlModifier);
+        QVERIFY2(functionKey || modifierCombo || arrowNav || spaceMark,
                  qPrintable(QStringLiteral("Shortcut %1 verstößt gegen die globale Shortcut-Regel")
                                 .arg(seq.toString())));
     }
-    QCOMPARE(shortcutCount, 19); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+M (Markierung aktuelles Bild) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28) + Strg+B (Phase 15 AG4: Debayer-Toggle)
+    QCOMPARE(shortcutCount, 20); // Strg+1–4 (Kanalwahl) + Strg+L (Einpassen) + Datei Strg+O/S/Alt+S (Phase 9 AG1) + Strg+A/H/C/P + Strg+Shift+S (Phase 9 AG2: an den Einstellungs-Zeilen in Einstellungen) + Strg+F (Phase 12 AG6: Bilddatei-Fenster) + ←/→ (Phase 12: Bildwechsel < >, User-Entscheid 2026-12-27) + Strg+Leertaste (Markierung aktuelles Bild, Phase 12 AG3, migriert von Strg+M in Phase 18 AG5) + Strg+M (Metadaten-Dialog, Phase 18 AG3) + Strg+V (markierte Dateien verschieben, Phase 12, User-Entscheid 2026-12-28) + Strg+B (Phase 15 AG4: Debayer-Toggle)
 
     // Strg+1–4 schalten die Farbkanäle, Strg+L toggelt Letterbox/Pillarbox
     // (User-Entscheid 2026-12-18: Einpassen von Strg+P auf Strg+L, da Strg+P
@@ -1613,6 +1623,303 @@ void TestMainWindow::debayerAg5()
     dlg->accept(); // schließen (keine Änderung → keine Rückfrage)
     QTest::qWait(100);
     QVERIFY2(debayerBtn2->isEnabled(), "Nach Schließen der Manipulation muss der Debayer-Toggle wieder aktiv sein");
+
+    QSettings().clear();
+}
+
+// ---------- Phase 18 AG3: Metadaten-Dialog ----------
+
+void TestMainWindow::ag18MetadataDialog()
+{
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(w.openFile(testImagePath()));
+    QVERIFY(w.document() != nullptr);
+
+    // Menü Information → Metadaten… mit Shortcut Strg+M
+    auto *action = w.findChild<QAction *>(QStringLiteral("metadataAction"));
+    QVERIFY2(action != nullptr, "Menü-Action metadataAction fehlt");
+    QCOMPARE(action->shortcut(), QKeySequence(Qt::CTRL | Qt::Key_M));
+
+    // Dialog öffnen (nicht-modal) — Info + Header aus dem FITS-Testbild
+    w.openMetadataDialog();
+    auto *dlg = w.findChild<MetadataDialog *>();
+    QVERIFY2(dlg != nullptr, "Metadaten-Dialog wurde nicht geöffnet");
+    QVERIFY(dlg->isVisible());
+    QVERIFY(!dlg->isModal());
+    QCOMPARE(dlg->infoText(QStringLiteral("fileName")), QStringLiteral("streched-rgb-32f.fit"));
+    QVERIFY(!dlg->infoText(QStringLiteral("relPath")).isEmpty());
+    QVERIFY(!dlg->infoText(QStringLiteral("size")).isEmpty());
+    QVERIFY(!dlg->infoText(QStringLiteral("modified")).isEmpty());
+    QVERIFY(dlg->headerRowCount() > 0); // FITS-Keywords vorhanden
+
+    // Header enthält FITS-Standard-Keywords
+    {
+        QStringList keys;
+        for (int r = 0; r < dlg->headerRowCount(); ++r)
+            keys << dlg->headerKeyAt(r);
+        QVERIFY2(keys.contains(QStringLiteral("SIMPLE")) || keys.contains(QStringLiteral("BITPIX")),
+                 qPrintable(QStringLiteral("FITS-Keywords fehlen: %1").arg(keys.join(QLatin1Char(',')))));
+    }
+    dlg->close();
+    QCoreApplication::processEvents();
+
+    // Dialog offen lassen und neues Bild laden → Metadaten/Info aktualisieren sich
+    w.openMetadataDialog();
+    dlg = w.findChild<MetadataDialog *>();
+    QVERIFY2(dlg != nullptr, "Metadaten-Dialog wurde nicht geöffnet");
+    QCOMPARE(dlg->infoText(QStringLiteral("fileName")), QStringLiteral("streched-rgb-32f.fit"));
+    const int rowsBefore = dlg->headerRowCount();
+    const QString tiffPath2 = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-32f.fit");
+    if (QFileInfo::exists(tiffPath2)) {
+        QVERIFY(w.openFile(tiffPath2));
+        QCoreApplication::processEvents();
+        QVERIFY2(dlg != nullptr, "Metadaten-Dialog wurde beim Bildwechsel geschlossen");
+        QCOMPARE(dlg->infoText(QStringLiteral("fileName")), QStringLiteral("linear-rgb-32f.fit"));
+        QVERIFY(dlg->headerRowCount() > 0);
+    }
+    dlg->close();
+    QCoreApplication::processEvents();
+
+    // TIFF-Testbild: Tags als Header
+    const QString tiffPath = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-rgb-16i.tiff");
+    if (QFileInfo::exists(tiffPath)) {
+        MainWindow w2;
+        w2.show();
+        QVERIFY(w2.openFile(tiffPath));
+        w2.openMetadataDialog();
+        auto *dlg2 = w2.findChild<MetadataDialog *>();
+        QVERIFY(dlg2 != nullptr);
+        QCOMPARE(dlg2->infoText(QStringLiteral("fileName")), QStringLiteral("linear-rgb-16i.tiff"));
+        QVERIFY(dlg2->headerRowCount() > 0); // TIFF-Tags vorhanden
+        dlg2->close();
+        QCoreApplication::processEvents();
+    }
+
+    // 1000+ Header-Einträge → vertikaler Scrollbalken sichtbar
+    {
+        QImage img(4, 4, QImage::Format_RGBX64);
+        img.fill(Qt::black);
+        QMap<QString, QString> meta;
+        for (int i = 0; i < 1200; ++i)
+            meta.insert(QStringLiteral("KEY%1").arg(i, 4, 10, QLatin1Char('0')),
+                        QStringLiteral("VALUE%1").arg(i));
+        ImageDocument doc(img, meta, QStringLiteral("/tmp/test.fit"), QStringLiteral("fit"));
+        MetadataDialog dlg3;
+        dlg3.setDocument(&doc, QStringLiteral("/tmp"));
+        dlg3.show();
+        QCoreApplication::processEvents();
+        QCOMPARE(dlg3.headerRowCount(), 1200);
+        auto *scroll = dlg3.headerScrollArea();
+        QVERIFY(scroll != nullptr);
+        QCoreApplication::processEvents();
+        QVERIFY2(scroll->verticalScrollBar()->maximum() > 0,
+                 "Scrollbalken bei 1200 Header-Einträgen nicht aktiv (maximum == 0)");
+        dlg3.close();
+    }
+
+    QSettings().clear();
+}
+
+// ---------- Phase 18 AG4/AG5 ----------
+
+void TestMainWindow::ag18Ag4ColorModelInToolbar()
+{
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    auto *colorLabel = w.findChild<QLabel *>(QStringLiteral("colorModelLabel"));
+    QVERIFY2(colorLabel != nullptr, "colorModelLabel fehlt in der Werkzeugleiste");
+
+    // RGB-Testbild → Farbmodell RGB
+    QVERIFY(w.openFile(testImagePath()));
+    QCoreApplication::processEvents();
+    QCOMPARE(colorLabel->text(), QStringLiteral("RGB"));
+
+    // Mono-Testbild (Luminanz-XISF) → MONO
+    const QString monoPath = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-l-32f-larg.xisf");
+    if (QFileInfo::exists(monoPath)) {
+        QVERIFY(w.openFile(monoPath));
+        QCoreApplication::processEvents();
+        QCOMPARE(colorLabel->text(), QStringLiteral("MONO"));
+    }
+
+    // RGBA direkt über colorModelOf (kein RGBA-Testbild in testdata)
+    QImage rgba(2, 2, QImage::Format_RGBA64);
+    QCOMPARE(colorModelOf(rgba), QStringLiteral("RGBA"));
+    QImage gray(2, 2, QImage::Format_Grayscale16);
+    QCOMPARE(colorModelOf(gray), QStringLiteral("MONO"));
+    QImage rgb(2, 2, QImage::Format_RGBX64);
+    QCOMPARE(colorModelOf(rgb), QStringLiteral("RGB"));
+    QImage cmyk(2, 2, QImage::Format_CMYK8888);
+    QCOMPARE(colorModelOf(cmyk), QStringLiteral("CMYK"));
+
+    // Phase 18 AG4: infoStack (HBox): [grid2 | Pixelinfo]; grid2 (1×2): [HQ | grid1];
+    // grid1 (2×2): (Sp1,Zl1) leer, (Sp2,Zl1) Auflösung, (Sp1,Zl2) Farbmodell, (Sp2,Zl2) Bildpunktformat.
+    auto *infoStack = w.findChild<QWidget *>(QStringLiteral("infoStack"));
+    QVERIFY(infoStack != nullptr);
+    auto *infoHBox = qobject_cast<QHBoxLayout *>(infoStack->layout());
+    QVERIFY(infoHBox != nullptr);
+    QCOMPARE(infoHBox->count(), 2);
+    auto *grid2Widget = qobject_cast<QWidget *>(infoHBox->itemAt(0)->widget());
+    QVERIFY(grid2Widget != nullptr);
+    auto *grid2 = qobject_cast<QGridLayout *>(grid2Widget->layout());
+    QVERIFY(grid2 != nullptr);
+    QCOMPARE(grid2->columnCount(), 1);
+    QCOMPARE(grid2->rowCount(), 2);
+    QCOMPARE(grid2->itemAtPosition(0, 0)->widget(), w.findChild<QLabel *>(QStringLiteral("hqBadge")));
+    auto *grid1Widget = qobject_cast<QWidget *>(grid2->itemAtPosition(1, 0)->widget());
+    QVERIFY(grid1Widget != nullptr);
+    auto *grid1 = qobject_cast<QGridLayout *>(grid1Widget->layout());
+    QVERIFY(grid1 != nullptr);
+    QCOMPARE(grid1->columnCount(), 2);
+    QCOMPARE(grid1->rowCount(), 2);
+    QVERIFY(grid1->itemAtPosition(0, 0) == nullptr || grid1->itemAtPosition(0, 0)->widget() == nullptr); // (Sp1,Zl1) leer
+    QCOMPARE(grid1->itemAtPosition(0, 1)->widget(), w.findChild<QLabel *>(QStringLiteral("resolutionLabel")));
+    QCOMPARE(grid1->itemAtPosition(1, 0)->widget(), colorLabel);
+    QCOMPARE(grid1->itemAtPosition(1, 1)->widget(), w.findChild<QLabel *>(QStringLiteral("pixelFormatLabel")));
+    QCOMPARE(infoHBox->itemAt(1)->widget(), w.findChild<QLabel *>(QStringLiteral("pixelLabel")));
+    // Spaltenbreite: Spalte 1 max 25% (min. 39 px Farbmodell), Spalte 2 75% (Stretch 1:3)
+    QCOMPARE(grid1->columnStretch(0), 1);
+    QCOMPARE(grid1->columnStretch(1), 3);
+    QCOMPARE(grid1->columnMinimumWidth(0), 39);
+    // effektive Breiten nach Layout: Spalte 0 = 39 px (Minimum), Spalte 1 = Rest
+    w.resize(1000, 800);
+    w.show();
+    QCoreApplication::processEvents();
+    QTest::qWait(50);
+    QCoreApplication::processEvents();
+    auto *resLabel0 = w.findChild<QLabel *>(QStringLiteral("resolutionLabel"));
+    QVERIFY(resLabel0 != nullptr);
+    const int w0 = colorLabel->width();
+    const int w1 = resLabel0->width();
+    QCOMPARE(w0, 39);                                  // Spalte 1: 39 px (max 25% bei Minimum)
+    QCOMPARE(w1, grid1Widget->width() - w0 - grid1->spacing()); // Spalte 2: Rest (75%)
+    // Abstände vermessen (x relativ zum infoStack)
+    auto *fmtLabel0 = w.findChild<QLabel *>(QStringLiteral("pixelFormatLabel"));
+    auto *pixLabel0 = w.findChild<QLabel *>(QStringLiteral("pixelLabel"));
+    QVERIFY(fmtLabel0 != nullptr && pixLabel0 != nullptr);
+    const auto relX = [&](const QWidget *wd) {
+        QPoint p = wd->mapTo(infoStack, QPoint(0, 0));
+        return p.x();
+    };
+    qDebug() << "VERMESSUNG infoStack width:" << infoStack->width()
+             << "| grid2Widget x/w:" << relX(grid2Widget) << grid2Widget->width()
+             << "| colorLabel x/w:" << relX(colorLabel) << colorLabel->width()
+             << "| pixelFormatLabel x/w:" << relX(fmtLabel0) << fmtLabel0->width()
+             << "| pixelLabel x/w:" << relX(pixLabel0) << pixLabel0->width()
+             << "| Abstand color->format:" << relX(fmtLabel0) - (relX(colorLabel) + colorLabel->width())
+             << "| Abstand grid2->pixelLabel:" << relX(pixLabel0) - (relX(grid2Widget) + grid2Widget->width());
+    // HQ Mode in grid2 linksbündig
+    auto *hq = w.findChild<QLabel *>(QStringLiteral("hqBadge"));
+    QVERIFY(hq != nullptr);
+    QVERIFY(hq->alignment() & Qt::AlignLeft);
+    // Spalte 1 (Farbmodell) breit genug für das längste Farbmodell (YCbCr)
+    {
+        const QFontMetrics fm(colorLabel->font());
+        QVERIFY(colorLabel->minimumWidth() >= fm.horizontalAdvance(QStringLiteral("YCbCr")));
+        QVERIFY(grid1->columnMinimumWidth(0) >= fm.horizontalAdvance(QStringLiteral("YCbCr")));
+    }
+    // Auflösung und Bildpunktformat getrennt befüllt
+    auto *resLabel = w.findChild<QLabel *>(QStringLiteral("resolutionLabel"));
+    auto *fmtLabel = w.findChild<QLabel *>(QStringLiteral("pixelFormatLabel"));
+    QVERIFY(resLabel != nullptr && fmtLabel != nullptr);
+    QVERIFY(resLabel->text().contains(QLatin1Char('x'))); // z. B. 5112x4100
+    QVERIFY(!fmtLabel->text().isEmpty());                  // z. B. 32 Bit Float
+
+    // Farbmodell aktualisiert sich bei Bildwechsel (RGB → MONO → RGB)
+    QCOMPARE(colorLabel->text(), QStringLiteral("MONO"));
+    QVERIFY(w.openFile(testImagePath()));
+    QCoreApplication::processEvents();
+    QCOMPARE(colorLabel->text(), QStringLiteral("RGB"));
+
+    // linear-b-32f.fit (Blau-Kanal-FIT) — Farbmodell prüfen
+    const QString bluePath = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/linear-b-32f.fit");
+    if (QFileInfo::exists(bluePath)) {
+        QVERIFY(w.openFile(bluePath));
+        QCoreApplication::processEvents();
+        qDebug() << "FARBMODELL linear-b-32f.fit:" << colorLabel->text()
+                 << "| QImage-Format:" << w.document()->image().format()
+                 << "| isGrayscale:" << w.document()->image().isGrayscale();
+        QCOMPARE(colorLabel->text(), QStringLiteral("MONO"));
+        // Metadaten-Key sourceColorModel durchgereicht (analog sourceBitDepth)
+        QCOMPARE(w.document()->metadata().value(QStringLiteral("sourceColorModel")),
+                 QStringLiteral("MONO"));
+        w.setAutoStretch(true, /*persist=*/false);
+        QCoreApplication::processEvents();
+        QCOMPARE(colorLabel->text(), QStringLiteral("MONO"));
+        w.setAutoStretch(false, /*persist=*/false);
+        // HQ Mode an (lädt als FPx4 mit repliziertem Kanal): Farbmodell muss MONO bleiben
+        w.setHqMode(true, /*persist=*/false);
+        QVERIFY(w.openFile(bluePath));
+        QCoreApplication::processEvents();
+        QCOMPARE(colorLabel->text(), QStringLiteral("MONO"));
+        w.setHqMode(false, /*persist=*/false);
+    }
+
+    // Bayer-Rohbild (ARW): Farbmodell aus dem Loader-Ergebnis (vor Debayer) —
+    // Debayer-Toggle darf das angezeigte Farbmodell nicht ändern.
+    const QString arwPath = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QStringLiteral("/streched-rgb-16i.ARW");
+    if (QFileInfo::exists(arwPath)) {
+        QVERIFY(w.openFile(arwPath));
+        QCoreApplication::processEvents();
+        const QString before = colorLabel->text();
+        qDebug() << "FARBMODELL ARW:" << before;
+        QVERIFY(!before.isEmpty());
+        w.setDebayerActive(true);  // lädt neu mit Debayer
+        QCoreApplication::processEvents();
+        QCOMPARE(colorLabel->text(), before); // unverändert trotz Debayer
+        w.setDebayerActive(false);
+        QCoreApplication::processEvents();
+        QCOMPARE(colorLabel->text(), before);
+    }
+
+    // linear-g-32f.fit / linear-g-32f-larg.xisf (Grün-Kanal, 1 Kanal) — Farbmodell prüfen
+    for (const QString name : {QStringLiteral("linear-g-32f.fit"),
+                               QStringLiteral("linear-g-32f-larg.xisf")}) {
+        const QString p = QStringLiteral(SKYVIEW_TESTDATA_DIR) + QLatin1Char('/') + name;
+        if (!QFileInfo::exists(p))
+            continue;
+        QVERIFY(w.openFile(p));
+        QCoreApplication::processEvents();
+        qDebug() << "FARBMODELL" << name << ":" << colorLabel->text()
+                 << "| QImage-Format:" << w.document()->image().format()
+                 << "| isGrayscale:" << w.document()->image().isGrayscale()
+                 << "| sourceColorModel:" << w.document()->metadata().value(QStringLiteral("sourceColorModel"));
+    }
+
+    QSettings().clear();
+}
+
+void TestMainWindow::ag18Ag5ShortcutMigration()
+{
+    QSettings().clear();
+    MainWindow w;
+    w.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&w));
+    w.activateWindow();
+    QApplication::processEvents();
+    QVERIFY(w.openFile(testImagePath()));
+    w.setFilePanelVisible(true, /*persist=*/false);
+    QCoreApplication::processEvents();
+
+    QWidget *focusTarget = w.focusWidget() ? w.focusWidget() : static_cast<QWidget *>(&w);
+
+    // Strg+Leertaste toggelt die Markierung des aktuellen Bildes
+    QVERIFY(w.filePanelSelectedMcp().isEmpty());
+    QTest::keyClick(focusTarget, Qt::Key_Space, Qt::ControlModifier);
+    QCOMPARE(w.filePanelSelectedMcp(), QStringList({QStringLiteral("streched-rgb-32f.fit")}));
+    QTest::keyClick(focusTarget, Qt::Key_Space, Qt::ControlModifier);
+    QVERIFY(w.filePanelSelectedMcp().isEmpty());
+
+    // Strg+M öffnet den Metadaten-Dialog (nicht-modal)
+    QTest::keyClick(focusTarget, Qt::Key_M, Qt::ControlModifier);
+    QCoreApplication::processEvents();
+    auto *dlg = w.findChild<MetadataDialog *>();
+    QVERIFY2(dlg != nullptr, "Strg+M hat den Metadaten-Dialog nicht geöffnet");
+    dlg->close();
+    QCoreApplication::processEvents();
 
     QSettings().clear();
 }

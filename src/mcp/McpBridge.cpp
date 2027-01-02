@@ -46,6 +46,18 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         result.content = {mcp::TextContent{.text = msg.toStdString()}};
         result.is_error = true;
     };
+    // Phase 18 AG7: GUI-Rückfrage (QMessageBox) wird als Rückfrage an den
+    // MCP-Client zurückgegeben — isError + strukturierte Antwort mit
+    // „requiresConfirmation" (kein blockierender GUI-Dialog im MCP-Pfad).
+    auto errConfirm = [&result](const QString &tool, const QString &reason, const QString &msg) {
+        nlohmann::json p;
+        p["tool"] = tool.toStdString();
+        p["requiresConfirmation"] = true;
+        p["reason"] = reason.toStdString();
+        result.content = {mcp::TextContent{.text = msg.toStdString()}};
+        result.structured_content = p;
+        result.is_error = true;
+    };
 
     // Phase 17 AG9: zentrale Pfad-Prüfung über DirGuard (Actor::Mcp) — relative Pfade
     // ab Arbeitsverzeichnis, kanonisches Ergebnis muss innerhalb des Root liegen.
@@ -84,12 +96,19 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
         ok(p);
     } else if (toolName == QStringLiteral("skyview_toggle_debayer")) {
         const bool on = args.contains("on") ? args["on"].get<bool>() : !m_window->debayerActive();
-        // Datei-Neuladen inkl. GUI-Rückfrage bei Dirty; ohne debayer-fähiges Bild wirkungslos.
-        m_window->setDebayerActive(on);
-        nlohmann::json p;
-        p["tool"] = "skyview_toggle_debayer";
-        p["on"] = m_window->debayerActive();
-        ok(p);
+        // Phase 18 AG7: Dirty-Rückfrage als MCP-Client-Rückfrage (kein GUI-Dialog)
+        if (MainWindow::hasUnsavedChanges(m_window->document())) {
+            errConfirm(QStringLiteral("skyview_toggle_debayer"), QStringLiteral("dirty"),
+                       QStringLiteral("Ungespeicherte Änderungen vorhanden — Debayer-Wechsel per MCP abgelehnt. "
+                                      "requiresConfirmation: true (GUI-Rückfrage wird nicht aus MCP gestellt)."));
+        } else {
+            // Datei-Neuladen ohne Dirty-Rückfrage (loadFileUnchecked-Pfad intern)
+            m_window->setDebayerActive(on);
+            nlohmann::json p;
+            p["tool"] = "skyview_toggle_debayer";
+            p["on"] = m_window->debayerActive();
+            ok(p);
+        }
     } else if (toolName == QStringLiteral("skyview_toggle_clipping")) {
         const bool on = args.contains("on") ? args["on"].get<bool>() : !m_window->clippingVisibleMcp();
         m_window->setClippingVisibleMcp(on); // persist=false
@@ -187,7 +206,13 @@ QString McpBridge::handleToolJson(const QString &toolName, const QString &argsJs
             err(guardError(errKey, rel));
         else if (!QFileInfo::exists(abs))
             err(QStringLiteral("Datei nicht gefunden: %1").arg(rel));
-        else if (!m_window->openFile(abs, /*fromMcp=*/true)) // Dirty-Rückfrage bleibt GUI-seitig; kein QSettings-Schreibzugriff
+        else if (MainWindow::hasUnsavedChanges(m_window->document())) {
+            // Phase 18 AG7: Dirty-Rückfrage als MCP-Client-Rückfrage zurückgeben
+            // (kein blockierender GUI-Dialog im MCP-Pfad).
+            errConfirm(QStringLiteral("skyview_open_image"), QStringLiteral("dirty"),
+                       QStringLiteral("Ungespeicherte Änderungen am aktuellen Bild — Öffnen per MCP abgelehnt. "
+                                      "requiresConfirmation: true (GUI-Rückfrage wird nicht aus MCP gestellt). path=%1").arg(rel));
+        } else if (!m_window->openFile(abs, /*fromMcp=*/true)) // ab hier nicht dirty → keine Rückfrage
             err(QStringLiteral("Öffnen fehlgeschlagen: %1").arg(rel));
         else {
             nlohmann::json p;

@@ -5,6 +5,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
+#include <QProcessEnvironment>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <chrono>
@@ -77,6 +79,8 @@ private slots:
     void ag17DirDefaultStartupAndSuppression(); // 2027-01-01: Startverhalten Standard-Verzeichnis + MCP-Unterdrückung ohne Root
     void ag17PanelOpenDoesNotSetRoot();         // 2027-01-01: Panel-Klick/< />/MCP-open ändern Root/lastRoot nicht; Menü Datei→Öffnen/CLI schon
     void ag18HistogramGet();                   // Phase 18 AG2: skyview_histogram_get
+    void ag18McpSmokeTest();                   // Phase 18 AG6: stdio + HTTP initialize → serverInfo.name == "skyview"
+    void ag18McpConfirmationInsteadOfGuiDialog(); // Phase 18 AG7: Dirty → requiresConfirmation, kein GUI-Dialog
 };
 
 void TestMcpServer::initTestCase()
@@ -1073,6 +1077,119 @@ void TestMcpServer::ag18HistogramGet()
 
     // harte Regel: QSettings unverändert
     QCOMPARE(settings.allKeys(), keysBefore);
+    settings.clear();
+}
+
+// ---------- Phase 18 AG6: MCP stdio/HTTP-Smoke-Test ----------
+
+void TestMcpServer::ag18McpSmokeTest()
+{
+    QSettings settings;
+    settings.clear();
+
+    // --- HTTP-Loopback: initialize → serverInfo.name == "skyview" ---
+    {
+        MainWindow w;
+        w.startMcpServer();
+        McpServer &server = *w.mcpServer();
+        QTRY_VERIFY_WITH_TIMEOUT(server.localPort() > 0, 15000);
+
+        mcp::Client client{mcp::Implementation{.name = "tst_smoke", .version = "0"}};
+        client.connect(std::make_unique<mcp::HttpClientTransport>(mcp::HttpClientTransport::Options{
+            .url = "http://127.0.0.1:" + std::to_string(server.localPort()) + "/mcp"}));
+        auto spin = [](auto fut) {
+            while (fut.wait_for(std::chrono::milliseconds(50)) != std::future_status::ready)
+                QCoreApplication::processEvents();
+            return fut.get();
+        };
+        const auto initResult = spin(client.initialize());
+        QCOMPARE(QString::fromStdString(initResult.server_info.name), QStringLiteral("skyview"));
+        w.stopMcpServer();
+    }
+
+    // --- stdio: skyview --mcp als Kindprozess, initialize über stdin ---
+    {
+        const QString binDir = QCoreApplication::applicationDirPath();
+        const QString bin = QDir(binDir).absoluteFilePath(QStringLiteral("../skyview"));
+        if (!QFileInfo::exists(bin)) {
+            QSKIP(qPrintable(QStringLiteral("skyview-Binary nicht gefunden: %1").arg(bin)));
+        }
+        QProcess proc;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+        proc.setProcessEnvironment(env);
+        proc.setProgram(bin);
+        proc.setArguments({QStringLiteral("--mcp")});
+        proc.start();
+        QVERIFY2(proc.waitForStarted(10000), "skyview --mcp startet nicht");
+
+        // JSON-RPC 2.0 initialize (zeilenbasiert über stdio)
+        const QByteArray request = QByteArrayLiteral(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"smoke\",\"version\":\"0\"}}}\n");
+        QVERIFY(proc.write(request) == request.size());
+        proc.closeWriteChannel();
+
+        // Antwort zeilenweise lesen (Timeout 15 s)
+        QByteArray response;
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+        while (std::chrono::steady_clock::now() < deadline) {
+            if (proc.waitForReadyRead(500)) {
+                response += proc.readAllStandardOutput();
+                if (response.contains("\"id\":1"))
+                    break;
+            }
+            QCoreApplication::processEvents();
+        }
+        proc.kill();
+        proc.waitForFinished(3000);
+        QVERIFY2(response.contains("\"id\":1"),
+                 qPrintable(QStringLiteral("keine initialize-Antwort: %1").arg(QString::fromUtf8(response.left(400)))));
+        const auto line = response.split('\n').first();
+        const auto doc = nlohmann::json::parse(line.toStdString(), nullptr, false);
+        QVERIFY2(!doc.is_discarded(), "initialize-Antwort ist kein JSON");
+        QCOMPARE(QString::fromStdString(doc["result"]["serverInfo"]["name"].get<std::string>()),
+                 QStringLiteral("skyview"));
+    }
+
+    settings.clear();
+}
+
+// ---------- Phase 18 AG7: GUI-Rückfragen als MCP-Client-Rückfrage ----------
+
+void TestMcpServer::ag18McpConfirmationInsteadOfGuiDialog()
+{
+    QSettings settings;
+    settings.clear();
+    MainWindow w;
+    McpBridge bridge(&w, &w);
+    w.setWorkingDirectory(QStringLiteral(SKYVIEW_TESTDATA_DIR));
+    QVERIFY(callTool(w, bridge, QStringLiteral("skyview_open_image"),
+                     {{"path", "linear-rgb-32f.fit"}})["structuredContent"]["opened"] == true);
+    QVERIFY(w.document() != nullptr);
+
+    // Dirty machen (mtf_set auf m_current)
+    auto r = callTool(w, bridge, QStringLiteral("skyview_mtf_set"),
+                      {{"s", 0.0}, {"m", 0.4}, {"h", 1.0}});
+    QVERIFY(!r.value("isError", false));
+    QVERIFY(w.document()->isDirty());
+
+    // skyview_open_image bei Dirty → isError + requiresConfirmation (kein GUI-Dialog)
+    r = callTool(w, bridge, QStringLiteral("skyview_open_image"), {{"path", "linear-rgb-32f.fit"}});
+    QVERIFY(r.value("isError", false));
+    QVERIFY(r["structuredContent"].value("requiresConfirmation", false));
+    QCOMPARE(QString::fromStdString(r["structuredContent"]["reason"].get<std::string>()),
+             QStringLiteral("dirty"));
+
+    // skyview_toggle_debayer bei Dirty → ebenfalls requiresConfirmation
+    r = callTool(w, bridge, QStringLiteral("skyview_toggle_debayer"), {{"on", true}});
+    QVERIFY(r.value("isError", false));
+    QVERIFY(r["structuredContent"].value("requiresConfirmation", false));
+
+    // kein modaler GUI-Dialog offen (offscreen: widget-less)
+    QVERIFY(QApplication::activeModalWidget() == nullptr);
+
+    // QSettings unverändert
+    QVERIFY(!settings.contains(QStringLiteral("mcp/serverEnabled")));
     settings.clear();
 }
 

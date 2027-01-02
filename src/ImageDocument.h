@@ -36,6 +36,28 @@ inline int bitsPerChannelOf(const QImage &img)
     return img.depth() / channels;
 }
 
+// Phase 18 AG4: Farbmodell des Bildes aus dem QImage-Format ermitteln
+// (MONO / RGB / RGBA / CMYK; LAB und YCbCr sind als Qt-Formate nicht darstellbar).
+inline QString colorModelOf(const QImage &img)
+{
+    if (img.isNull())
+        return QString();
+    switch (img.format()) {
+    case QImage::Format_Grayscale8:
+    case QImage::Format_Grayscale16:
+        return QStringLiteral("MONO");
+    case QImage::Format_CMYK8888:
+        return QStringLiteral("CMYK");
+    default:
+        break;
+    }
+    if (img.isGrayscale())
+        return QStringLiteral("MONO");
+    if (img.hasAlphaChannel())
+        return QStringLiteral("RGBA");
+    return QStringLiteral("RGB");
+}
+
 // 2027-01-02: QObject-Basisklasse, damit ImageView das Dokument als
 // QPointer halten kann (auto-null bei Zerstörung — verhindert Use-after-free
 // im paintEvent während modaler Dialoge in MainWindow::loadFileUnchecked).
@@ -55,6 +77,7 @@ public:
     // Ersetzt das Bild (Manipulationen, Phase 4+); setzt nicht das Dirty-Flag.
     void setImage(const QImage &image) { m_image = image; }
     const QMap<QString, QString> &metadata() const { return m_metadata; }
+    void setMetadata(const QMap<QString, QString> &metadata) { m_metadata = metadata; } // Phase 18 AG4: sourceColorModel nachtragen
     QString sourcePath() const { return m_sourcePath; }
     // Quellformat (klein, z. B. "fit", "xisf") — ab Phase 2 (AG1).
     QString format() const { return m_format; }

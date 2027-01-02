@@ -14,6 +14,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFont>
+#include <QFontMetrics>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -29,6 +30,7 @@
 #include <QTextBrowser>
 #include <QWidgetAction>
 #include <QMessageBox>
+#include <algorithm>
 #include <QScrollArea>
 #include <QSplitter>
 #include <QScreen>
@@ -48,6 +50,7 @@
 
 #include "ErrorDialog.h"
 #include "HistoryDialog.h" // Phase 11 AG5
+#include "MetadataDialog.h" // Phase 18 AG3
 #include "Histogram.h"
 #include "DirGuard.h"      // Phase 17 AG9: zentrale Root-/Arbeitsverzeichnis-Prüfung
 #include "FilePanelWidget.h"
@@ -608,8 +611,13 @@ void MainWindow::setupMenuBar()
 
     // Menüleisten-Grundgerüst: Platzhalter-Einträge, Verdrahtung in Phasen 2–11.
     QMenu *infoMenu = menuBar()->addMenu(tr("Information"));
-    QAction *placeholder = infoMenu->addAction(tr("(Platzhalter)"));
-    placeholder->setEnabled(false);
+    // Phase 18 AG3: Information → Metadaten… (Strg+M, nicht-modaler Dialog).
+    // Hinweis: Strg+M ist bis Phase 18 AG5 noch mit „Markieren" (Phase 12 AG3)
+    // doppelt belegt — AG5 migriert Markieren auf Strg+Leertaste.
+    QAction *metadataAction = infoMenu->addAction(tr("Metadaten…"));
+    metadataAction->setObjectName(QStringLiteral("metadataAction"));
+    metadataAction->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_M));
+    connect(metadataAction, &QAction::triggered, this, &MainWindow::openMetadataDialog);
 
     // Einstellungen: eine Zeile „Autostretch <Checkbox an/aus> linked <Checkbox
     // gekettet>" (Spec Phase 8 — unbedingt in einer Zeile, aus Funktionen hierher
@@ -1191,10 +1199,10 @@ void MainWindow::setupViewShortcuts()
     // setupMenuBar (Einstellungen → Stretch bzw. → Overlay) — keine Redundanz.
     // Die Shortcuts bleiben fensterweit wirksam, weil die Actions in der Menüleiste liegen.
 
-    // Phase 12 AG3: Strg+M toggelt die Markierung des aktuell angezeigten Bildes
-    // im Bilddatei-Fenster (User-Entscheid 2026-12-28; Strg+M war seit 2026-12-18 frei,
-    // da die Pixelanzeige auf Strg+P umgezogen ist).
-    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_M), [this] { toggleCurrentFileSelected(); });
+    // Phase 12 AG3: Markierung des aktuell angezeigten Bildes im Bilddatei-Fenster
+    // toggeln — Phase 18 AG5: Shortcut von Strg+M auf Strg+Leertaste migriert
+    // (Strg+M ist ab Phase 18 AG3 der Metadaten-Dialog).
+    addShortcut(QKeySequence(Qt::CTRL | Qt::Key_Space), [this] { toggleCurrentFileSelected(); });
     // Phase 12 AG5: Strg+V verschiebt die markierten Bilddateien in einen Zielordner
     // (User-Entscheid 2026-12-28, Belegung in der Shortcut-Tabelle README.md).
     addShortcut(QKeySequence(Qt::CTRL | Qt::Key_V), [this] { moveSelectedFiles(); });
@@ -1363,46 +1371,96 @@ void MainWindow::setupToolBar()
 
     // Phase 10 AG5: HQ-Status-Badge — zeigt den HQ-Status der GELADENEN Datei
     // (Float >16 Bit), nicht den Einstellungswert. Read-only, keine Aktion.
-    // Darunter (vertikaler Stapel) die Bildformat-Anzeige: Auflösung und
-    // Bildpunkt-Format des geladenen Bildes, unabhängig vom HQ-Mode-Status.
-    auto *hqStack = new QWidget(m_toolBar);
-    auto *hqLayout = new QVBoxLayout(hqStack);
-    hqLayout->setContentsMargins(0, 0, 0, 0);
-    hqLayout->setSpacing(0);
-    m_hqBadge = new QLabel(QStringLiteral("HQ"), hqStack);
+    // Phase 18 AG4 Layout (drei verschachtelte Grids, keine sichtbaren Linien,
+    // keine Beschriftung):
+    //   infoStack (HBox): links grid2, rechts Pixelinfo Mauszeiger
+    //   grid2 (1 Spalte × 2 Zeilen): Zeile 1 = HQ Mode, Zeile 2 = grid1
+    //   grid1 (2 Spalten × 2 Zeilen): (Sp1,Zl1) leer, (Sp2,Zl1) = Auflösung,
+    //                                  (Sp1,Zl2) = Farbmodell, (Sp2,Zl2) = Bildpunktformat
+    auto *infoStack = new QWidget(m_toolBar);
+    infoStack->setObjectName(QStringLiteral("infoStack"));
+    auto *infoHBox = new QHBoxLayout(infoStack); // ersetzt grid3 (2 Spalten × 1 Zeile)
+    infoHBox->setContentsMargins(0, 0, 0, 0);
+    infoHBox->setSpacing(4);
+    // Phase 18 AG4: infoStack auf minimale Größe — nicht dehnen
+    infoStack->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    auto *grid2Widget = new QWidget(infoStack);
+    auto *grid2 = new QGridLayout(grid2Widget);
+    grid2->setContentsMargins(0, 0, 0, 0);
+    grid2->setSpacing(0);
+    // Phase 18 AG4: grid2 auf minimale Größe bringen — nicht dehnen, damit die
+    // Breite von grid1 (Farbmodell-Spalte fix 39 px) bestimmt wird, nicht von HQ.
+    grid2Widget->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Preferred);
+    grid2->setSizeConstraint(QLayout::SetMinimumSize);
+    grid2->setColumnStretch(0, 0);
+    auto *grid1Widget = new QWidget(grid2Widget);
+    auto *grid1 = new QGridLayout(grid1Widget);
+    grid1->setContentsMargins(0, 0, 0, 0);
+    grid1->setSpacing(2);
+    // Phase 18 AG4: Spalte 1 (Farbmodell) exakt auf maximalen Inhalt fixieren,
+    // Spalte 2 (Auflösung/Bildpunktformat) dehnbar — sonst zieht Qt bei Stretch 0
+    // beide Spalten auf die Breite der breitesten Spalte.
+    grid1->setColumnStretch(0,1); // Farbmodell: keine Dehnung
+    grid1->setColumnStretch(1,3); // Auflösung/Bildpunktformat: nimmt Mehrplatz
+    m_hqBadge = new QLabel(QStringLiteral("HQ"), grid2Widget);
     m_hqBadge->setObjectName(QStringLiteral("hqBadge"));
-    m_hqBadge->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter); // zentriert über der Formatausgabe
-    m_imageFormatLabel = new QLabel(hqStack);
-    m_imageFormatLabel->setObjectName(QStringLiteral("imageFormatLabel"));
-    QFont formatFont = m_imageFormatLabel->font();
-    formatFont.setPointSize(8);
-    m_imageFormatLabel->setFont(formatFont);
-    m_imageFormatLabel->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
-    hqLayout->addWidget(m_hqBadge);
-    hqLayout->addWidget(m_imageFormatLabel);
-    m_toolBar->addWidget(hqStack);
-    updateHqBadge();
-
-    // Phase 7: Pixelanzeige — Label rechts in der Werkzeugleiste
-    m_pixelLabel = new QLabel(m_toolBar);
+    m_hqBadge->setAlignment(Qt::AlignLeft | Qt::AlignVCenter); // im grid2 linksbündig
+    m_hqBadge->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred); // nicht expandieren
+    QFont smallFont;
+    smallFont.setPointSize(8);
+    m_resolutionLabel = new QLabel(grid1Widget);
+    m_resolutionLabel->setObjectName(QStringLiteral("resolutionLabel"));
+    m_resolutionLabel->setFont(smallFont);
+    m_resolutionLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter); // (Sp2, Zl1)
+    m_pixelFormatLabel = new QLabel(grid1Widget);
+    m_pixelFormatLabel->setObjectName(QStringLiteral("pixelFormatLabel"));
+    m_pixelFormatLabel->setFont(smallFont);
+    m_pixelFormatLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter); // (Sp2, Zl2)
+    m_colorModelLabel = new QLabel(grid1Widget);
+    m_colorModelLabel->setObjectName(QStringLiteral("colorModelLabel"));
+    m_colorModelLabel->setFont(smallFont);
+    m_colorModelLabel->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);   // (Sp1, Zl2)
+    // Phase 18 AG4: Spalte 1 (Farbmodell) auf maximalen Inhalt anpassen —
+    // breit genug für das längste Farbmodell (MONO, RGB, RGBA, CMYK, LAB, YCbCr).
+    {
+        const QFontMetrics fm(smallFont);
+        int maxW = 0;
+        for (const char *m : {"MONO", "RGB", "RGBA", "CMYK", "LAB", "YCbCr"})
+            maxW = std::max(maxW, fm.horizontalAdvance(QLatin1String(m)));
+        m_colorModelLabel->setMinimumWidth(maxW + 4);
+        grid1->setColumnMinimumWidth(0, maxW + 4); // direkt auf die Spalte
+    }
+    // Phase 7: Pixelanzeige — Pixelinformation unterm Mauszeiger (infoStack, rechts)
+    m_pixelLabel = new QLabel(infoStack);
     m_pixelLabel->setObjectName(QStringLiteral("pixelLabel"));
     // User-Entscheid 2026-12-18: R/G/B übereinander (3 Zeilen), Schrift klein (8 pt)
     m_pixelLabel->setMinimumWidth(70);
     m_pixelLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    QFont pixelFont = m_pixelLabel->font();
-    pixelFont.setPointSize(8);
-    m_pixelLabel->setFont(pixelFont);
-    m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
+    m_pixelLabel->setFont(smallFont);
+    grid1->addWidget(m_resolutionLabel, 0, 1);   // grid1 (Sp2, Zl1): Auflösung z. B. 5112x4100
+    grid1->addWidget(m_pixelFormatLabel, 1, 1);  // grid1 (Sp2, Zl2): Bildpunktformat z. B. 32 Bit Float
+    grid1->addWidget(m_colorModelLabel, 1, 0);   // grid1 (Sp1, Zl2): Farbmodell
+    // grid1 (Sp1, Zl1) bleibt leer
+    grid2->addWidget(m_hqBadge, 0, 0);           // grid2 (Sp1, Zl1): HQ Mode
+    grid2->addWidget(grid1Widget, 1, 0);         // grid2 (Sp1, Zl2): grid1
+    infoHBox->addWidget(grid2Widget, /*stretch=*/0); // infoStack links: grid2
+    infoHBox->addWidget(m_pixelLabel, /*stretch=*/0); // infoStack rechts: Pixelinfo Mauszeiger
+    // Phase 18 AG4: Spacer VOR dem infoStack absorbiert den Toolbar-Überplatz und
+    // schiebt den infoStack nach rechts (rechtsbündig), statt ihn zu dehnen.
+    auto *infoSpacer = new QWidget(m_toolBar);
+    infoSpacer->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    m_toolBar->addWidget(infoSpacer);
+    m_pixelAction = m_toolBar->addWidget(infoStack); // Info-Stack in die Leiste (rechts)
+    infoStack->show();
+    updateHqBadge();
     // Sichtbarkeit explizit synchronisieren (CI macOS/Qt 6.12: Label war nach
     // show() hidden, obwohl Default an) — siehe setPixelValuesVisible.
+    // Phase 18 AG4: m_pixelAction (Info-Stack) bleibt sichtbar, nur das
+    // Pixel-Label im Grid wird geblendet.
     m_pixelLabel->setVisible(m_pixelValuesVisible);
-    m_pixelAction->setVisible(m_pixelValuesVisible);
+    m_pixelAction->setVisible(true);
     // Phase 9 AG4: Pixelanzeige NICHT in der Werkzeugleiste-Sektion (redundant zu
-    // Overlay → Messen); Sichtbarkeit läuft weiter über m_pixelAction/setPixelValuesVisible.
-    // Sichtbarkeit über die Action steuern — QToolBar zeigt Widgets beim
-    // Anzeigen der Leiste sonst unabhängig von setVisible() erneut an.
-    m_pixelAction->setVisible(m_pixelValuesVisible);
-    m_pixelLabel->setVisible(m_pixelValuesVisible);
+    // Overlay → Messen); Sichtbarkeit läuft weiter über setPixelValuesVisible.
 
     // User-Entscheid 2026-12-24 (Korrektur): mehr Abstand zwischen Pixelanzeige
     // und rechtem Fensterrand — festes Leer-Widget HINTER der Pixelanzeige
@@ -1678,24 +1736,18 @@ void MainWindow::setPixelValuesVisible(bool on)
     }
 
     if (m_pixelLabel && m_toolBar) {
-        if (on) {
-            // Re-Show: Action (wieder) in die Werkzeugleiste — QToolBar zeigt
-            // Widgets beim Relayout sonst unabhängig von setVisible() erneut an.
-            if (!m_pixelAction)
-                m_pixelAction = m_toolBar->addWidget(m_pixelLabel);
+        // Phase 18 AG4: m_pixelLabel liegt im Info-Grid (rechte Spalte, oben) —
+        // die Action auf dem Info-Stack bleibt in der Leiste, nur das Label
+        // wird geblendet.
+        if (m_pixelAction) {
             m_pixelAction->setVisible(true);
-            m_pixelLabel->setVisible(true);
-        } else {
-            // Aus: Action entfernen, damit das QToolBar-Relayout das Label nicht
-            // synchron wieder einblendet (QTBUG-35768, gesehen mit zusätzlichem
-            // HQ-Bildformat-Label in der Leiste).
-            if (m_pixelAction) {
-                m_toolBar->removeAction(m_pixelAction);
-                m_pixelAction = nullptr;
-            }
-            m_pixelLabel->setVisible(false);
-            m_pixelLabel->clear(); // außerhalb/bei „aus“: keine Anzeige
+            if (auto *wa = qobject_cast<QWidgetAction *>(m_pixelAction))
+                if (auto *w = wa->defaultWidget())
+                    w->setVisible(true); // QToolBar kann Container sonst hidden lassen
         }
+        m_pixelLabel->setVisible(on);
+        if (!on)
+            m_pixelLabel->clear(); // außerhalb/bei „aus“: keine Anzeige
     }
 }
 
@@ -1795,6 +1847,22 @@ bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp, bool setRo
         return false;
     }
     m_current = std::move(loaded);
+    // Phase 18 AG4: Farbmodell der QUELLDATEI merken (vor Debayer/Autostretch) —
+    // mit aktivem Debayer ist m_original bereits das debayerte RGB-Bild.
+    // Zusätzlich als Metadaten-Key durchreichen (analog sourceBitDepth, Phase 10),
+    // damit es z. B. im Metadaten-Dialog sichtbar ist.
+    m_colorModel = colorModelOf(m_current->image());
+    // HQ Mode (FPx4): Mono wird als RGBX32FPx4 mit repliziertem Kanal geladen —
+    // isGrayscale() ist dann false, daher Replicated-Mono-Prüfung (Phase 10 AG8).
+    if ((m_current->image().format() == QImage::Format_RGBX32FPx4
+         || m_current->image().format() == QImage::Format_RGBA32FPx4)
+        && Histogram::isReplicatedMono(m_current->image()))
+        m_colorModel = QStringLiteral("MONO");
+    {
+        QMap<QString, QString> meta = m_current->metadata();
+        meta.insert(QStringLiteral("sourceColorModel"), m_colorModel);
+        m_current->setMetadata(meta);
+    }
 
     // Phase 15 (Grundsatzentscheidung 2026-12-29): Debayering erfolgt beim Einlesen
     // auf m_original — Debayer aktiv → debayertes Bild in m_original speichern;
@@ -1842,6 +1910,7 @@ bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp, bool setRo
     m_view->setOriginalImage(m_original->image()); // Clipping-Overlay wertet das Original aus (2026-12-17)
     m_view->setDocument(m_current.get());
     updateHqBadge(); // Phase 10 AG5: HQ-Status der geladenen Datei anzeigen
+    updateColorModelLabel(); // Phase 18 AG4: Farbmodell in der Kurzinfo aktualisieren
     updateDebayerButtonState(); // Phase 15 AG4: Debayer-Button ausgrauen, wenn nicht möglich
     updateWindowTitle();
     // AG4: Arbeitsverzeichnis = Verzeichnis der geöffneten Datei.
@@ -1871,6 +1940,10 @@ bool MainWindow::loadFileUnchecked(const QString &path, bool fromMcp, bool setRo
     // früheres Paint der Leiste mit altem Stand den Lade-Busy-Cursor vorzeitig beenden).
     m_loadHistArmed = m_histogramVisible;
     scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Bildwechsel
+    // Phase 18 AG3: offener Metadaten-Dialog nach Bildwechsel aktualisieren
+    // (loadFileUnchecked ruft nicht refreshView — daher hier direkt).
+    if (m_metadataDialog)
+        m_metadataDialog->setDocument(m_current.get(), m_workingDir);
     return true;
 }
 
@@ -2221,6 +2294,9 @@ void MainWindow::refreshView()
     else
         m_view->setDocument(m_current.get());
     scheduleHistogramUpdate(); // Phase 6 AG2: Aktualisierung bei Stretch-Vorschau
+    // Phase 18 AG3: offener Metadaten-Dialog bei Bildwechsel aktualisieren
+    if (m_metadataDialog)
+        m_metadataDialog->setDocument(m_current.get(), m_workingDir);
 }
 
 void MainWindow::applyManualStretch(const MtfStretch::Parameters &p, int channelMask)
@@ -2623,6 +2699,26 @@ void MainWindow::setFilePanelSelectionMcp(const QStringList &files, bool on)
 }
 
 
+void MainWindow::openMetadataDialog()
+{
+    // Phase 18 AG3: Information → Metadaten (Strg+M) — nicht-modal (show()),
+    // nur lesend. Bereits offen → in den Vordergrund + neu befüllen.
+    if (m_metadataDialog) {
+        m_metadataDialog->setDocument(m_current.get(), m_workingDir);
+        m_metadataDialog->show();
+        m_metadataDialog->raise();
+        m_metadataDialog->activateWindow();
+        return;
+    }
+    m_metadataDialog = new MetadataDialog(this);
+    m_metadataDialog->setDocument(m_current.get(), m_workingDir);
+    connect(m_metadataDialog, &QDialog::finished, this, [this] {
+        m_metadataDialog->deleteLater(); // geschlossenen Dialog aufräumen
+        m_metadataDialog = nullptr;
+    });
+    m_metadataDialog->show();
+}
+
 void MainWindow::openHistoryDialog()
 {
     // Phase 11 AG5: Funktionen → Historie — chronologische Liste der Manipulationen.
@@ -2928,13 +3024,15 @@ void MainWindow::updateImageFormatLabel()
     // Format des Bildpunktes (Bittiefe + Datentyp) des geladenen Bildes.
     // Unabhängig vom HQ-Mode-Status und der HQ-Mode-Konfiguration; spiegelt
     // immer das tatsächliche QImage::Format des Dokuments wider.
-    if (!m_imageFormatLabel)
+    if (!m_resolutionLabel || !m_pixelFormatLabel)
         return;
     // Auflösung/Format der GELADENEN Datei (m_original) — nicht des ggf. durch
     // Autostretch konvertierten Arbeitsbildes (AG5 Regression 2026-12-23).
     if (!m_original) {
-        m_imageFormatLabel->setText(QString());
-        m_imageFormatLabel->setToolTip(QString());
+        m_resolutionLabel->setText(QString());
+        m_resolutionLabel->setToolTip(QString());
+        m_pixelFormatLabel->setText(QString());
+        m_pixelFormatLabel->setToolTip(QString());
         return;
     }
     const QImage img = m_original->image();
@@ -2962,14 +3060,30 @@ void MainWindow::updateImageFormatLabel()
         pixelFormat = tr("Unbekannt");
         break;
     }
-    // User-Entscheid 2026-12-24: Bildpixel (Auflösung) und Pixelformat
-    // untereinander (zwei Zeilen), Bittiefe als „Bit" ausgeschrieben.
-    m_imageFormatLabel->setText(QStringLiteral("%1x%2\n%3")
-                                    .arg(img.width())
-                                    .arg(img.height())
-                                    .arg(pixelFormat));
-    m_imageFormatLabel->setToolTip(
-        tr("Auflösung und Bildpunkt-Format (Bittiefe/Datentyp) des geladenen Bildes"));
+    // Phase 18 AG4: Auflösung und Bildpunktformat in getrennte Zellen von grid1 —
+    // (Sp2, Zl1) = Auflösung, (Sp2, Zl2) = Bildpunktformat.
+    m_resolutionLabel->setText(QStringLiteral("%1x%2").arg(img.width()).arg(img.height()));
+    m_resolutionLabel->setToolTip(tr("Auflösung (Bildpixel) des geladenen Bildes"));
+    m_pixelFormatLabel->setText(pixelFormat);
+    m_pixelFormatLabel->setToolTip(
+        tr("Bildpunkt-Format (Bittiefe/Datentyp) des geladenen Bildes"));
+}
+
+void MainWindow::updateColorModelLabel()
+{
+    // Phase 18 AG4: Farbmodell in der Anzeige-Kurzinfo — bevorzugt aus dem
+    // Metadaten-Key sourceColorModel (vom Loader durchgereicht), Fallback
+    // m_colorModel (vor Debayer/Autostretch erfasst).
+    if (!m_colorModelLabel)
+        return;
+    QString model = m_current ? m_current->metadata().value(QStringLiteral("sourceColorModel"))
+                               : QString();
+    if (model.isEmpty())
+        model = m_colorModel;
+    m_colorModelLabel->setText(model);
+    m_colorModelLabel->setToolTip(m_colorModel.isEmpty()
+                                      ? QString()
+                                      : tr("Farbmodell des geladenen Bildes"));
 }
 
 bool MainWindow::save()

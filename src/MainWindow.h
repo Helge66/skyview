@@ -16,6 +16,7 @@ class ImageDocument;
 class ImageView;
 class StretchDialog;
 class HistoryDialog;
+class MetadataDialog; // Phase 18 AG3
 class QAction;
 class QCheckBox;
 class QComboBox;
@@ -164,6 +165,7 @@ public:
                                                                           : kEmpty;
     }
     void openHistoryDialog(); // Phase 11 AG5: Funktionen → Historie (erster Eintrag)
+    void openMetadataDialog(); // Phase 18 AG3: Information → Metadaten (Strg+M, nicht-modal)
 
     // Phase 16 AG2: MCP-Server (stdio) — Start über persistierte Checkbox
     // Einstellungen → MCP → Sektion „MCP Server“ (Default aus) oder CLI --mcp.
@@ -232,6 +234,7 @@ private:
     QImage autostretchedImage() const; // Autostretch auf m_original (linked/unlinked)
     void updateHqBadge();               // Phase 10 AG5: HQ-Status der geladenen Datei (Werkzeugleiste)
     void updateImageFormatLabel();      // Phase 10 AG5: Bildformat-Anzeige (Auflösung + Bildpunkt-Format)
+    void updateColorModelLabel();       // Phase 18 AG4: Farbmodell in der Anzeige-Kurzinfo
     void setClippingVisible(bool on, bool persist = true);       // Phase 6 AG5
     void setClippingBlackPct(double pct);    // Phase 6 AG5: Schwarzpunkt-Schwelle in %
     void setClippingWhitePct(double pct);    // Phase 6 AG5: Weißpunkt-Schwelle in %
@@ -242,6 +245,7 @@ private:
 
     ImageView *m_view = nullptr;
     std::unique_ptr<ImageDocument> m_current;   // aktuelles Bild; bestätigte Manipulationen (OK/Anwenden) landen hier (Phase 11, Kernprinzip 7)
+    QString m_colorModel;                       // Phase 18 AG4: Farbmodell der Quelldatei (vor Debayer/Autostretch)
     QString m_workingDir;                        // Arbeitsverzeichnis (AG4)
     QString m_rootDir;                           // Phase 17 AG9: Root-Arbeitsverzeichnis (nur User setzbar, DirGuard::checkSetRoot)
     std::unique_ptr<OriginalDocument> m_original; // Phase 10 AG6 / Phase 11 AG1: unverändertes Ladeergebnis + Manipulationshistorie (nullptr = kein Bild)
@@ -258,6 +262,7 @@ private:
     QCheckBox *m_autoStretchCheck = nullptr;      // Phase 6 AG1: Checkbox Einstellungen → Autostretch (Sync mit Strg+A)
     bool m_linkedAutoStretch = false;             // Einstellungen „Linked": Default aus = ungerkettet
     StretchDialog *m_stretchDialog = nullptr;     // Phase 5: MTF-Fenster (Histogramm-Preview)
+    QPointer<MetadataDialog> m_metadataDialog;    // Phase 18 AG3: Metadaten-Dialog (nicht-modal, QPointer gegen Dangling)
 
     // Phase 6 AG2: Histogramm-Leiste zwischen Bildanzeige und Werkzeugleiste
     // (Einstellungen → Overlay → Sektion „Histogramm")
@@ -312,7 +317,9 @@ private:
     QPushButton *m_nextBtn = nullptr;        // Bildwechsel „>“ (AG3)
     QPushButton *m_toolsMenuBtn = nullptr;   // Werkzeugmenü (AG4, Platzhalter)
     QLabel *m_hqBadge = nullptr;             // Phase 10 AG5: HQ-Status-Badge (geladene Datei)
-    QLabel *m_imageFormatLabel = nullptr;    // Phase 10 AG5: Bildformat unter dem HQ-Badge (Auflösung · Bittiefe/Datentyp)
+    QLabel *m_resolutionLabel = nullptr;     // Phase 18 AG4: Auflösung des Bildes (grid1 Sp2/Zl1)
+    QLabel *m_pixelFormatLabel = nullptr;    // Phase 18 AG4: Bildpunktformat (grid1 Sp2/Zl2)
+    QLabel *m_colorModelLabel = nullptr;     // Phase 18 AG4: Farbmodell (grid1 Sp1/Zl2)
 
     bool m_starsVisible = false;             // Phase 8 AG2: Sterne-Detection Toggle (nicht persistiert)
 

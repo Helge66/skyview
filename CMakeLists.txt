@@ -144,6 +144,8 @@ add_library(skyview_core STATIC
   src/OriginalDocument.h
   src/HistoryDialog.cpp
   src/HistoryDialog.h
+  src/MetadataDialog.cpp
+  src/MetadataDialog.h
   src/IImageLoader.h
   src/IImageWriter.h
   src/ImageIO.cpp
