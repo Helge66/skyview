@@ -54,10 +54,11 @@ void HistogramWidget::setShowXLabels(bool on)
     update();
 }
 
-void HistogramWidget::setCombFilter(bool on)
+void HistogramWidget::setCombFilter(int window)
 {
-    // 2026-12-18: Kammfilter nur für die Anzeige (Medianfilter auf der Linie)
-    m_combFilter = on;
+    // Phase 18 AG1: Fenstergröße wählbar (0 = aus, 3 / 7 = Median). Kammfilter
+    // nur für die Anzeige (Medianfilter auf der Linie)
+    m_combWindow = window;
     update();
 }
 
@@ -149,7 +150,7 @@ void HistogramWidget::paintEvent(QPaintEvent *)
     // Pixelspalten (Median 3 pre-pool reduziert den Kamm von ~217 auf ~6 bei
     // 400 Spalten, post-pool nur auf ~85). Nur Anzeige: Tooltip bleibt roh.
     auto combFilter = [&](const QVector<quint32> &d) {
-        return m_combFilter ? Histogram::medianFilter(d) : d;
+        return m_combWindow > 0 ? Histogram::medianFilter(d, m_combWindow) : d;
     };
 
     // Skalierung über alle gezeichneten Kanäle (ausgewählt + abgewählt/dunkler),
@@ -254,9 +255,15 @@ QString HistogramWidget::hoverTextAt(const QPoint &pos) const
         return QString();
     const int cols = qMax(1, r.width());
     const int col = qBound(0, int((pos.x() - r.left()) / double(r.width()) * cols), cols - 1);
-    // Bins, die in diese Spalte gepoolt werden (identisch zu paintEvent)
+    // Phase 18 AG1: konsistent zu paintEvent — bei m_bins <= cols wird 1:1
+    // gezeichnet (kein Pooling), dann direkt den Bin aus der X-Position lesen;
+    // sonst (Pooling aktiv) Summe der Bins dieser Pixelspalte.
     int binLo, binHi;
-    colBinRange(col, cols, binLo, binHi);
+    if (m_bins > cols) {
+        colBinRange(col, cols, binLo, binHi);
+    } else {
+        binLo = binHi = qBound(0, int((pos.x() - r.left()) / double(r.width()) * m_bins), m_bins - 1);
+    }
     // Helligkeitsbereich in der Skala der Bin-Anzahl (Korrektur 2026-12-27):
     // 256 Bins -> 8-Bit-Werte 0–255, 65536 Bins -> 16-Bit-Werte 0–65535 (Bin-Index)
     const int lo = binLo;

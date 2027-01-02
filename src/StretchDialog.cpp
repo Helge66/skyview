@@ -222,13 +222,13 @@ void StretchDialog::setHistogram16Bit(bool on)
     updateHistogram();
 }
 
-void StretchDialog::setCombFilter(bool on)
+void StretchDialog::setCombFilter(int window)
 {
-    if (m_combFilter == on)
+    if (m_combWindow == window)
         return;
-    m_combFilter = on;
+    m_combWindow = window;
     if (m_histogram)
-        m_histogram->setCombFilter(on); // nur Anzeige; Histogrammdaten bleiben roh
+        m_histogram->setCombFilter(window); // nur Anzeige; Histogrammdaten bleiben roh
 }
 
 void StretchDialog::updateCurve()

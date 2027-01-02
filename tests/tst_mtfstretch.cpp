@@ -577,7 +577,8 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     QTest::qWait(500);
     qDebug() << "mask after apply+toggle:" << hist->channelMask();
     QCOMPARE(hist->channelMask(), 0x3);
-    const Histogram::ChannelData8 expected2 = Histogram::computeAll(w.document()->image());
+    const Histogram::ChannelData8 expected2 = Histogram::computeAll(
+        (w.processDocumentMcp() ? w.processDocumentMcp() : w.document())->image()); // Phase 18 AG1: nach „Anwenden" zeigt das Widget m_Process
     int maxBin2 = 0;
     for (int i = 0; i < Histogram::kBins8; ++i)
         if (expected2.r[i] > expected2.r[maxBin2])
@@ -585,13 +586,19 @@ void TestMtfStretch::histogramFollowsChannelSelection()
     const QRect r2 = hist->rect().adjusted(4, 4, -4, -4);
     const QPoint pos2(r2.left() + int((maxBin2 + 0.5) / 256.0 * r2.width()), r2.center().y());
     const QString hover2 = hist->hoverTextAt(pos2);
-    // 2026-12-18: Tooltip = gepoolte Spaltensumme
+    // Phase 18 AG1: bei 256 Bins <= Pixelspalten liest hoverTextAt den Bin
+    // direkt (1:1 wie paintEvent); sonst gepoolte Spaltensumme.
     const int cols2 = qMax(1, r2.width());
-    const int col2 = qBound(0, int((pos2.x() - r2.left()) / double(r2.width()) * cols2), cols2 - 1);
-    const int binLo2 = int(qint64(col2) * Histogram::kBins8 / cols2);
-    const int binHi2 = qMin(Histogram::kBins8 - 1, int(qint64(col2 + 1) * Histogram::kBins8 / cols2) - 1);
     quint64 colSumR2 = 0, colSumG2 = 0;
-    for (int i = binLo2; i <= binHi2; ++i) { colSumR2 += expected2.r[i]; colSumG2 += expected2.g[i]; }
+    if (Histogram::kBins8 > cols2) {
+        const int col2 = qBound(0, int((pos2.x() - r2.left()) / double(r2.width()) * cols2), cols2 - 1);
+        const int binLo2 = int(qint64(col2) * Histogram::kBins8 / cols2);
+        const int binHi2 = qMin(Histogram::kBins8 - 1, int(qint64(col2 + 1) * Histogram::kBins8 / cols2) - 1);
+        for (int i = binLo2; i <= binHi2; ++i) { colSumR2 += expected2.r[i]; colSumG2 += expected2.g[i]; }
+    } else {
+        colSumR2 = expected2.r[maxBin2];
+        colSumG2 = expected2.g[maxBin2];
+    }
     qDebug() << "hover2:" << hover2 << "expected colSum R:" << colSumR2 << "G:" << colSumG2;
     QVERIFY(hover2.contains(QStringLiteral("R: %1").arg(colSumR2)));
     QVERIFY(hover2.contains(QStringLiteral("G: %1").arg(colSumG2)));

@@ -66,10 +66,11 @@ ChannelData16 computeAll16(const QImage &image);
 bool isReplicatedMono(const QImage &image);
 
 // Kammfilter (2026-12-18): D-Medianfilter zur Glättung der Anzeige gegen den
-// Kammefekt. Fenstergröße fix als Define; ungerade, Ränder unverändert.
-// Nur für die Darstellung — Rohdaten (Tooltip) bleiben ungefiltert.
-constexpr int kCombFilterWindow = 3;
-QVector<quint32> medianFilter(const QVector<quint32> &in); // Fenster kCombFilterWindow
+// Kammefekt. Fenstergröße als Parameter (Phase 18 AG1: 3 oder 7, ungerade);
+// Ränder unverändert. Nur für die Darstellung — Rohdaten (Tooltip) bleiben
+// ungefiltert.
+constexpr int kCombFilterWindowDefault = 3;
+QVector<quint32> medianFilter(const QVector<quint32> &in, int window = kCombFilterWindowDefault);
 
 // Nichtlineare Skalierung (log10) für die Y-Achse: liefert y in [0,1].
 // count=0 wird auf den kleinsten darstellbaren Wert (kLogFloor) abgebildet,

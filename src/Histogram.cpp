@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace Histogram {
 
@@ -226,21 +227,25 @@ bool isReplicatedMono(const QImage &image)
     return true;
 }
 
-QVector<quint32> medianFilter(const QVector<quint32> &in)
+QVector<quint32> medianFilter(const QVector<quint32> &in, int window)
 {
-    // D-Medianfilter, Fenster kCombFilterWindow (fix, ungerade); Ränder bleiben.
-    // Nur Anzeige-Glättung (Kammschutz), Rohdaten bleiben erhalten.
+    // D-Medianfilter, Fenster = window (ungerade, Phase 18 AG1: 3 oder 7);
+    // Ränder bleiben. Nur Anzeige-Glättung (Kammschutz), Rohdaten bleiben erhalten.
     const int n = in.size();
     QVector<quint32> out(n);
-    const int half = kCombFilterWindow / 2;
+    if (window < 1)
+        window = 1;
+    if (window % 2 == 0)
+        ++window; // ungerade erzwingen
+    const int half = window / 2;
+    std::vector<quint32> w(window);
     for (int i = 0; i < n; ++i) {
         if (i < half || i >= n - half) {
             out[i] = in[i];
             continue;
         }
-        // Median aus Fenster (klein, sortiertes Array reicht)
-        std::array<quint32, kCombFilterWindow> w;
-        for (int k = 0; k < kCombFilterWindow; ++k)
+        // Median aus Fenster
+        for (int k = 0; k < window; ++k)
             w[k] = in[i - half + k];
         std::sort(w.begin(), w.end());
         out[i] = w[half];

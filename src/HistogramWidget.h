@@ -33,10 +33,11 @@ public:
     // Helligkeitsstufen beschriftet (Werte an 10 Teilstrichen, linear).
     void setShowXLabels(bool on);
     bool showXLabels() const { return m_showXLabels; }
-    // Kammfilter (2026-12-18): D-Medianfilter (Fenster kCombFilterWindow) nur
-    // auf die gezeichnete Linie; Tooltip/Rohdaten bleiben ungefiltert.
-    void setCombFilter(bool on);
-    bool combFilter() const { return m_combFilter; }
+    // Kammfilter (2026-12-18): D-Medianfilter nur auf die gezeichnete Linie;
+    // Tooltip/Rohdaten bleiben ungefiltert. Phase 18 AG1: Fenster wählbar
+    // (0 = aus, 3 = Median 3, 7 = Median 7).
+    void setCombFilter(int window);
+    int combFilter() const { return m_combWindow; }
     // Hintergrundfläche ausblenden, ohne den abgedunkelten Overlay-Modus zu aktivieren.
     void setBackgroundTransparent(bool on);
     bool backgroundTransparent() const { return m_backgroundTransparent; }
@@ -73,7 +74,7 @@ private:
     int m_mask = 0x7; // bit0=R, bit1=G, bit2=B; 0 = Mono (Default: alle drei)
     bool m_log = false;   // Default linear (requirements Phase 5)
     bool m_showXLabels = false; // Phase 12: X-Achsen-Beschriftung in Helligkeitsstufen (Default aus)
-    bool m_combFilter = false; // Default aus (2026-12-18)
+    int m_combWindow = 0; // Phase 18 AG1: 0 = aus, 3 / 7 = Median-Fenster (Default aus)
     bool m_backgroundTransparent = false;
     bool m_overlay = false;
     QVector<QPointF> m_curve;

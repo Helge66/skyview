@@ -380,7 +380,7 @@ MainWindow::MainWindow(QWidget *parent)
         m_histogramVisible = settings.value(QStringLiteral("overlay/histogramVisible"), false).toBool();
         m_histogramLog = settings.value(QStringLiteral("overlay/histogramLog10"), false).toBool();
         m_histogram16Bit = settings.value(QStringLiteral("overlay/histogram16Bit"), false).toBool(); // 2026-12-18
-        m_histogramCombFilter = settings.value(QStringLiteral("overlay/histogramCombFilter"), false).toBool(); // 2026-12-18
+        m_histogramCombWindow = settings.value(QStringLiteral("overlay/histogramCombFilter"), 0).toInt(); // Phase 18 AG1: 0/3/7 (Default aus); vorher bool, kompatibel
         m_histogramXLabels = settings.value(QStringLiteral("overlay/histogramXLabels"), false).toBool(); // Phase 12: X-Achsen-Beschriftung, Default AUS
         m_histogramHeight = qBound(40, settings.value(QStringLiteral("overlay/histogramHeight"), 120).toInt(), 480);
         m_autoStretch = settings.value(QStringLiteral("autostretch/enabled"), false).toBool();
@@ -865,15 +865,21 @@ void MainWindow::setupMenuBar()
     m_histogramLogCheck->setChecked(m_histogramLog); // Default linear (log10 aus)
     m_histogram16BitCheck = new QCheckBox(tr("16Bit"), histRow); // 2026-12-18: 65536 Bins statt 256
     m_histogram16BitCheck->setChecked(m_histogram16Bit); // Default aus (256 Bins)
-    m_histogramCombCheck = new QCheckBox(tr("Kammfilter"), histRow); // 2026-12-18: Medianfilter Anzeige
-    m_histogramCombCheck->setChecked(m_histogramCombFilter); // Default aus
+    // Phase 18 AG1: Kammfilter als Dropdown (kein / Median 3 / Median 7), persistiert
+    auto *combLabel = new QLabel(tr("Kammfilter"), histRow);
+    m_histogramCombCombo = new QComboBox(histRow);
+    m_histogramCombCombo->addItem(tr("kein"), 0);
+    m_histogramCombCombo->addItem(tr("Median 3"), 3);
+    m_histogramCombCombo->addItem(tr("Median 7"), 7);
+    m_histogramCombCombo->setCurrentIndex(qBound(0, m_histogramCombWindow == 3 ? 1 : (m_histogramCombWindow == 7 ? 2 : 0), 2));
     m_histogramXLabelsCheck = new QCheckBox(tr("Helligkeitsstufen (X-Achse)"), histRow); // Phase 12: X-Achsen-Beschriftung, Default aus
     m_histogramXLabelsCheck->setChecked(m_histogramXLabels);
     addShortcutHintBesideCheckBox(histRowLayout, m_histogramVisibleCheck, histRow, QKeySequence(Qt::CTRL | Qt::Key_H)); // grau rechts hinter „an/aus“ (Phase 9 AG2)
     histRowLayout->addWidget(m_histogramLogCheck);
     histRowLayout->addWidget(m_histogramXLabelsCheck); // Phase 12: Helligkeitsstufen (X-Achse)
     histRowLayout->addWidget(m_histogram16BitCheck);
-    histRowLayout->addWidget(m_histogramCombCheck);
+    histRowLayout->addWidget(combLabel);
+    histRowLayout->addWidget(m_histogramCombCombo);
     auto *heightRow = new QHBoxLayout();
     heightRow->setContentsMargins(0, 0, 0, 0);
     heightRow->addWidget(new QLabel(tr("Höhe"), histRow));
@@ -892,7 +898,7 @@ void MainWindow::setupMenuBar()
     connect(m_histogramVisibleCheck, &QCheckBox::toggled, this, [this](bool on) { setHistogramBarVisible(on, /*persist=*/true); }); // Menü persistiert
     connect(m_histogramLogCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramLogScale);
     connect(m_histogram16BitCheck, &QCheckBox::toggled, this, &MainWindow::setHistogram16Bit); // 2026-12-18
-    connect(m_histogramCombCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramCombFilter); // 2026-12-18
+    connect(m_histogramCombCombo, &QComboBox::currentIndexChanged, this, [this](int) { setHistogramCombFilter(m_histogramCombCombo->currentData().toInt()); }); // Phase 18 AG1
     connect(m_histogramXLabelsCheck, &QCheckBox::toggled, this, &MainWindow::setHistogramXLabels); // Phase 12
     connect(m_histogramHeightSpin, &QSpinBox::valueChanged, this, &MainWindow::setHistogramHeight);
     // Phase 9 AG2 (User-Entscheid 2026-12-19): Shortcut-Hinweis an der Sektions-Zeile
@@ -1523,7 +1529,7 @@ void MainWindow::updateHistogramBar()
     }
     m_histogramBar->setChannelMask(mask);
     m_histogramBar->setLogScale(m_histogramLog); // Default linear; Umstellung nur via Menü
-    m_histogramBar->setCombFilter(m_histogramCombFilter); // 2026-12-18: Kammfilter nur Anzeige
+    m_histogramBar->setCombFilter(m_histogramCombWindow); // Phase 18 AG1: Kammfilter nur Anzeige
     // 2026-12-18: 16-Bit-Histogramm (65536 Bins) wählbar, sonst 256 Bins
     // 16-Bit-Bins liegen dynamisch, da vier 65536er-Kanäle den Windows-Stack überlasten würden.
     if (m_histogram16Bit)
@@ -1585,21 +1591,21 @@ void MainWindow::setHistogram16Bit(bool on)
     scheduleHistogramUpdate();
 }
 
-void MainWindow::setHistogramCombFilter(bool on)
+void MainWindow::setHistogramCombFilter(int window)
 {
-    // 2026-12-18: Kammfilter (D-Medianfilter, Fenster kCombFilterWindow) nur für
-    // die Anzeige — Histogramm-Leiste und MTF-Funktionsfenster.
-    m_histogramCombFilter = on;
+    // Phase 18 AG1: Kammfilter (D-Medianfilter, Fenster 0/3/7) nur für die
+    // Anzeige — Histogramm-Leiste und MTF-Funktionsfenster.
+    m_histogramCombWindow = (window == 3 || window == 7) ? window : 0;
     QSettings settings;
-    settings.setValue(QStringLiteral("overlay/histogramCombFilter"), on); // persistiert (Querschnitt)
-    if (m_histogramCombCheck && m_histogramCombCheck->isChecked() != on) {
-        const QSignalBlocker b(m_histogramCombCheck);
-        m_histogramCombCheck->setChecked(on);
+    settings.setValue(QStringLiteral("overlay/histogramCombFilter"), m_histogramCombWindow); // persistiert (Querschnitt)
+    if (m_histogramCombCombo) {
+        const QSignalBlocker b(m_histogramCombCombo);
+        m_histogramCombCombo->setCurrentIndex(m_histogramCombWindow == 3 ? 1 : (m_histogramCombWindow == 7 ? 2 : 0));
     }
     if (m_histogramBar)
-        m_histogramBar->setCombFilter(on);
+        m_histogramBar->setCombFilter(m_histogramCombWindow);
     if (m_stretchDialog)
-        m_stretchDialog->setCombFilter(on);
+        m_stretchDialog->setCombFilter(m_histogramCombWindow);
 }
 
 void MainWindow::setHistogramHeight(int px)
@@ -2293,7 +2299,7 @@ void MainWindow::openStretchDialog()
     auto *dialog = new StretchDialog(StretchDialog::defaultParameters(), this);
     dialog->setAttribute(Qt::WA_DeleteOnClose);
     dialog->setHistogram16Bit(m_histogram16Bit); // 2026-12-18: 16-Bit-Histogramm übernehmen
-    dialog->setCombFilter(m_histogramCombFilter); // 2026-12-18: Kammfilter übernehmen
+    dialog->setCombFilter(m_histogramCombWindow); // Phase 18 AG1: Kammfilter-Fenster übernehmen
     m_stretchDialog = dialog;
     updateDebayerButtonState(); // Phase 15: Toggle während offener Manipulation sperren
     connect(dialog, &QDialog::destroyed, this, [this] { m_stretchDialog = nullptr; });

@@ -46,7 +46,7 @@ public slots:
     // 2026-12-18: 16-Bit-Histogramm (65536 Bins) statt 256 Bins
     void setHistogram16Bit(bool on);
     bool histogram16Bit() const { return m_histogram16Bit; }
-    void setCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
+    void setCombFilter(int window); // Phase 18 AG1: Kammfilter-Fenster (0/3/7, Medianfilter Anzeige)
 
 private slots:
     void onParameterChanged();
@@ -61,7 +61,7 @@ private:
 
     HistogramWidget *m_histogram = nullptr;
     bool m_histogram16Bit = false; // 2026-12-18: 65536 Bins statt 256
-    bool m_combFilter = false;     // 2026-12-18: Kammfilter
+    int m_combWindow = 0;        // Phase 18 AG1: Kammfilter-Fenster (0 = aus)
     QCheckBox *m_btnR = nullptr; // Farb-Checkboxen R/G/B: steuern MTF-Kanäle + Histogramm
     QCheckBox *m_btnG = nullptr;
     QCheckBox *m_btnB = nullptr;

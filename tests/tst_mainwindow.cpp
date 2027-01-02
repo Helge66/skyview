@@ -471,12 +471,12 @@ void TestMainWindow::histogramBar()
         if (isCenteredHeading(a, QStringLiteral("Histogramm"))) hasHistHeading = true;
     QVERIFY(hasHistHeading);
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 8);           // Histogramm an/aus + Log10 + Helligkeitsstufen(X) (Phase 12) + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus + Sterne an/aus (Phase 9 AG2)
+    QCOMPARE(checks.size(), 7);           // Histogramm an/aus + Log10 + Helligkeitsstufen(X) + 16Bit (Phase 18 AG1: Kammfilter jetzt Dropdown) + Clipping an/aus + Messen an/aus + Sterne an/aus (Phase 9 AG2)
     // User-Entscheid 2026-12-17: Checkboxen untereinander (vertikales Layout);
     // linear/log10-Checkbox trägt die Beschriftung „Log10" (Korrektur 2026-12-17)
     QVERIFY(qobject_cast<QVBoxLayout *>(checks.at(0)->parentWidget()->layout()) != nullptr);
     QCOMPARE(checks.at(1)->text(), QStringLiteral("Log10"));
-    QCOMPARE(checks.at(4)->text(), QStringLiteral("Helligkeitsstufen (X-Achse)")); // Phase 12 (Erzeugungsreihenfolge: an/aus, Log10, 16Bit, Kammfilter, Helligkeitsstufen)
+    QCOMPARE(checks.at(3)->text(), QStringLiteral("Helligkeitsstufen (X-Achse)")); // Phase 12 (Erzeugungsreihenfolge: an/aus, Log10, 16Bit, Helligkeitsstufen; Kammfilter ist ab Phase 18 AG1 ein Dropdown)
     QVERIFY(!checks.at(0)->isChecked());  // an/aus Default aus
     checks.at(0)->setChecked(true);        // Leiste einschalten
     QVERIFY(!bar->isHidden());            // Leiste sichtbar nach an/aus
@@ -589,15 +589,16 @@ void TestMainWindow::histogram16BitOption()
 
 void TestMainWindow::histogramCombFilterOption()
 {
-    // 2026-12-18: Checkbox „Kammfilter" in Einstellungen → Overlay → Histogramm
-    // schaltet den Medianfilter der Anzeige um (Default aus) und persistiert.
+    // Phase 18 AG1: Dropdown „Kammfilter" in Einstellungen → Overlay → Histogramm
+    // (kein / Median 3 / Median 7) schaltet den Medianfilter der Anzeige um
+    // (Default aus) und persistiert als int (0/3/7).
     MainWindow w;
     w.resize(400, 300);
     w.show();
     QVERIFY(w.openFile(testImagePath()));
     auto *bar = w.findChild<HistogramWidget *>(QStringLiteral("histogramBar"));
     QVERIFY(bar != nullptr);
-    QCOMPARE(bar->combFilter(), false); // Default aus
+    QCOMPARE(bar->combFilter(), 0); // Default aus
 
     QMenu *settingsMenu = nullptr;
     const auto menus = w.menuBar()->findChildren<QMenu *>();
@@ -606,20 +607,26 @@ void TestMainWindow::histogramCombFilterOption()
             settingsMenu = menu;
     }
     QVERIFY(settingsMenu != nullptr);
-    QCheckBox *cb = nullptr;
-    for (QCheckBox *c : settingsMenu->findChildren<QCheckBox *>()) {
-        if (c->text() == QStringLiteral("Kammfilter"))
-            cb = c;
+    QComboBox *combo = nullptr;
+    for (QComboBox *c : settingsMenu->findChildren<QComboBox *>()) {
+        if (c->count() == 3 && c->itemData(0).toInt() == 0
+            && c->itemData(1).toInt() == 3 && c->itemData(2).toInt() == 7)
+            combo = c;
     }
-    QVERIFY2(cb != nullptr, "Checkbox Kammfilter fehlt in Einstellungen → Overlay → Histogramm");
+    QVERIFY2(combo != nullptr, "Dropdown Kammfilter (kein/Median 3/Median 7) fehlt in Einstellungen → Overlay → Histogramm");
+    QCOMPARE(w.histogramCombWindow(), 0);
     QCOMPARE(w.histogramCombFilter(), false);
-    cb->setChecked(true);
+    combo->setCurrentIndex(2); // Median 7
+    QCOMPARE(w.histogramCombWindow(), 7);
     QCOMPARE(w.histogramCombFilter(), true);
-    QCOMPARE(bar->combFilter(), true);
-    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramCombFilter"), false).toBool(), true); // persistiert
-    cb->setChecked(false);
-    QCOMPARE(bar->combFilter(), false);
-    QSettings().setValue(QStringLiteral("overlay/histogramCombFilter"), false);
+    QCOMPARE(bar->combFilter(), 7);
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramCombFilter"), 0).toInt(), 7); // persistiert
+    combo->setCurrentIndex(1); // Median 3
+    QCOMPARE(bar->combFilter(), 3);
+    QCOMPARE(QSettings().value(QStringLiteral("overlay/histogramCombFilter"), 0).toInt(), 3);
+    combo->setCurrentIndex(0); // kein
+    QCOMPARE(bar->combFilter(), 0);
+    QSettings().setValue(QStringLiteral("overlay/histogramCombFilter"), 0);
 }
 
 void TestMainWindow::clippingSectionInOverlayMenu()
@@ -658,9 +665,9 @@ void TestMainWindow::clippingSectionInOverlayMenu()
 
     // Checkboxen: Histogramm an/aus + Log10 + Helligkeitsstufen(X) (Phase 12) + 16Bit + Kammfilter + Clipping an/aus + Messen an/aus = 7
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 8); // + Sterne an/aus (Phase 9 AG2)
-    QCheckBox *clipCheck = checks.at(5);
-    QCheckBox *measureCheck = checks.at(6); // Phase 7: Sektion „Messen"
+    QCOMPARE(checks.size(), 7); // Phase 18 AG1: Kammfilter ist Dropdown, keine Checkbox mehr; + Sterne an/aus (Phase 9 AG2)
+    QCheckBox *clipCheck = checks.at(4); // Phase 18 AG1: Index verschoben (Kammfilter-Dropdown entfällt)
+    QCheckBox *measureCheck = checks.at(5); // Phase 18 AG1: Index verschoben
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // User-Entscheid 2026-12-18: Benennung „Pixel“
     QVERIFY(measureCheck->isChecked());     // Default an (User-Entscheid 2026-12-18)
     QVERIFY(!clipCheck->isChecked()); // Default aus
@@ -732,8 +739,8 @@ void TestMainWindow::pixelValuesOverlay()
     }
     QVERIFY2(hasMeasureHeading, "Sektion ‚Messen‘ mit zentrierter Überschrift fehlt");
     const auto checks = overlayMenu->findChildren<QCheckBox *>();
-    QCOMPARE(checks.size(), 8); // + Sterne an/aus (Phase 9 AG2)
-    QCheckBox *measureCheck = checks.at(6);
+    QCOMPARE(checks.size(), 7); // Phase 18 AG1: Kammfilter ist Dropdown, keine Checkbox mehr; + Sterne an/aus (Phase 9 AG2)
+    QCheckBox *measureCheck = checks.at(5); // Phase 18 AG1: Index verschoben
     QCOMPARE(measureCheck->text(), QStringLiteral("Pixel")); // Benennung „Pixel" (User-Entscheid 2026-12-18)
     QVERIFY(measureCheck->isChecked()); // Default an (User-Entscheid 2026-12-18)
 

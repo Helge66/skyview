@@ -105,7 +105,8 @@ public:
     void setLinkedAutoStretch(bool on); // „Linked": Autostretch verkettet (an) / ungerkettet (aus)
     bool linkedAutoStretch() const { return m_linkedAutoStretch; }
     bool histogram16Bit() const { return m_histogram16Bit; } // 2026-12-18: für Tests
-    bool histogramCombFilter() const { return m_histogramCombFilter; } // 2026-12-18: für Tests
+    bool histogramCombFilter() const { return m_histogramCombWindow > 0; } // Phase 18 AG1: für Tests (0 = aus)
+    int histogramCombWindow() const { return m_histogramCombWindow; } // Phase 18 AG1: 0/3/7
     void setHistogramXLabels(bool on); // Phase 12: X-Achse in Helligkeitsstufen beschriftet
     bool histogramXLabels() const { return m_histogramXLabels; } // Phase 12: für Tests
     void setPixelValuesVisible(bool on); // Phase 7: Pixelanzeige (Messen) an/aus
@@ -227,7 +228,7 @@ private:
     void setHistogramLogScale(bool on);
     void setHistogramHeight(int px);
     void setHistogram16Bit(bool on); // 2026-12-18: 65536 Bins statt 256 Bins
-    void setHistogramCombFilter(bool on); // 2026-12-18: Kammfilter (Medianfilter Anzeige)
+    void setHistogramCombFilter(int window); // Phase 18 AG1: Kammfilter-Fenster (0/3/7, Medianfilter Anzeige)
     QImage autostretchedImage() const; // Autostretch auf m_original (linked/unlinked)
     void updateHqBadge();               // Phase 10 AG5: HQ-Status der geladenen Datei (Werkzeugleiste)
     void updateImageFormatLabel();      // Phase 10 AG5: Bildformat-Anzeige (Auflösung + Bildpunkt-Format)
@@ -265,14 +266,14 @@ private:
     QCheckBox *m_histogramVisibleCheck = nullptr;  // Einstellungen → Overlay → Histogramm
     QCheckBox *m_histogramLogCheck = nullptr;
     QCheckBox *m_histogram16BitCheck = nullptr;    // 2026-12-18: „16Bit" (65536 Bins)
-    QCheckBox *m_histogramCombCheck = nullptr;     // 2026-12-18: „Kammfilter"
+    QComboBox *m_histogramCombCombo = nullptr;    // Phase 18 AG1: „Kammfilter"-Dropdown (kein/Median 3/Median 7)
     QCheckBox *m_histogramXLabelsCheck = nullptr; // Phase 12: „Helligkeitsstufen (X-Achse)“, Default aus, persistiert
     QSpinBox *m_histogramHeightSpin = nullptr;     // Einstellungen → Overlay → Histogramm (Höhe)
     QTimer *m_histogramTimer = nullptr;            // Debounce 300 ms
     bool m_histogramVisible = false;               // Default aus (persistiert QSettings)
     bool m_histogramLog = false;                   // Default linear (persistiert QSettings)
     bool m_histogram16Bit = false;                 // Default 256 Bins (persistiert QSettings, 2026-12-18)
-    bool m_histogramCombFilter = false;            // Default aus (persistiert QSettings, 2026-12-18)
+    int m_histogramCombWindow = 0;                 // Phase 18 AG1: 0 = aus, 3 / 7 = Median (persistiert QSettings)
     bool m_histogramXLabels = false;              // Phase 12: X-Achsen-Beschriftung Helligkeitsstufen, Default AUS (persistiert)
     int m_histogramHeight = 120;                   // Default 120 px, Bereich 40–480 (persistiert QSettings)
 

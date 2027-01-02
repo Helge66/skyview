@@ -28,6 +28,8 @@ private slots:
     void medianFilter3SmoothsComb(); // 2026-12-18: Kammfilter (D-Median, Fenster 3)
     void widgetCombFilterDisplayOnly(); // 2026-12-18: Filter nur Anzeige, Tooltip roh
     void combFilterBeforePooling(); // Phase 12 AG1: Kammfilter vor dem Pooling auf Roh-Bins
+    void medianFilter7SmoothsWiderComb(); // Phase 18 AG1: Median 7 glättet Periode 6
+    void hoverTooltipNoPoolingWhenBinsFit(); // Phase 18 AG1: m_bins <= cols -> Bin direkt, nicht 0
     void xLabelsShownOnDemand(); // Phase 12: X-Achsen-Beschriftung in Helligkeitsstufen, Default aus
     void xScaleFollowsBinCount(); // Phase 12 Korrektur: Helligkeitsstufen/Tooltip je 8/16 Bit
     void widgetPools16BitToPixelWidth(); // 2026-12-18: Summen-Pooling auf Pixelbreite
@@ -353,7 +355,26 @@ void TestHistogram::medianFilter3SmoothsComb()
     quint32 sIn = 0, sOut = 0;
     for (int i = 0; i < in.size(); ++i) { sIn += in[i]; sOut += out[i]; }
     QVERIFY(qAbs(int(sIn) - int(sOut)) <= 100);
-    QCOMPARE(Histogram::kCombFilterWindow, 3);
+    QCOMPARE(Histogram::kCombFilterWindowDefault, 3);
+}
+
+void TestHistogram::medianFilter7SmoothsWiderComb()
+{
+    // Phase 18 AG1: Median 7 eliminiert Strukturen bis Breite 6, Median 3 nur
+    // bis Breite 2. Plateau der Breite 3 (100,100,100 auf Hintergrund 10):
+    // Fenster 3 -> Median {100,100,10} = 100 (bleibt), Fenster 7 ->
+    // Median {10,10,100,100,100,10,10} = 10 (eliminiert).
+    QVector<quint32> in(20, 10);
+    in[8] = in[9] = in[10] = 100; // Plateau Breite 3
+    const QVector<quint32> out3 = Histogram::medianFilter(in, 3);
+    const QVector<quint32> out7 = Histogram::medianFilter(in, 7);
+    QCOMPARE(out3[9], 100u);  // Fenster 3 lässt Plateau durch
+    QCOMPARE(out7[9], 10u);   // Fenster 7 eliminiert es
+    QCOMPARE(out7.size(), in.size());
+    QCOMPARE(out7[0], 10u);   // Rand unverändert
+    // Gerade Fenstergröße wird ungerade erzwungen (6 -> 7)
+    const QVector<quint32> outEven = Histogram::medianFilter(in, 6);
+    QCOMPARE(outEven, out7);
 }
 
 void TestHistogram::widgetCombFilterDisplayOnly()
@@ -369,9 +390,13 @@ void TestHistogram::widgetCombFilterDisplayOnly()
     d.r = d.g = d.b = d.mono;
     w.setChannelMask(0);
     w.setHistogram(d);
-    QCOMPARE(w.combFilter(), false); // Default aus
-    w.setCombFilter(true);
-    QCOMPARE(w.combFilter(), true);
+    QCOMPARE(w.combFilter(), 0); // Default aus (Phase 18 AG1: int, 0 = aus)
+    w.setCombFilter(3);
+    QCOMPARE(w.combFilter(), 3);
+    w.setCombFilter(7);
+    QCOMPARE(w.combFilter(), 7);
+    w.setCombFilter(0);
+    QCOMPARE(w.combFilter(), 0);
     QCOMPARE(w.binCount(), 256); // Binanzahl unverändert
     // Tooltip weiterhin Rohwert des Bins
     QVERIFY(w.hoverTextAt(QPoint(5, 5)).contains(QStringLiteral("Helligkeit")));
@@ -414,6 +439,29 @@ void TestHistogram::combFilterBeforePooling()
     QCOMPARE(raw.size(), 65536);
     QCOMPARE(raw[16], quint32(20));
     QCOMPARE(raw[32], quint32(100));
+}
+
+void TestHistogram::hoverTooltipNoPoolingWhenBinsFit()
+{
+    // Phase 18 AG1: bei m_bins <= Pixelspalten zeichnet paintEvent 1:1 —
+    // hoverTextAt muss dann direkt den Bin lesen, nicht über Spalten poolen
+    // (sonst hi < lo -> R=G=B=0 im Tooltip).
+    HistogramWidget w;
+    w.resize(800, 120); // 800 px breit, 256 Bins -> cols > m_bins, kein Pooling
+    Histogram::ChannelData8 d{};
+    for (int i = 0; i < 256; ++i)
+        d.mono[i] = d.r[i] = d.g[i] = d.b[i] = 0;
+    d.mono[100] = d.r[100] = d.g[100] = d.b[100] = 5000; // Peak in Bin 100
+    w.setChannelMask(0x7); // RGB
+    w.setHistogram(d);
+    QCOMPARE(w.binCount(), 256);
+    // X-Position von Bin 100: (100 + 0.5) / 256 * 800 ≈ 313
+    const QPoint pos(int((100 + 0.5) / 256.0 * 800), 60);
+    const QString text = w.hoverTextAt(pos);
+    QVERIFY(text.contains(QStringLiteral("5000"))); // Rohwert des Bins, nicht 0
+    // Position weit rechts (Bin ~250, leer): Wert 0 ist dort korrekt
+    const QPoint emptyPos(int((250 + 0.5) / 256.0 * 800), 60);
+    QVERIFY(w.hoverTextAt(emptyPos).contains(QStringLiteral("0")));
 }
 
 void TestHistogram::widgetPools16BitToPixelWidth()
