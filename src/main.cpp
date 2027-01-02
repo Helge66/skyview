@@ -9,6 +9,18 @@
 
 int main(int argc, char *argv[])
 {
+    // 2027-01-02: MCP-Client-Spawn (`--mcp`, z. B. Mistral Desktop) läuft headless
+    // ohne DISPLAY → Qt-Platform „offscreen", sonst qFatal/abort beim Start der
+    // QApplication (xcb-Plugin kann nicht initialisieren). Nur bei explizitem
+    // --mcp; normaler GUI-Start (auch mit persistierter MCP-Checkbox) bleibt davon
+    // unberührt.
+    for (int i = 1; i < argc; ++i) {
+        if (QLatin1String(argv[i]) == QLatin1String("--mcp")) {
+            qputenv("QT_QPA_PLATFORM", "offscreen");
+            break;
+        }
+    }
+
     QApplication app(argc, argv);
     QApplication::setOrganizationName(QStringLiteral("skyview"));
     QApplication::setApplicationName(QStringLiteral("skyview"));

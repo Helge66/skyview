@@ -1031,4 +1031,21 @@ User-Anweisung.
   - *(Rückfrage bei OK ohne Anwenden, Checkbox-Hervorhebung und
     Sprachauswahl-Dropdown nach Phase 13 überführt — siehe Phase 13;
     Kanalwahl-Toggle nach User-Entscheid 2026-12-27 nicht gewollt.)*
+- **Beschreibung der MCP-Endpunkte (stdio/http)** — Dokumentation beider
+  Transportvarianten des MCP-Servers (Phase 16/17): stdio (`skyview --mcp`,
+  Start über MCP-Client wie Vibe, JSON-RPC zeilenweise über stdin/stdout) und
+  http (`http://127.0.0.1:<port>/mcp`, Instanz-Registry in
+  `skyview-mcp.json` im Runtime-Verzeichnis mit PID-Lebendcheck). Je Endpunkt:
+  Startvoraussetzungen, Authentifizierung (keine/localhost), unterstützte
+  Methoden (initialize, tools/call …), Fehlerverhalten (z. B. „not
+  initialized" vor `notifications/initialized`, kein Exit bei stdin-EOF),
+  Lebenszyklus (Registrierung/Deregistrierung der Instanz) und Beispiel-Session
+  (initialize → open_image → toggle_debayer/autostretch → get_image)
+  (User-Anweisung 2027-01-01).
+- **MCP-stdio-Smoke-Test** — Kleiner stdio-Test, der `initialize` sendet und
+  `serverInfo.name == "skyview"` in der Antwort erwartet; idealerweise in
+  einem sauberen Container der Zieldistribution (Ubuntu/Debian-Paket +
+  Qt-Abhängigkeiten), damit der Start von `skyview --mcp` durch einen
+  MCP-Client (z. B. Mistral Desktop, headless ohne DISPLAY) reproduzierbar
+  geprüft wird (User-Anweisung 2027-01-02).
 
