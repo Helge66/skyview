@@ -133,10 +133,12 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
    (Kernprinzip 9) erhält eine eigene Menüleiste mit einem **Lösch-Button
    (Icon)** und einem **Verschiebe-Button (Icon)**. **Strg + linke Maustaste**
    auf einen Dateinamen in der Liste toggelt die Markierung dieser Bilddatei;
-   **Strg+M** toggelt die Markierung des **Dateinamens unter dem Marker**
+   **Strg+Leertaste** toggelt die Markierung des **Dateinamens unter dem Marker**
    (Korrektur 2026-12-29; Marker per Pfeiltasten ↑/↓ oder Maus bewegbar,
    unabhängig vom angezeigten Bild; Strg+Ziehen markiert alle überfahrenen
-   Dateinamen). Markierte Dateien sind in der Liste **deutlich unterscheidbar
+   Dateinamen; User-Entscheid 2027-01-02: Strg+M wechselt auf Strg+Leertaste,
+   da Strg+M für Metadaten-Anzeige (Information → Metadaten, roadmap.md
+   Phase 18) benötigt wird). Markierte Dateien sind in der Liste **deutlich unterscheidbar
    vom Marker des angezeigten Bildes** hervorgehoben; beim **Wechsel des
    Arbeitsverzeichnisses werden alle Markierungen demarkiert**. Die Menüleiste
    des Bilddateifensters hat drei Buttons (Arbeitsverzeichnis wählen /

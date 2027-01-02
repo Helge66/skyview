@@ -9,7 +9,7 @@ Phase 9 waren vertauscht — „Oberfläche und Werkzeugleiste" (zuvor „Oberfl
 und Abschluss", Umbenennung 2026-12-18) wurde **Phase 8**, „Synchronbetrieb
 mehrerer Instanzen" war danach **Phase 9**. Durch Folge-Entscheide (Menü-
 Verdrahtung als eigene Phase 9, Sternenerkennung als neue Phase 10) ist der
-Synchronbetrieb inzwischen **Phase 21** (nur Spec-Reihenfolge, keine
+Synchronbetrieb inzwischen **Phase 22** (nur Spec-Reihenfolge, keine
 Implementierungs-Änderung; seit User-Entscheid 2026-12-23 HQ Mode als neue
 Phase 10, seit User-Entscheid 2026-12-27 Manipulationshistorie als neue
 Phase 11, seit User-Entscheid 2026-12-27 (2.) Histogramm-/MTF-Verbesserungen
@@ -23,7 +23,9 @@ Phasen ab Phase 15 rücken dadurch nochmals um 1 nach hinten; seit User-Entschei
 2026-12-30 (MCP Server integration) „MCP Server integration" als neue Phase 16
 eingeschoben — alle Phasen ab Phase 16 rücken dadurch um 1 nach hinten; seit
 User-Entscheid 2026-12-30 (2.) „MCP Server erweitert" als neue Phase 17
-eingeschoben — alle Phasen ab Phase 17 rücken dadurch um 1 nach hinten).
+eingeschoben — alle Phasen ab Phase 17 rücken dadurch um 1 nach hinten; seit
+User-Entscheid 2027-01-02 „MCP+Bildinfo" als neue Phase 18 eingeschoben —
+alle Phasen ab Phase 18 rücken dadurch um 1 nach hinten).
 
 ## Phase 0 — Entwicklungsumgebung
 
@@ -289,8 +291,8 @@ Endprüfung): `testdata/linear-rgb-32f.fit`.
   manuelle MTF (diese bleibt verkettet mit gemeinsamem Parametersatz).
 
 Weitere Funktionen sind in eigenen Phasen am Ende aufgeplant:
-Sättigung (Phase 20), Curves Transformation (Phase 22), Generalised Hyperbolic
-Stretch (GHS, Phase 23), Arc-Sinus-Transformation (Phase 24).
+Sättigung (Phase 21), Curves Transformation (Phase 23), Generalised Hyperbolic
+Stretch (GHS, Phase 24), Arc-Sinus-Transformation (Phase 25).
 
 ## Phase 5 (Release 0.5.0) — Histogramm-Komponente
 
@@ -374,8 +376,8 @@ Stretch (GHS, Phase 23), Arc-Sinus-Transformation (Phase 24).
   Default 120 px**), persistiert via QSettings (siehe Querschnitt). Einträge der
   Sektion **untereinander** (vertikales Layout); die linear/log10-Checkbox trägt
   die Beschriftung **„Log10“** (Korrektur 2026-12-17, zuvor „Skalierung“).
-- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 19 Tilt,
-  Phase 25 Platesolve — siehe unten.)
+- (Platesolve und Tilt sind in eigene Phasen ausgelagert: Phase 20 Tilt,
+  Phase 26 Platesolve — siehe unten.)
 
 ## Phase 7 (Release 0.7.0) — Pixelanzeige (Messen)
 
@@ -418,7 +420,7 @@ Platesolve 17).
   aus den persistierten Menü-Einstellungen (Overlay/Stretch); Änderung über
   Button wird **nicht** persistiert und ändert **nicht** die Menü-Checkbox;
   Änderung über Menü oder Shortcut persistiert und spiegelt sich im Button;
-  Sterne-Detection bis Phase 18 immer aus beim Start, danach gleiche Regel
+  Sterne-Detection bis Phase 19 immer aus beim Start, danach gleiche Regel
   wie andere Toggles):
   - **Autostretch** — Taste/Label `A`, An/Aus (verknüpft mit Shortcut Strg+A,
     Phase 6)
@@ -431,7 +433,7 @@ Platesolve 17).
   - **Sterne-Detection** — Icon Stern, An/Aus, Shortcut **Strg+Shift+S**
     (User-Entscheid 2026-12-18; Taste vormals Strg+S — Kollision mit Speichern,
     Entscheid 2026-12-18; Funktion vorläufig ohne Belegung — die eigentliche
-    Peak-Detection folgt in Phase 18 (Sternenerkennung))
+    Peak-Detection folgt in Phase 19 (Sternenerkennung))
 - **Zentriert: Bildwechsel** — zwei Buttons `<` und `>`, laden das
   vorherige bzw. nächste Bild im Arbeitsverzeichnis (nur Formate, die skyview
   lesen kann: FIT, XISF, HEIF, TIFF, JPG, PNG, BMP, ARW; Arbeitsverzeichnis-Logik
@@ -530,7 +532,7 @@ Umgesetzt auf Branch `feature/2026-12-27-phase11-manipulationshistorie`
 bisherigen Phasen ab Phase 11 um 1 nach hinten geschoben (Sternenerkennung 13,
 Tilt 14, Sättigung 15, Synchronbetrieb 16, Curves 17, GHS 18, Arc-Sinus 19,
 Platesolve 20 — durch die Folge-Entscheide unten nochmals +1 ab Phase 12;
-aktuell: Phasen 14–23).
+aktuell: Phasen 14–24).
 Architektur-Entscheid siehe mission.md Kernprinzip 7.
 Detail-Spec: `specs/2026-12-27-phase11-manipulationshistorie/`.
 
@@ -572,10 +574,12 @@ ohne Freigabe.
 - **Markieren (Toggle-Funktion):** **Strg + linke Maustaste** auf einen
   Dateinamen in der Bilddateiliste toggelt die Markierung dieser Bilddatei
   (markiert ↔ nicht markiert); markierte Einträge sind in der Liste sichtbar
-  hervorgehoben. **Strg+M** toggelt die Markierung des **aktuell angezeigten
-  Bildes** (das auch in der Bilddateiliste mitgeführt wird). Die Markierung
+  hervorgehoben. **Strg+Leertaste** toggelt die Markierung des **aktuell angezeigten
+  Bildes** (das auch in der Bilddateiliste mitgeführt wird; User-Entscheid
+  2027-01-02: Strg+M wechselt auf Strg+Leertaste, da Strg+M für
+  Metadaten-Anzeige (Phase 18) benötigt wird). Die Markierung
   bleibt über Bildwechsel hinaus erhalten.
-  **Korrekturen/Ergänzungen 2026-12-29 (bei Umsetzung beschlossen):** Strg+M
+  **Korrekturen/Ergänzungen 2026-12-29 (bei Umsetzung beschlossen):** Strg+Leertaste
   toggelt den **Dateinamen unter dem Marker** (Marker per ↑/↓/Maus bewegbar,
   unabhängig vom angezeigten Bild); Markierung markierter Dateien ist **deutlich
   unterscheidbar** vom Marker des angezeigten Bildes; **Strg+Ziehen** markiert
@@ -668,9 +672,10 @@ Phase 14 um 1 nach hinten geschoben (Sternenerkennung 15, Tilt 16, Sättigung 17
 Synchronbetrieb 18, Curves 19, GHS 20, Arc-Sinus 21, Platesolve 22 — nach
 User-Entscheid 2026-12-29 (Debayering als neue Phase 15) und 2026-12-30 (MCP
 Server integration als neue Phase 16) aktuell: Sternenerkennung
-18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22, GHS 23, Arc-Sinus 24,
-Platesolve 25 — nach User-Entscheid 2026-12-30 (2.) „MCP Server erweitert" als
-neue Phase 17 rücken alle Phasen ab Phase 17 um 1 nach hinten).
+19, Tilt 20, Sättigung 21, Synchronbetrieb 22, Curves 23, GHS 24, Arc-Sinus 25,
+Platesolve 26 — nach User-Entscheid 2026-12-30 (2.) „MCP Server erweitert" als
+neue Phase 17 und User-Entscheid 2027-01-02 „MCP+Bildinfo" als neue Phase 18
+rücken alle Phasen ab Phase 17 bzw. 18 um 1 nach hinten).
 Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 
 - **Dokument `manual.md`** (Repo-Root, Auslieferung über die Installationsskripte,
@@ -702,9 +707,10 @@ Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 ab Phase 15 rücken um 1 nach hinten (Sternenerkennung 16, Tilt 17, Sättigung 18,
 Synchronbetrieb 19, Curves 20, GHS 21, Arc-Sinus 22, Platesolve 23 — nach
 User-Entscheid 2026-12-30 (MCP Server integration als neue Phase 16) aktuell:
-Sternenerkennung 18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22,
-GHS 23, Arc-Sinus 24, Platesolve 25 — nach User-Entscheid 2026-12-30 (2.)
-„MCP Server erweitert" als neue Phase 17 rücken alle Phasen ab Phase 17
+Sternenerkennung 19, Tilt 20, Sättigung 21, Synchronbetrieb 22, Curves 23,
+GHS 24, Arc-Sinus 25, Platesolve 26 — nach User-Entscheid 2026-12-30 (2.)
+„MCP Server erweitert" als neue Phase 17 und User-Entscheid 2027-01-02
+„MCP+Bildinfo" als neue Phase 18 rücken alle Phasen ab Phase 17 bzw. 18
 um 1 nach hinten).
 Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.** Constitution:
 Kernprinzip 12 in `mission.md`.
@@ -771,9 +777,10 @@ laufende Instanz geprüft). Manuelle Endprüfung AG8 (VS-Code-Copilot-Chat) sieh
 
 **User-Entscheid 2026-12-30:** Neue Phase 16 „MCP Server integration"; alle
 bisherigen Phasen ab Phase 16 rücken um 1 nach hinten (nach User-Entscheid
-2026-12-30 (2.) „MCP Server erweitert" als neue Phase 17 aktuell:
-Sternenerkennung 18, Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22,
-GHS 23, Arc-Sinus 24, Platesolve 25). Konzept: `konzepte/MCP-Server.md`;
+2026-12-30 (2.) „MCP Server erweitert" als neue Phase 17 und User-Entscheid
+2027-01-02 „MCP+Bildinfo" als neue Phase 18 aktuell:
+Sternenerkennung 19, Tilt 20, Sättigung 21, Synchronbetrieb 22, Curves 23,
+GHS 24, Arc-Sinus 25, Platesolve 26). Konzept: `konzepte/MCP-Server.md`;
 Kernprinzip 13 in `mission.md`. Reiner Spec-Eintrag — **keine Implementierung
 ohne Freigabe.**
 
@@ -829,9 +836,10 @@ ohne Freigabe.**
 ## Phase 17 (Release 0.17.0) — MCP Server erweitert ✅ abgeschlossen 2027-01-01 (AG1–AG11, Releases 0.17.0–0.17.4)
 
 **User-Entscheid 2026-12-30 (2.):** Neue Phase 17 „MCP Server erweitert"; alle
-bisherigen Phasen ab Phase 17 rücken um 1 nach hinten (Sternenerkennung 18,
-Tilt 19, Sättigung 20, Synchronbetrieb 21, Curves 22, GHS 23, Arc-Sinus 24,
-Platesolve 25). Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
+bisherigen Phasen ab Phase 17 rücken um 1 nach hinten (nach User-Entscheid
+2027-01-02 „MCP+Bildinfo" als neue Phase 18 aktuell: Sternenerkennung 19,
+Tilt 20, Sättigung 21, Synchronbetrieb 22, Curves 23, GHS 24, Arc-Sinus 25,
+Platesolve 26). Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
 
 Erweiterung der MCP-Schnittstelle (`src/mcp/`, Phase 16) um folgende
 Funktionen. Es gelten dieselben harten Regeln wie in Phase 16: nur relative
@@ -851,7 +859,7 @@ Aufrufe asynchron auf den GUI-Thread delegiert.
   Nur-Lesezugriff, damit die KI innerhalb des Arbeitsverzeichnisbaums
   navigieren kann.
 - **Markierung setzen/lesen:** Markierungsmenge der Bilddateiliste per MCP
-  setzen, aufheben und auslesen (analog Strg+Klick/Strg+M in der GUI) —
+  setzen, aufheben und auslesen (analog Strg+Klick/Strg+Leertaste in der GUI) —
   Voraussetzung für alle Operationen auf der Markierungsmenge. Alternative
   (im Detail-Spec zu entscheiden): Operationen nehmen eine explizite
   Dateiliste als Argument statt der GUI-Markierung.
@@ -918,14 +926,87 @@ nlohmann::json umgangen (explizite `.get<T>()`-Konvertierung im Test).
   implizit das Sitzungs-Root — behoben). Details in der Phase-17-Spec (AG11).
   Test: `ag17PanelOpenDoesNotSetRoot` (tst_mcpserver 25/25).
 
-## Phase 18 — Sternenerkennung (Star Detection)
+## Phase 18 — MCP + Bildinfo
+
+**User-Entscheid 2027-01-02:** Neue Phase 18 „MCP+Bildinfo"; alle bisherigen
+Phasen ab Phase 18 rücken um 1 nach hinten (Sternenerkennung 19, Tilt 20,
+Sättigung 21, Synchronbetrieb 22, Curves 23, GHS 24, Arc-Sinus 25,
+Platesolve 26). Reiner Spec-Eintrag — **keine Implementierung ohne Freigabe.**
+
+### MCP-Schnittstelle: Histogramm auslesen
+
+- **Neues MCP-Tool** `skyview_histogram_get` in `src/mcp/` (Erweiterung der
+  MCP-Schnittstelle aus Phase 16/17): Liefert das Histogramm des aktuell
+  angezeigten Bildes (`m_current`) an die KI.
+- **Bittiefe wählbar:** Parameter `bits` — **16 (Default)** oder **8**.
+  - 16 Bit: 65536 Bins (1 Bin pro 16-Bit-Wert), Wertebereich 0–65535.
+  - 8 Bit: 256 Bins (Werte per >>8 aggregiert), Wertebereich 0–255.
+- **Kanalinfo inklusive:** Das Tool liefert die Histogramme **pro Kanal**
+  (R, G, B bei Farbbildern; bei Monobildern nur ein Kanal „L"/„Mono") —
+  die Kanalinfo (Name, Farbe, Bins-Array) ist Bestandteil der Antwort.
+  Entspricht der Anzeige der Histogramm-Leiste (Phase 6) bzw. des
+  Histogramms im MTF-Fenster (Phase 5).
+- Es gelten dieselben harten Regeln wie in Phase 16/17: nur Lesezugriff,
+  keine Persistenzänderung, asynchrone Ausführung auf dem GUI-Thread.
+- **Mitpflege:** Das Tool wird im `konzepte/MCP-Server.md` und im
+  Klassendiagramm `CLASS-DIAGRAM.md` dokumentiert.
+
+### Metadaten-Anzeige (Menü Information → Metadaten)
+
+- **Neuer Menüpunkt** unter **Information → Metadaten** (Shortcut **Strg+M**,
+  User-Entscheid 2027-01-02; die bisherige Belegung von Strg+M — Markieren
+  des Dateinamens unter dem Marker im Bilddateifenster, Kernprinzip 10 —
+  wechselt auf **Strg+Leertaste**). Der Dialog zeigt die Metadaten des
+  aktuell angezeigten Bildes (`m_current`).
+- **Sektion „Info" (oberste Sektion):** Allgemeine Daten zur Bilddatei —
+  **Zeitstempel** (Datum/Uhrzeit der Datei, aus Dateisystem), **Dateigröße**
+  (in Bytes/KB/MB lesbar), Dateiname, Dateipfad (relativ zum Arbeitsverzeichnis).
+- **Sektion „Header":** Alle Informationen, die im Header der Bilddatei
+  enthalten sind (formatabhängig, z. B. FITS-Keywords, XISF-Properties,
+  TIFF-Tags, EXIF-Daten bei ARW/JPG). **Scrollbalken bei sehr vielen
+  Einträgen** (vertikaler Scrollbalken rechts in der Sektion).
+- Die Anzeige ist **Nur-Lese** — keine Bearbeitung der Metadaten.
+- Der Dialog ist **nicht-modal** (Hauptfenster bleibt bedienbar).
+
+### Werkzeugleiste: Bildinfo um Farbmodell erweitern
+
+- Die **Anzeige-Kurzinfo** in der unteren Werkzeugleiste (Grid-Layout,
+  Querschnitt; aktuell: HQ-Status-Badge, Bildpixel/Auflösung, Pixelformat)
+  wird um die Information **Farbmodell** des aktuell angezeigten Bildes
+  (`m_current`) ergänzt.
+- **Farbmodell-Werte:** MONO, RGB, RGBA, CMYK, LAB, YCbCr.
+- Anzeige als zusätzliches Label in der Kurzinfo (vertikaler Stapel,
+  z. B. zwischen HQ-Badge und Bildpixel oder unter dem Pixelformat —
+  genaue Position im Detail-Spec).
+
+### MCP: stdio-Smoke-Test
+
+- **Kleiner stdio-Test**, der `initialize` sendet und
+  `serverInfo.name == "skyview"` in der Antwort erwartet; idealerweise in
+  einem sauberen Container der Zieldistribution (Ubuntu/Debian-Paket +
+  Qt-Abhängigkeiten), damit der Start von `skyview --mcp` durch einen
+  MCP-Client (z. B. Mistral Desktop, headless ohne DISPLAY) reproduzierbar
+  geprüft wird (User-Anweisung 2027-01-02, aus Backlog überführt).
+
+### MCP: Rückfragen über den MCP-Server
+
+- Bei Ausführung von MCP-Tools dürfen in skyview **alle Rückfragen
+  (GUI-Dialoge) unterdrückt bzw. über den MCP-Server answered/abgebildet**
+  werden — Ausnahme: die Wahl des Rootverzeichnisses bleibt GUI-only.
+  Hintergrund: Im Headless-Betrieb (`skyview --mcp`, ab 0.17.7 offscreen)
+  ist kein User am Fenster; heute blockieren z. B. Dirty-Rückfragen
+  (`skyview_open_image`, Debayer-Neuladen) oder die Root-Aufforderung den
+  Tool-Fluss (User-Anweisung 2027-01-02, aus Backlog überführt).
+
+## Phase 19 — Sternenerkennung (Star Detection)
 
 **User-Entscheid 2026-12-18:** Neue Phase 10; Tilt rückt auf Phase 11 direkt
 im Anschluss; Synchronbetrieb und Sättigung tauschen (Phase 12/13); alle
-weiteren Phasen +1. *(Verschoben auf Phase 18 durch User-Entscheide
+weiteren Phasen +1. *(Verschoben auf Phase 19 durch User-Entscheide
 2026-12-27/2026-12-28/2026-12-29, 2026-12-29 (Debayering als neue Phase 15),
 2026-12-30 (MCP Server integration als neue Phase 16) und 2026-12-30 (2.)
-(MCP Server erweitert als neue Phase 17), siehe Phasen 11–17.)*
+(MCP Server erweitert als neue Phase 17) und 2027-01-02 (MCP+Bildinfo als
+neue Phase 18), siehe Phasen 11–18.)*
 
 - **Sternenerkennung** an **linearen und gestreckten Bildern** (Auswertung am
   aktuell angezeigten Bild, analog Clipping User-Entscheid 2026-12-18):
@@ -939,18 +1020,18 @@ weiteren Phasen +1. *(Verschoben auf Phase 18 durch User-Entscheide
 - Der Toolbar-Button **Sterne-Detection** (Phase 8, Icon Stern, Strg+Shift+S)
   schaltet diese Funktion an/aus.
 
-## Phase 19 — Tilt
+## Phase 20 — Tilt
 
 - Tilt: Verkippung aus der Geometrie der Sterne berechnen (lokale Peak-Detection
-  aus Phase 18) und als Rechteck-Overlay anzeigen.
+  aus Phase 19) und als Rechteck-Overlay anzeigen.
 
-## Phase 20 — Sättigung
+## Phase 21 — Sättigung
 
 - Sättigung als Funktionsfenster mit „OK“ und „Abbrechen“ (Skalierungsfaktor
   0–200 %); setzt das Dirty-Flag (Manipulation). Das Funktionsfenster
   schließt sich nach „OK“ oder „Abbrechen“.
 
-## Phase 21 — Synchronbetrieb mehrerer Instanzen
+## Phase 22 — Synchronbetrieb mehrerer Instanzen
 
 - Mehrere Instanzen mit verschiedenen Bilddateien synchronisieren; Teilnehmer
   sind auswählbar.
@@ -961,22 +1042,22 @@ weiteren Phasen +1. *(Verschoben auf Phase 18 durch User-Entscheide
 - ProcSync: alle Manipulationen der Masterinstanz am temporär bearbeiteten Bild
   synchronisieren.
 
-## Phase 22 — Curves Transformation
+## Phase 23 — Curves Transformation
 
 - Curves Transformation als Funktionsfenster mit „OK“ und „Abbrechen“;
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 23 — Generalised Hyperbolic Stretch (GHS)
+## Phase 24 — Generalised Hyperbolic Stretch (GHS)
 
 - GHS als Funktionsfenster mit „OK" und „Abbrechen"; das Funktionsfenster
   schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 24 — Arc-Sinus-Transformation
+## Phase 25 — Arc-Sinus-Transformation
 
 - Arc-Sinus-Transformation als Funktionsfenster mit „OK" und „Abbrechen";
   das Funktionsfenster schließt sich nach „OK" oder „Abbrechen".
 
-## Phase 25 — Platesolve
+## Phase 26 — Platesolve
 
 - Platesolve: Himmelskoordinaten ermitteln (online via astrometry.net, mit
   manuellem RA/Dec-Fallback), Objekte über die Kataloge (Messier, NGC, IC, LDN,
@@ -989,11 +1070,6 @@ Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
 Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
-- **Zielordner-Dialog beim Verschieben: Bilddateien ausgegraut anzeigen** —
-  Auch im Dialogfenster zur Wahl des Zielordners (Arbeitsverzeichnis wählen /
-  Verschieben, Phase 12) sollen die Bilddateien im gewählten Ordner weiterhin
-  angezeigt werden, jedoch ausgegraut (nicht wählbar) — analog zum
-  Bilddateifenster (User-Anweisung 2026-12-29).
 - **Bildbearbeitung: Ausschneiden (Crop)** — Bild auf einen wählbaren
   Rechteck-Ausschnitt zuschneiden; setzt Dirty-Flag (Manipulation).
 - **Bildbearbeitung: Rotation** — frei (beliebiger Winkel) und fest
@@ -1008,48 +1084,14 @@ User-Anweisung.
 - **Preview Bilddateien im Arbeitsverzeichnis** — kleine Vorschaubilder
   (Thumbnails) der Bilddateien im Arbeitsverzeichnis anzeigen, z. B. als
   Popup/Overlay beim Bildwechsel oder in einem eigenen Panel.
-- **Detail-Spec Sternenerkennung anlegen** (Phase 18): Peak-Detection-Algorithmus
+- **Detail-Spec Sternenerkennung anlegen** (Phase 19): Peak-Detection-Algorithmus
   + Schwellen, FWHM/HFR/Elongation-Berechnung, Ausgabeformat (Overlay vs.
   Messtabelle), Performance bei großen Bildern. Ohne Spec nicht umsetzbar.
-- **Detail-Spec Tilt anlegen** (Phase 19): Formel aus Stern-Positionen,
-  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 18 auf.
-- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 21 + tech-stack.md
+- **Detail-Spec Tilt anlegen** (Phase 20): Formel aus Stern-Positionen,
+  Toleranzen, Rechteck-Overlay-Darstellung; baut auf Phase 19 auf.
+- **Protokoll für Multi-Instanz-Sync spezifizieren** (Phase 22 + tech-stack.md
   Architektur): Transport zwischen Instanzen (TCP/LocalSocket/…),
   Nachrichtenformat für ViewSync/ProcSync, Master-Election. Ohne Protokoll
   keine Umsetzung möglich.
-- **Detail-Specs für Phase 20/21–23 anlegen** (Sättigung, Curves, GHS,
-  Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 25) ist
-  bereits grob spezifiziert (astrometry.net, Kataloge).
-- **MCP-stdio-Smoke-Test** — Kleiner stdio-Test, der `initialize` sendet und
-  `serverInfo.name == "skyview"` in der Antwort erwartet; idealerweise in
-  einem sauberen Container der Zieldistribution (Ubuntu/Debian-Paket +
-  Qt-Abhängigkeiten), damit der Start von `skyview --mcp` durch einen
-  MCP-Client (z. B. Mistral Desktop, headless ohne DISPLAY) reproduzierbar
-  geprüft wird (User-Anweisung 2027-01-02).
-- **Lösungsvorschlag SEGV beim Debayer-Neuladen (Crash 2027-01-02, PID 14189,
-  Signal 11 in `QImage::copy` ← `ImageView::extractChannel` ← `paintEvent`
-  ← modale Debayer-Rückfrage in `MainWindow::loadFileUnchecked` ←
-  `setDebayerActive` ← Debayer-Button):** Ursache ist der Dangling Pointer
-  `ImageView::m_current` (`src/ImageView.h:106`, roher Zeiger):
-  `MainWindow::loadFileUnchecked` zerstört das alte Dokument in
-  `m_current = std::move(loaded)` (`MainWindow.cpp:1791`), führt danach die
-  modale `QMessageBox::question` aus (`MainWindow.cpp:1801`, Debayer-Rückfrage)
-  und setzt erst in `MainWindow.cpp:1837` das neue Dokument ins View
-  (`m_view->setDocument`). Während des modalen Dialogs malt die verschachtelte
-  Event-Loop das Hauptfenster → `paintEvent` liest `m_current->image()` auf
-  freigegebenem Speicher (Use-after-free, `ImageView.cpp:321-322`) → SEGV.
-  **Lösung (Vorschlag):** (a) unmittelbar nach `std::move(loaded)` das View
-  leeren — `m_view->setDocument(nullptr)` vor der Rückfrage, damit `paintEvent`
-  sauber früh zurückkehrt; und/oder (b) `ImageView::m_current` als
-  `QPointer<const ImageDocument>` führen, damit ein zerstörtes Dokument
-  automatisch null wird. (b) ist der robuste Fix, (a) der minimale. Test:
-  Debayer-Button bei debayer-fähigem Bild mit aktiver Rückfrage klicken —
-  kein Crash, Rückfrage bedienbar (User-Anweisung 2027-01-02).
-- **MCP-Tool-Ausführungen: Rückfragen über den MCP-Server** — Bei Ausführung
-  von MCP-Tools dürfen in skyview **alle Rückfragen (GUI-Dialoge) unterdrückt
-  bzw. über den MCP-Server answered/abgebildet** werden — Ausnahme: die Wahl
-  des Rootverzeichnisses bleibt GUI-only. Hintergrund: Im Headless-Betrieb
-  (`skyview --mcp`, ab 0.17.7 offscreen) ist kein User am Fenster; heute
-  blockieren/z. B. Dirty-Rückfragen (`skyview_open_image`, Debayer-Neuladen)
-  oder die Root-Aufforderung den Tool-Fluss (User-Anweisung 2027-01-02).
+
 

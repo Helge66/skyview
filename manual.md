@@ -36,7 +36,7 @@ plattformübergreifend für **Linux, Windows und macOS**.
 - **Histogramm-Leiste** (optional) zwischen Bildanzeige und Werkzeugleiste.
 - **Bilddatei-Fenster** (optional, rechts): Liste der Bilddateien des
   Arbeitsverzeichnisses mit eigener Menüleiste (**Root-Verzeichnis wählen** /
-  Verschieben / Löschen), Markieren per Strg+Klick / Strg+Ziehen / Strg+M,
+  Verschieben / Löschen), Markieren per Strg+Klick / Strg+Ziehen / Strg+Leertaste,
   Kontextmenü per rechter Maustaste. **Ab 0.17.0 (AG9):** Doppelklick/Enter auf
   einen Verzeichniseintrag wechselt in dieses Unterverzeichnis; ein Eintrag
   **„.."** (nur sichtbar, wenn das Arbeitsverzeichnis nicht das Root ist)
@@ -71,7 +71,7 @@ plattformübergreifend für **Linux, Windows und macOS**.
   Helligkeitsstufen), Clipping (Strg+C), Pixelanzeige/Messen (Strg+P),
   Sterne-Detection (Strg+Shift+S).
 - **Bilddatei-Fenster** (Strg+F): Dateien markieren (Strg + linke Maustaste,
-  Strg+Ziehen, Strg+M am Marker, Pfeiltasten ↑/↓), markierte Dateien löschen
+  Strg+Ziehen, Strg+Leertaste am Marker, Pfeiltasten ↑/↓), markierte Dateien löschen
   (Entf, mit Rückfrage) oder verschieben (Strg+V, Zielordner-Dialog);
   Kontextmenü per rechter Maustaste (Alle markieren / Alle entmarkieren /
   Löschen… / Verschieben…).
@@ -179,10 +179,11 @@ Zentrale Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Vorheriges Bild im Arbeitsverzeichnis | ← (Pfeiltaste links) |
 | Nächstes Bild im Arbeitsverzeichnis | → (Pfeiltaste rechts) |
 | Bilddatei in Liste markieren/demarkieren | Strg + linke Maustaste |
-| Dateiname unter dem Marker markieren/demarkieren | Strg+M |
+| Dateiname unter dem Marker markieren/demarkieren | Strg+Leertaste |
 | Markierte Bilddateien löschen | Entf (Löschtaste) |
 | Markierte Bilddateien verschieben | Strg+V |
 | Debayer an/aus (Bayer-Rohbild entmosaikieren) | Strg+B |
+| Information → Metadaten | Strg+M |
 
 **Debayer:** Beim Einlesen wird anhand Dateityp und Metadaten
 erkannt, ob ein Bild debayer-fähig ist (Mono-Rohdaten mit Bayer-Muster, z. B.

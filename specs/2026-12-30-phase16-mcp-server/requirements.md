@@ -71,6 +71,6 @@ skyview wird selbst zum **MCP-Server** (Model Context Protocol), damit eine KI
 ## Out of Scope
 
 - MCP über Netzwerk/HTTP (nur stdio).
-- Fernsteuerung mehrerer Instanzen (erst Phase 20 Synchronbetrieb).
+- Fernsteuerung mehrerer Instanzen (erst Phase 22 Synchronbetrieb).
 - Änderung persistierter Einstellungen oder Arbeitsverzeichnis-Wahl durch die KI.
 - Modale Rückfragen durch die KI bestätigen — GUI bleibt maßgeblich.
