@@ -203,15 +203,18 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
     QSettings().remove(QStringLiteral("hqmode/enabled"));
     QSettings().setValue(QStringLiteral("hqmode/enabled"), true);
     MainWindow w;
-    auto *label = w.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    auto *label = w.findChild<QLabel *>(QStringLiteral("resolutionLabel"));
+    auto *fmtLabel = w.findChild<QLabel *>(QStringLiteral("pixelFormatLabel"));
     QVERIFY(label != nullptr);
+    QVERIFY(fmtLabel != nullptr);
     QVERIFY(label->text().isEmpty()); // noch kein Bild geladen
 
     // >16-Bit-Quelle mit HQ an -> FPx4; Pixelformat zeigt die QUELL-Bittiefe:
-    // "4x3\n32 Bit Float" (User-Entscheid 2026-12-24)
+    // Auflösung "4x3", Bildpunktformat "32 Bit Float" (Phase 18 AG4: getrennt)
     QVERIFY(w.openFile(fitFloat));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX32FPx4);
-    QCOMPARE(label->text(), QStringLiteral("4x3\n32 Bit Float"));
+    QCOMPARE(label->text(), QStringLiteral("4x3"));
+    QCOMPARE(fmtLabel->text(), QStringLiteral("32 Bit Float"));
 
     // Gleiche Datei mit HQ AUS -> intern 16-Bit-Pipeline, aber die Anzeige zeigt
     // weiterhin die Quell-Bittiefe der Datei: "4x3\n32 Bit Float"
@@ -221,16 +224,20 @@ void TestHqMode::toolbarImageFormatLabelShowsResolutionAndPixelFormat()
     QVERIFY(!w2.hqMode());
     QVERIFY(w2.openFile(fitFloat));
     QCOMPARE(w2.document()->image().format(), QImage::Format_RGBX64);
-    auto *label2 = w2.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    auto *label2 = w2.findChild<QLabel *>(QStringLiteral("resolutionLabel"));
+    auto *fmtLabel2 = w2.findChild<QLabel *>(QStringLiteral("pixelFormatLabel"));
     QVERIFY(label2 != nullptr);
-    QCOMPARE(label2->text(), QStringLiteral("4x3\n32 Bit Float"));
+    QVERIFY(fmtLabel2 != nullptr);
+    QCOMPARE(label2->text(), QStringLiteral("4x3"));
+    QCOMPARE(fmtLabel2->text(), QStringLiteral("32 Bit Float"));
 
     // ≤16-Bit-Quelle (PNG, 8 Bit) -> "…\n8 Bit Int" (Quell-Bittiefe, nicht interne 16 Bit)
     QVERIFY(w.openFile(testData(QStringLiteral("streched-rgb-8i.png"))));
     QCOMPARE(w.document()->image().format(), QImage::Format_RGBX64);
     const int pw = w.document()->image().width();
     const int ph = w.document()->image().height();
-    QCOMPARE(label->text(), QStringLiteral("%1x%2\n8 Bit Int").arg(pw).arg(ph));
+    QCOMPARE(label->text(), QStringLiteral("%1x%2").arg(pw).arg(ph));
+    QCOMPARE(fmtLabel->text(), QStringLiteral("8 Bit Int"));
     QSettings().remove(QStringLiteral("hqmode/enabled"));
 }
 
@@ -251,13 +258,15 @@ void TestHqMode::toolbarBadgeWithAutostretchStillShowsLoadedFileHq()
     // Dokument wird durch Autostretch ggf. auf 16 Bit konvertiert — die Anzeige
     // der geladenen Datei (HQ-Badge + Format-Label) aber nicht.
     auto *badge = w.findChild<QLabel *>(QStringLiteral("hqBadge"));
-    auto *label = w.findChild<QLabel *>(QStringLiteral("imageFormatLabel"));
+    auto *label = w.findChild<QLabel *>(QStringLiteral("resolutionLabel"));
+    auto *fmtLabel3 = w.findChild<QLabel *>(QStringLiteral("pixelFormatLabel"));
     QVERIFY(badge != nullptr);
     QVERIFY(label != nullptr);
+    QVERIFY(fmtLabel3 != nullptr);
     QVERIFY(badge->isEnabled()); // Float-Datei geladen -> HQ aktiv
     const QImage &img = w.document()->image();
-    QCOMPARE(label->text(),
-             QStringLiteral("%1x%2\n32 Bit Float").arg(img.width()).arg(img.height()));
+    QCOMPARE(label->text(), QStringLiteral("%1x%2").arg(img.width()).arg(img.height()));
+    QCOMPARE(fmtLabel3->text(), QStringLiteral("32 Bit Float"));
     QSettings().remove(QStringLiteral("hqmode/enabled"));
     QSettings().remove(QStringLiteral("autostretch/enabled"));
 }

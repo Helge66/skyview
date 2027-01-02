@@ -586,34 +586,34 @@ void TestFilePanel::mainWindowShortcutsAndButtons()
             foundDelete = true;
     QVERIFY(foundDelete);
 
-    // Strg+M und Strg+V als fensterweite Actions
-    bool foundCtrlM = false, foundCtrlV = false;
+    // Strg+Leertaste (Markieren, Phase 18 AG5; zuvor Strg+M) und Strg+V als fensterweite Actions
+    bool foundCtrlSpace = false, foundCtrlV = false;
     for (QAction *a : w.actions()) {
-        if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_M))
-            foundCtrlM = true;
+        if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_Space))
+            foundCtrlSpace = true;
         if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::Key_V))
             foundCtrlV = true;
     }
-    QVERIFY(foundCtrlM);
+    QVERIFY(foundCtrlSpace);
     QVERIFY(foundCtrlV);
 
-    // Strg+M toggelt die Markierung des Dateinamens unter dem Marker (b.fit)
+    // Strg+Leertaste toggelt die Markierung des Dateinamens unter dem Marker (b.fit)
     QVERIFY(!panel->isFileSelected(QStringLiteral("b.fit")));
-    QTest::keyClick(panel->tree(), Qt::Key_M, Qt::ControlModifier);
+    QTest::keyClick(panel->tree(), Qt::Key_Space, Qt::ControlModifier);
     QVERIFY(panel->isFileSelected(QStringLiteral("b.fit")));
-    QTest::keyClick(panel->tree(), Qt::Key_M, Qt::ControlModifier);
+    QTest::keyClick(panel->tree(), Qt::Key_Space, Qt::ControlModifier);
     QVERIFY(!panel->isFileSelected(QStringLiteral("b.fit")));
 
     // Korrektur 2026-12-29: Marker per Pfeiltaste bewegen (unabhängig vom
-    // angezeigten Bild), Strg+M markiert den Dateinamen UNTER DEM MARKER
+    // angezeigten Bild), Strg+Leertaste markiert den Dateinamen UNTER DEM MARKER
     QTest::keyClick(panel->tree(), Qt::Key_Down); // Marker: b.fit -> c.fit
     QCOMPARE(panel->tree()->currentItem()->text(0), QStringLiteral("c.fit"));
-    QTest::keyClick(panel->tree(), Qt::Key_M, Qt::ControlModifier);
+    QTest::keyClick(panel->tree(), Qt::Key_Space, Qt::ControlModifier);
     QVERIFY(panel->isFileSelected(QStringLiteral("c.fit")));   // unter dem Marker
     QVERIFY(!panel->isFileSelected(QStringLiteral("b.fit")));  // nicht das angezeigte Bild
     QCOMPARE(QFileInfo(w.document()->sourcePath()).fileName(),
              QStringLiteral("b.fit")); // angezeigtes Bild unverändert
-    QTest::keyClick(panel->tree(), Qt::Key_M, Qt::ControlModifier); // demarkieren
+    QTest::keyClick(panel->tree(), Qt::Key_Space, Qt::ControlModifier); // demarkieren
     QVERIFY(!panel->isFileSelected(QStringLiteral("c.fit")));
 
     // Strg+Klick auf a.fit markiert (und lädt nicht)

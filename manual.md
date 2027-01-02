@@ -136,8 +136,9 @@ plattformübergreifend für **Linux, Windows und macOS**.
   [RCD (Default), VNG4, AMAZE, AHD, DCB, HPHD, IGV, LMMSE, Fast Debayer],
   Rückfrage-Checkbox ob debayert werden soll), Werkzeugleiste (einzelne
   Buttons ein-/ausblenden), HQ Mode (an/aus).
-- **Overlay:** Histogramm (sichtbar Strg+H, log, 16Bit, Kammfilter,
-  Helligkeitsstufen, Höhe), Clipping (sichtbar Strg+C, Schwarz-/Weißpunkt),
+- **Overlay:** Histogramm (sichtbar Strg+H, log, 16Bit, Kammfilter als
+  Dropdown **kein / Median 3 / Median 7** (nur Anzeige, Rohdaten bleiben
+  ungefiltert), Helligkeitsstufen, Höhe), Clipping (sichtbar Strg+C, Schwarz-/Weißpunkt),
   Messen/Pixelanzeige (Strg+P), Sternanalyse (Strg+Shift+S).
 - **MCP (ab 0.16.0):** Sektion **„MCP Server"** — Checkbox
   **An/Aus** (persistiert, Default aus). Bei „An" startet skyview den
@@ -184,6 +185,17 @@ Zentrale Liste aller Shortcutkeys (globale Shortcut-Regel siehe
 | Markierte Bilddateien verschieben | Strg+V |
 | Debayer an/aus (Bayer-Rohbild entmosaikieren) | Strg+B |
 | Information → Metadaten | Strg+M |
+
+**Metadaten-Dialog (Information → Metadaten, Strg+M, Phase 18 AG3):**
+Nicht-modaler, schreibgeschützter Dialog mit zwei Sektionen — **Info**
+(Dateiname, relativer Pfad, Dateigröße, Zeitstempel) und **Header** (alle
+Metadaten des geladenen Bildes, scrollbar). Wird bei Bildwechsel automatisch
+aktualisiert, solange er offen ist.
+
+**Werkzeugleiste (Phase 18 AG4):** Die Anzeige-Kurzinfo rechts zeigt neben dem
+HQ-Badge das **Farbmodell** des geladenen Bildes (MONO / RGB / RGBA / CMYK),
+die Auflösung (z. B. 5112x4100) und das Bildpunktformat (z. B. 32 Bit Float)
+sowie die Pixelinformation unter dem Mauszeiger.
 
 **Debayer:** Beim Einlesen wird anhand Dateityp und Metadaten
 erkannt, ob ein Bild debayer-fähig ist (Mono-Rohdaten mit Bayer-Muster, z. B.

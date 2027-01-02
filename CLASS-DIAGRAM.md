@@ -107,9 +107,14 @@ classDiagram
     class HistoryDialog {
         +setHistory(list) +selectedIndex() <<signal>> applyRequested(index)
     }
+    class MetadataDialog {
+        +setDocument(doc, workingDir) +headerRowCount() (Phase 18 AG3: Information → Metadaten, Strg+M, nicht-modal)
+    }
     OriginalDocument --|> ImageDocument : Phase 11 AG1
     Manipulation ..> MtfStretch : apply via applyToImage
     MainWindow ..> HistoryDialog : Funktionen → Historie (Phase 11 AG5)
+    MainWindow ..> MetadataDialog : Information → Metadaten (Phase 18 AG3, QPointer, nicht-modal)
+    MainWindow ..> colorModelOf : Phase 18 AG4 Farbmodell (MONO/RGB/RGBA/CMYK) in der Werkzeugleiste
     class ImageIO {
         <<static>>
         +load(path, hqMode) unique_ptr~ImageDocument~ (Phase 10: HQ Mode)
