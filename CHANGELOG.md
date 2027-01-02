@@ -1,5 +1,21 @@
 # Changelog
 
+## 2027-01-02 (Phase 17 — MCP stdio headless, 0.17.7)
+
+- **Umgesetzt:** `skyview --mcp` startet headless — in `main.cpp` wird vor dem
+  `QApplication` bei explizitem `--mcp` `qputenv("QT_QPA_PLATFORM", "offscreen")`
+  gesetzt. Der MCP-Client-Subprozess (z. B. Mistral Desktop) läuft damit ohne
+  DISPLAY/Wayland-Session; ohne diese Maßnahme abort des Qt-xcb-Plugins in
+  `QGuiApplicationPrivate::createEventDispatcher` (qFatal, SIGABRT, Coredump).
+  Nur das CLI-Flag schaltet um; GUI-Start (auch mit MCP-Checkbox an) bleibt
+  unberührt.
+- **Doku:** `manual.md` (Abschnitt „MCP-Zugang für eine KI": stdio headless
+  ab 0.17.7 + Endpunkt-Tabelle stdio vs. HTTP), `specs/mission.md` Kernprinzip 13,
+  Phase-16-Spec (`requirements.md` Transport, `validation.md` Kriterium 6).
+  **Verifiziert:** `initialize` über stdin ohne DISPLAY antwortet
+  `"serverInfo":{"name":"skyview","version":"0.17.7"}`; ohne `--mcp` und ohne
+  DISPLAY unverändertes Verhalten (SIGABRT wie zuvor).
+
 ## 2027-01-01 (Phase 17 AG11 — Root-Wahl: nur Root-Button / Menü Datei → Öffnen / CLI-Argument, User-Entscheid 2027-01-01, 0.17.4)
 
 - **Umgesetzt:** Klick auf eine Datei im **Bilddateifenster**, Bildwechsel

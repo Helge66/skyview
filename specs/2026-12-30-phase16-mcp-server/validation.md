@@ -19,7 +19,9 @@
   5. **get_image:** Metadaten, Historie (bei `state=original`), PNG-Preview und
      raw-Daten korrekt; `m_Process` während laufender MTF-Sitzung lesbar.
   6. **stdio-Handshake:** `initialize` + `tools/list` liefern valide MCP-Antworten;
-     bei Checkbox „aus" kein stdio-Verkehr.
+     bei Checkbox „aus" kein stdio-Verkehr. **Headless (2027-01-02):** `skyview --mcp`
+     startet ohne DISPLAY (offscreen) und antwortet auf `initialize` mit
+     `serverInfo.name == "skyview"`.
 
 ## Manuelle Endprüfung
 

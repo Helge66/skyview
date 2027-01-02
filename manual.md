@@ -207,9 +207,15 @@ Shortcutkeys sind fest im Programm vorgegeben.
 
 Eine KI (MCP-Client) erreicht skyview auf zwei Wegen:
 
-1. **stdio (Subprozess):** Die KI startet `skyview --mcp` (oder `skyview` mit
-   MCP-Checkbox an) als eigenen Prozess und spricht JSON-RPC über stdin/stdout.
-   So ist die KI immer mit „ihrer“ Instanz verbunden.
+1. **stdio (Subprozess):** Die KI startet `skyview --mcp` als eigenen Prozess
+   und spricht JSON-RPC (zeilenweise, newline-delimited) über stdin/stdout.
+   So ist die KI immer mit „ihrer“ Instanz verbunden. **Ab 0.17.7 headless:**
+   Start mit `--mcp` läuft **ohne Display** — skyview setzt die Qt-Platform
+   auf `offscreen`, das Fenster bleibt unsichtbar; ein MCP-Client (z. B.
+   Mistral Desktop) kann skyview so auch ohne DISPLAY/Wayland-Session als
+   Subprozess starten (sonst Abbruch des Qt-xcb-Plugins beim Start). Nur das
+   CLI-Flag `--mcp` schaltet in den Headless-Modus; der normale GUI-Start
+   (auch mit MCP-Checkbox an) zeigt das Fenster wie gewohnt.
 2. **HTTP auf Loopback (laufende Instanz):** Ist in skyview
    **Einstellungen → MCP → „MCP Server“ an**, hostet jede laufende Instanz
    Streamable HTTP **nur auf 127.0.0.1** (kein externer Netzwerkzugriff) am
@@ -229,6 +235,21 @@ Die KI liest die Datei, wählt den gewünschten Eintrag (z. B. an `name`
 Instanz als `skyview — 1 : <datei>`) und verbindet sich mit dessen `url`.
 Jede Instanz hat ihren eigenen freien Port. Tote Instanzen (PID nicht mehr
 lebendig) werden beim nächsten Start automatisch aus der Registry entfernt.
+
+### Endpunkte: stdio und HTTP im Vergleich
+
+| | **stdio** | **HTTP (Loopback)** |
+|---|---|---|
+| Start | MCP-Client startet `skyview --mcp` als Subprozess (ab 0.17.7 headless/offscreen, s. o.) | MCP-Server an (Checkbox **Einstellungen → MCP** oder `--mcp`) in einer laufenden GUI-Instanz |
+| Transport | JSON-RPC 2.0, zeilenweise über stdin/stdout | Streamable HTTP auf `http://127.0.0.1:<port>/mcp` (port = 0, OS-assigned) |
+| Authentifizierung | keine (lokaler Subprozess) | keine — nur Loopback 127.0.0.1, kein externer Zugriff |
+| Discovery | entfällt — der Client hält den Subprozess | Registry `$XDG_RUNTIME_DIR/skyview-mcp.json` mit PID-Lebendcheck |
+| Methoden | `initialize`, `notifications/initialized`, `tools/list`, `tools/call`, `ping` | dieselben Methoden über HTTP-POST |
+| Fehlerverhalten | Aufruf vor `notifications/initialized` → Fehler „not initialized"; kein Exit bei stdin-EOF | HTTP-Fehlerstatus bei gestörter Session; tote Instanzen werden aus der Registry entfernt |
+| Lebenszyklus | Prozess lebt, solange der Client ihn hält | Registrierung beim MCP-Start, Deregistrierung beim Beenden der Instanz |
+
+**Beispiel-Session (stdio):** `initialize` → `skyview_open_image` →
+`skyview_toggle_debayer` / `skyview_toggle_autostretch` → `skyview_get_image`.
 
 **Tools (24):** `skyview_toggle_autostretch`, `skyview_toggle_debayer`,
 `skyview_toggle_clipping` (ohne „on“ toggeln, mit „on“ gezielt setzen),

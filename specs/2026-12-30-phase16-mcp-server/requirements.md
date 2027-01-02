@@ -10,7 +10,11 @@ skyview wird selbst zum **MCP-Server** (Model Context Protocol), damit eine KI
 (MCP-Client) die laufende Instanz bedienen und den Bildzustand lesen kann.
 
 - **Transport:** stdio (JSON-RPC 2.0 über stdin/stdout). Der MCP-Client startet
-  skyview als Subprozess. Kein Netzwerk, kein Port.
+  skyview als Subprozess. Kein Netzwerk, kein Port. **Headless (2027-01-02,
+  Phase 17):** Beim Start mit `--mcp` wird in `main.cpp` vor dem `QApplication`
+  `qputenv("QT_QPA_PLATFORM", "offscreen")` gesetzt — der Subprozess läuft ohne
+  DISPLAY (kein Abbruch des xcb-Plugins), das Fenster ist unsichtbar. Nur bei
+  explizitem `--mcp`; GUI-Start mit Checkbox bleibt unverändert.
 - **SDK:** Neumann-Labs/mcp-cpp (C++20, MCP-Protokollrevision 2025-11-25),
   eingebunden als CMake-Abhängigkeit; Build/Unit-Tests/CI auf Linux, Windows, macOS.
 - **Sourcecode:** vollständig im Unterverzeichnis `src/mcp/`.

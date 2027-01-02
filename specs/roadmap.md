@@ -989,11 +989,6 @@ Sammlung offener Anforderungen/Wünsche (siehe Backlog-Regel im Querschnitt).
 Sukzessive Überführung in Phasen durch Vibe-Vorschlag mit Rückfrage oder
 User-Anweisung.
 
-- *(Kammfilter-Fehler nach Phase 13 überführt — siehe Phase 13.)*
-- **Bilddateifenster: Ordnerauswahl zeigt Bilddateien ausgegraut** — Bei Auswahl
-  eines Ordners im Bilddateifenster (Phase 12) trotzdem die Bilddateien des
-  aktuellen Verzeichnisses anzeigen, jedoch ausgegraut (nicht wählbar)
-  (User-Anweisung 2026-12-29).
 - **Zielordner-Dialog beim Verschieben: Bilddateien ausgegraut anzeigen** —
   Auch im Dialogfenster zur Wahl des Zielordners (Arbeitsverzeichnis wählen /
   Verschieben, Phase 12) sollen die Bilddateien im gewählten Ordner weiterhin
@@ -1025,27 +1020,36 @@ User-Anweisung.
 - **Detail-Specs für Phase 20/21–23 anlegen** (Sättigung, Curves, GHS,
   Arc-Sinus): Parameter, UI/Formeln je Feature; Platesolve (Phase 25) ist
   bereits grob spezifiziert (astrometry.net, Kataloge).
-- **MTF-Fenster (Histogrammtransformation) — Detailverbesserungen:**
-  - *(„Anwenden"-Button direkt links neben OK — umgesetzt 2026-12-27 in Phase 13;
-    Reset bleibt links an seiner Position.)*
-  - *(Rückfrage bei OK ohne Anwenden, Checkbox-Hervorhebung und
-    Sprachauswahl-Dropdown nach Phase 13 überführt — siehe Phase 13;
-    Kanalwahl-Toggle nach User-Entscheid 2026-12-27 nicht gewollt.)*
-- **Beschreibung der MCP-Endpunkte (stdio/http)** — Dokumentation beider
-  Transportvarianten des MCP-Servers (Phase 16/17): stdio (`skyview --mcp`,
-  Start über MCP-Client wie Vibe, JSON-RPC zeilenweise über stdin/stdout) und
-  http (`http://127.0.0.1:<port>/mcp`, Instanz-Registry in
-  `skyview-mcp.json` im Runtime-Verzeichnis mit PID-Lebendcheck). Je Endpunkt:
-  Startvoraussetzungen, Authentifizierung (keine/localhost), unterstützte
-  Methoden (initialize, tools/call …), Fehlerverhalten (z. B. „not
-  initialized" vor `notifications/initialized`, kein Exit bei stdin-EOF),
-  Lebenszyklus (Registrierung/Deregistrierung der Instanz) und Beispiel-Session
-  (initialize → open_image → toggle_debayer/autostretch → get_image)
-  (User-Anweisung 2027-01-01).
 - **MCP-stdio-Smoke-Test** — Kleiner stdio-Test, der `initialize` sendet und
   `serverInfo.name == "skyview"` in der Antwort erwartet; idealerweise in
   einem sauberen Container der Zieldistribution (Ubuntu/Debian-Paket +
   Qt-Abhängigkeiten), damit der Start von `skyview --mcp` durch einen
   MCP-Client (z. B. Mistral Desktop, headless ohne DISPLAY) reproduzierbar
   geprüft wird (User-Anweisung 2027-01-02).
+- **Lösungsvorschlag SEGV beim Debayer-Neuladen (Crash 2027-01-02, PID 14189,
+  Signal 11 in `QImage::copy` ← `ImageView::extractChannel` ← `paintEvent`
+  ← modale Debayer-Rückfrage in `MainWindow::loadFileUnchecked` ←
+  `setDebayerActive` ← Debayer-Button):** Ursache ist der Dangling Pointer
+  `ImageView::m_current` (`src/ImageView.h:106`, roher Zeiger):
+  `MainWindow::loadFileUnchecked` zerstört das alte Dokument in
+  `m_current = std::move(loaded)` (`MainWindow.cpp:1791`), führt danach die
+  modale `QMessageBox::question` aus (`MainWindow.cpp:1801`, Debayer-Rückfrage)
+  und setzt erst in `MainWindow.cpp:1837` das neue Dokument ins View
+  (`m_view->setDocument`). Während des modalen Dialogs malt die verschachtelte
+  Event-Loop das Hauptfenster → `paintEvent` liest `m_current->image()` auf
+  freigegebenem Speicher (Use-after-free, `ImageView.cpp:321-322`) → SEGV.
+  **Lösung (Vorschlag):** (a) unmittelbar nach `std::move(loaded)` das View
+  leeren — `m_view->setDocument(nullptr)` vor der Rückfrage, damit `paintEvent`
+  sauber früh zurückkehrt; und/oder (b) `ImageView::m_current` als
+  `QPointer<const ImageDocument>` führen, damit ein zerstörtes Dokument
+  automatisch null wird. (b) ist der robuste Fix, (a) der minimale. Test:
+  Debayer-Button bei debayer-fähigem Bild mit aktiver Rückfrage klicken —
+  kein Crash, Rückfrage bedienbar (User-Anweisung 2027-01-02).
+- **MCP-Tool-Ausführungen: Rückfragen über den MCP-Server** — Bei Ausführung
+  von MCP-Tools dürfen in skyview **alle Rückfragen (GUI-Dialoge) unterdrückt
+  bzw. über den MCP-Server answered/abgebildet** werden — Ausnahme: die Wahl
+  des Rootverzeichnisses bleibt GUI-only. Hintergrund: Im Headless-Betrieb
+  (`skyview --mcp`, ab 0.17.7 offscreen) ist kein User am Fenster; heute
+  blockieren/z. B. Dirty-Rückfragen (`skyview_open_image`, Debayer-Neuladen)
+  oder die Root-Aufforderung den Tool-Fluss (User-Anweisung 2027-01-02).
 

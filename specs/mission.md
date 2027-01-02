@@ -199,7 +199,13 @@ Mono- als auch Farbbilddateien, inklusive der in der Datei enthaltenen Metadaten
     JSON-RPC 2.0, C++-SDK Neumann-Labs/mcp-cpp;
     User-Entscheid 2026-12-30) von einer KI angesteuert werden. Der MCP-Client
     startet skyview als Subprozess (stdio) oder hängt sich per HTTP-Loopback an
-    eine **laufende Instanz**; skyview steuert **nur die laufende Instanz**. Start-Schalter: persistierte Checkbox
+    eine **laufende Instanz**; skyview steuert **nur die laufende Instanz**.
+    **Headless (2027-01-02, Phase 17):** Start per CLI-Flag `--mcp` (Subprozess
+    eines MCP-Clients, z. B. Mistral Desktop) läuft **headless** — in
+    `main.cpp` wird vor dem `QApplication` `QT_QPA_PLATFORM=offscreen` gesetzt
+    (`qputenv`), das Fenster bleibt unsichtbar und kein DISPLAY ist nötig;
+    nur das Flag schaltet um, der GUI-Start (auch mit MCP-Checkbox an) bleibt
+    unberührt. Start-Schalter: persistierte Checkbox
     **Einstellungen → MCP → Sektion „MCP Server"** (An/Aus, Default aus).
     **Erlaubte MCP-Tools:** Toggle-Buttons **Autostretch, Debayer, Clipping**
     bedienen (nicht-persistente Toolbar-Toggles); Bildinhalt **`m_current`,
